@@ -132,8 +132,9 @@ class TenderResource extends Resource
             ->columns([
                 TextColumn::make('queue_number')->label('Antrean')
                     ->state(fn (Tender $r) => $r->status === 'menunggu' ? '#'.$r->queue_number : null)->placeholder('-'),
-                TextColumn::make('title')->label('Tender')->searchable()->wrap()->description(fn (Tender $r) => $r->project_name),
-                TextColumn::make('company.name')->label('Perusahaan')->searchable()->placeholder('Perusahaan terhapus'),
+                // Company under the title, like Lowongan, so the row stays readable at laptop width.
+                TextColumn::make('title')->label('Tender dan perusahaan')->searchable(['title', 'project_name'])->wrap()
+                    ->description(fn (Tender $r) => $r->company?->name ?? 'Perusahaan terhapus'),
                 TextColumn::make('positions_count')->label('Posisi')
                     ->formatStateUsing(fn ($state, Tender $r) => $state.' posisi')
                     ->description(fn (Tender $r) => $r->headcount().' orang'),
@@ -151,9 +152,9 @@ class TenderResource extends Resource
                 DateRangeFilter::make('submitted_at', 'Tanggal dikirim'),
             ])
             ->recordActions([
+                // Periksa opens the full tender; the decisions and files are also one click away in the menu.
                 ViewAction::make()->label('Periksa'),
-                ...self::reviewActions(),
-                ActionGroup::make(self::fileActions())->label('Berkas')->icon(Heroicon::OutlinedDocumentText)->color('gray'),
+                ActionGroup::make([...self::reviewActions(), ...self::fileActions()])->tooltip('Tindakan'),
             ]);
     }
 
@@ -263,7 +264,7 @@ class TenderResource extends Resource
                         ->schema([
                             TextEntry::make('title'),
                             TextEntry::make('education')->placeholder('-'),
-                            TextEntry::make('skk_field')->placeholder('Non SKK'),
+                            TextEntry::make('skk_field')->placeholder('-'),
                             TextEntry::make('skk_level')->state(fn (JobPosting $record) => $record->skk_level ? (Tender::SKK_LEVELS[$record->skk_level] ?? $record->skk_level) : 'Non SKK'),
                             TextEntry::make('experience_years')->state(fn (JobPosting $record) => $record->experience_years === null ? '-' : 'min. '.$record->experience_years.' tahun'),
                             TextEntry::make('quota')->suffix(' orang'),
