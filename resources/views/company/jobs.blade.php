@@ -22,7 +22,9 @@
             <div class="inbox-actions">
                 @if ($job->status === 'menunggu_verifikasi')
                     <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.status', $job) }}">Lihat status</a>
+                    <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
                 @else
+                    <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
                     <a class="btn btn-ink btn-sm" href="{{ route('company.applicants', $job) }}"><i class="ph ph-users" aria-hidden="true"></i> {{ $job->applications_count }} pelamar</a>
                     @if ($job->new_applications_count)<span class="badge b-new">{{ $job->new_applications_count }} baru</span>@endif
                     @if ($live)

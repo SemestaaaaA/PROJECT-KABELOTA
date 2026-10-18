@@ -4,6 +4,7 @@ namespace App\Filament\Resources\JobCreditPurchases;
 
 use App\Filament\Resources\JobCreditPurchases\Pages\ListJobCreditPurchases;
 use App\Models\JobCreditPurchase;
+use App\Support\Invoice;
 use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
@@ -94,6 +95,9 @@ class JobCreditPurchaseResource extends Resource
                 Action::make('bukti')->label('Bukti transfer')->icon(Heroicon::OutlinedBanknotes)->color('gray')
                     ->url(fn (JobCreditPurchase $r) => route('admin.file', ['bukti-kredit', $r->id]), shouldOpenInNewTab: true)
                     ->visible(fn (JobCreditPurchase $r) => (bool) $r->proof_path),
+                Action::make('invoice')->label('Invoice')->icon(Heroicon::OutlinedDocumentArrowDown)->color('gray')
+                    ->visible(fn (JobCreditPurchase $r) => $r->status !== 'ditolak')
+                    ->action(fn (JobCreditPurchase $r) => Invoice::forPurchase($r)->streamDownload()),
                 Action::make('setujui')->label('Setujui')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                     ->requiresConfirmation()
                     ->modalDescription(fn (JobCreditPurchase $r) => 'Pastikan dana '.JobPrices::rupiah($r->price).' sudah masuk. '.$r->quantity.' kredit langsung ditambahkan ke '.($r->company?->name ?? 'perusahaan').'.')

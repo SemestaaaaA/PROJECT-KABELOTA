@@ -11,6 +11,7 @@ use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobPostingFlowController;
 use App\Http\Controllers\ProfileController;
@@ -94,6 +95,9 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::get('/lowongan/pasang', [JobPostingFlowController::class, 'create'])->name('jobs.posting.create');
     Route::post('/lowongan/pasang', [JobPostingFlowController::class, 'store'])->middleware('throttle:10,1')->name('jobs.posting.store');
     Route::get('/lowongan/pasang/{job}', [JobPostingFlowController::class, 'status'])->name('jobs.posting.status');
+    Route::get('/lowongan/pasang/{job}/invoice', [InvoiceController::class, 'job'])->middleware('throttle:30,1')->name('jobs.posting.invoice');
+    // Ungated like other invoices: a company keeps access to the invoices of bundles it bought.
+    Route::get('/perusahaan/kredit/{purchase}/invoice', [InvoiceController::class, 'purchase'])->middleware('throttle:30,1')->name('company.credits.invoice');
     Route::get('/perusahaan/tawaran', [CompanyDashboardController::class, 'offers'])->name('company.offers');
     Route::get('/perusahaan/lowongan', [CompanyDashboardController::class, 'jobs'])->name('company.jobs');
     Route::post('/perusahaan/lowongan/{job}/tutup', [CompanyDashboardController::class, 'closeJob'])->name('company.jobs.close');

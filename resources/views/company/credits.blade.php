@@ -57,6 +57,11 @@
                 </div>
                 <span @class(['badge', 'b-ok' => $p->status === 'disetujui', 'b-contract' => $p->status === 'menunggu', 'b-bad' => $p->status === 'ditolak'])>{{ $p->status === 'ditolak' ? 'Pembayaran ditolak' : $p->statusLabel() }}</span>
             </div>
+            @if ($p->status !== 'ditolak')
+                <div class="inbox-actions">
+                    <a class="btn btn-line btn-sm" href="{{ route('company.credits.invoice', $p) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
+                </div>
+            @endif
         </article>
     @empty
         <div class="empty">Belum ada pembelian kredit.</div>

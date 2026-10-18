@@ -8,6 +8,7 @@ use App\Filament\Resources\JobPostings\Pages\ListJobPostings;
 use App\Filament\Resources\JobPostings\Widgets\JobPostingStats;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\JobPosting;
+use App\Support\Invoice;
 use App\Support\JobPrices;
 use App\Support\JobReview;
 use App\Support\Package;
@@ -132,6 +133,8 @@ class JobPostingResource extends Resource
                     ->action(fn (JobPosting $r) => JobReview::reject($r)
                         ? Notification::make()->title('Lowongan ditolak')->send()
                         : Notification::make()->title('Lowongan ini sudah diproses admin lain')->warning()->send()),
+                Action::make('invoice')->label('Invoice')->icon(Heroicon::OutlinedDocumentArrowDown)->color('gray')
+                    ->action(fn (JobPosting $r) => Invoice::forJob($r)->streamDownload()),
                 EditAction::make(),
             ]);
     }
