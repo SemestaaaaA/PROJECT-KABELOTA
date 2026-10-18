@@ -7,5 +7,5 @@
         @error($name)<span class="err">{{ $message }}</span>@enderror
     </div>
     <label class="btn btn-line btn-sm" for="doc-{{ $name }}" x-text="files.{{ $name }} ? 'Ganti' : 'Pilih PDF'">{{ $has ? 'Ganti' : 'Pilih PDF' }}</label>
-    <input class="sr-only" id="doc-{{ $name }}" name="{{ $name }}" type="file" accept="application/pdf" @change="files.{{ $name }} = $event.target.files[0]?.name || files.{{ $name }}">
+    <input class="sr-only" id="doc-{{ $name }}" name="{{ $name }}" type="file" accept="application/pdf" @change="kbStabilizeFile($event.target).then(f => files.{{ $name }} = f ? f.name : ($event.target.files.length || typeof files.{{ $name }} !== 'string' ? files.{{ $name }} : @js((bool) $has)))">
 </div>

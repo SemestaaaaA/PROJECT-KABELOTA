@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Company;
 use App\Models\ContactMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,6 +25,17 @@ class PortalTest extends TestCase
         $this->actingAs($user)->get('/profil')->assertOk()
             ->assertSee('value="akun@contoh.id"', false)
             ->assertSee('boleh beda dengan email login');
+    }
+
+    public function test_profile_file_inputs_are_stabilized_on_pick(): void
+    {
+        $user = User::factory()->create(['role' => 'talenta']);
+
+        $this->actingAs($user)->get('/profil')->assertOk()
+            ->assertSee('accept="image/jpeg,image/png,image/webp" data-downscale', false)
+            ->assertSee('kbStabilizeFile($event.target)', false)
+            ->assertSee('data-step="2"', false)
+            ->assertSee('@kb-file-invalid', false);
     }
 
     public function test_guest_still_fills_name_and_email_on_contact(): void

@@ -273,6 +273,8 @@ footer.site .base { border-top: 1px solid #2E2E33; padding-block: 16px 24px; fon
 .box:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
 .box.is-err { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
 .err { font-size: 13px; color: var(--bad); font-weight: 500; }
+/* Empty live region stays in the a11y tree but takes no space (no layout shift). */
+.file-err:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 .checks { display: grid; gap: 6px; font-size: 14.5px; }
 .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .checks input { accent-color: #111113; width: 16px; height: 16px; }

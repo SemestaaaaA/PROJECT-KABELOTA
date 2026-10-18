@@ -4,6 +4,7 @@ import collapse from '@alpinejs/collapse';
 import focus from '@alpinejs/focus';
 import './motion';
 import './toast';
+import './file-stabilize';
 import tenderForm from './tender-form';
 
 Alpine.plugin(collapse);
