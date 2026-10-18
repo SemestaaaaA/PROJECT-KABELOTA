@@ -21,6 +21,9 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
+@php($contact = config('kabelota.contact'))
+Butuh bantuan? Email <a href="mailto:{{ $contact['email'] }}">{{ $contact['email'] }}</a> · WhatsApp <a href="{{ $contact['whatsapp_url'] }}">{{ $contact['whatsapp'] }}</a>
+
 Kabelota · Kebaikan untuk bersama<br>
 Diselenggarakan oleh Himpunan Mahasiswa Teknik Sipil Universitas Tadulako<br>
 © {{ date('Y') }} Kabelota

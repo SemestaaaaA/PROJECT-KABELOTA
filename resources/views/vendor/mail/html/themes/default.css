@@ -1,19 +1,21 @@
+/* Kabelota email theme. Inlined by Laravel; mirrors the site: black band, yellow-black stripe, yellow button. */
+
 /* Base */
 
 body,
 body *:not(html):not(style):not(br):not(tr):not(code) {
     box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    font-family: 'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
     position: relative;
 }
 
 body {
     -webkit-text-size-adjust: none;
-    background-color: #ffffff;
-    color: #52525b;
+    background-color: #F2F2EF;
+    color: #3F3F46;
     height: 100%;
-    line-height: 1.4;
+    line-height: 1.5;
     margin: 0;
     padding: 0;
     width: 100% !important;
@@ -23,12 +25,12 @@ p,
 ul,
 ol,
 blockquote {
-    line-height: 1.4;
+    line-height: 1.55;
     text-align: start;
 }
 
 a {
-    color: #18181b;
+    color: #111113;
 }
 
 a img {
@@ -38,32 +40,38 @@ a img {
 /* Typography */
 
 h1 {
-    color: #18181b;
-    font-size: 18px;
-    font-weight: bold;
+    color: #111113;
+    font-size: 21px;
+    font-weight: 700;
     margin-top: 0;
     text-align: start;
 }
 
 h2 {
-    font-size: 16px;
-    font-weight: bold;
+    color: #111113;
+    font-size: 17px;
+    font-weight: 700;
     margin-top: 0;
     text-align: start;
 }
 
 h3 {
-    font-size: 14px;
-    font-weight: bold;
+    color: #111113;
+    font-size: 15px;
+    font-weight: 700;
     margin-top: 0;
     text-align: left;
 }
 
 p {
     font-size: 16px;
-    line-height: 1.5em;
+    line-height: 1.55em;
     margin-top: 0;
     text-align: left;
+}
+
+strong {
+    color: #111113;
 }
 
 p.sub {
@@ -80,7 +88,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #fafafa;
+    background-color: #F2F2EF;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -95,25 +103,49 @@ img {
     width: 100%;
 }
 
-/* Header */
+/* Header: black band with the white logo, then the construction stripe */
 
 .header {
-    padding: 25px 0;
+    padding: 28px 12px 0;
     text-align: center;
 }
 
-.header a {
-    color: #18181b;
-    font-size: 19px;
-    font-weight: bold;
-    text-decoration: none;
+.brand-band {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 600px;
+    margin: 0 auto;
+    width: 600px;
+}
+
+.brand-logo {
+    background-color: #111113;
+    padding: 22px 32px;
+    text-align: left;
+}
+
+.brand-stripe {
+    background-color: #F5B800;
+    font-size: 0;
+    height: 8px;
+    line-height: 0;
+    padding: 0;
+}
+
+.stripe {
+    border: 0;
+    display: block;
+    height: 8px;
+    width: 100%;
 }
 
 /* Logo */
 
 .logo {
-    height: 34px;
-    max-height: 34px;
+    border: 0;
+    display: block;
+    height: 35px;
+    max-height: 35px;
     width: 160px;
 }
 
@@ -123,43 +155,71 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #fafafa;
-    border-bottom: 1px solid #fafafa;
-    border-top: 1px solid #fafafa;
+    background-color: #F2F2EF;
     margin: 0;
-    padding: 0;
+    padding: 0 12px;
     width: 100%;
 }
 
 .inner-body {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
-    -premailer-width: 570px;
+    -premailer-width: 600px;
     background-color: #ffffff;
-    border-color: #e4e4e7;
-    border-radius: 4px;
-    border-width: 1px;
-    border-top: 4px solid #F5B800;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+    border: 1px solid #E4E4DF;
+    border-top: 0;
     margin: 0 auto;
     padding: 0;
-    width: 570px;
+    width: 600px;
 }
 
 .inner-body a {
-    word-break: break-all;
+    word-break: break-word;
+}
+
+/* Summary card: the key facts of an offer or a job */
+
+.facts {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #FAFAF7;
+    border: 1px solid #E4E4DF;
+    border-left: 4px solid #F5B800;
+    margin: 4px 0 24px;
+    width: 100%;
+}
+
+.facts-label {
+    border-bottom: 1px solid #E4E4DF;
+    color: #6B6B73;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 10px 16px;
+    vertical-align: top;
+    width: 38%;
+}
+
+.facts-value {
+    border-bottom: 1px solid #E4E4DF;
+    color: #111113;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px 16px 10px 0;
+    vertical-align: top;
 }
 
 /* Subcopy */
 
 .subcopy {
-    border-top: 1px solid #e4e4e7;
+    border-top: 1px solid #E4E4DF;
     margin-top: 25px;
     padding-top: 25px;
 }
 
 .subcopy p {
-    font-size: 14px;
+    font-size: 13px;
 }
 
 /* Footer */
@@ -167,21 +227,22 @@ img {
 .footer {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
-    -premailer-width: 570px;
+    -premailer-width: 600px;
     margin: 0 auto;
     padding: 0;
     text-align: center;
-    width: 570px;
+    width: 600px;
 }
 
 .footer p {
-    color: #a1a1aa;
+    color: #71717A;
     font-size: 12px;
+    line-height: 1.6;
     text-align: center;
 }
 
 .footer a {
-    color: #a1a1aa;
+    color: #3F3F46;
     text-decoration: underline;
 }
 
@@ -196,13 +257,13 @@ img {
 }
 
 .table th {
-    border-bottom: 1px solid #e4e4e7;
+    border-bottom: 1px solid #E4E4DF;
     margin: 0;
     padding-bottom: 8px;
 }
 
 .table td {
-    color: #52525b;
+    color: #3F3F46;
     font-size: 15px;
     line-height: 18px;
     margin: 0;
@@ -220,7 +281,7 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    margin: 30px auto;
+    margin: 28px auto;
     padding: 0;
     text-align: center;
     width: 100%;
@@ -229,9 +290,11 @@ img {
 
 .button {
     -webkit-text-size-adjust: none;
-    border-radius: 4px;
+    border-radius: 6px;
     color: #fff;
     display: inline-block;
+    font-size: 16px;
+    font-weight: 700;
     overflow: hidden;
     text-decoration: none;
 }
@@ -239,47 +302,46 @@ img {
 .button-blue,
 .button-primary {
     background-color: #F5B800;
-    border-bottom: 10px solid #F5B800;
-    border-left: 20px solid #F5B800;
-    border-right: 20px solid #F5B800;
-    border-top: 10px solid #F5B800;
+    border-bottom: 12px solid #F5B800;
+    border-left: 24px solid #F5B800;
+    border-right: 24px solid #F5B800;
+    border-top: 12px solid #F5B800;
     color: #111113;
-    font-weight: bold;
 }
 
 .button-green,
 .button-success {
-    background-color: #16a34a;
-    border-bottom: 8px solid #16a34a;
-    border-left: 18px solid #16a34a;
-    border-right: 18px solid #16a34a;
-    border-top: 8px solid #16a34a;
+    background-color: #15803D;
+    border-bottom: 12px solid #15803D;
+    border-left: 24px solid #15803D;
+    border-right: 24px solid #15803D;
+    border-top: 12px solid #15803D;
 }
 
 .button-red,
 .button-error {
-    background-color: #dc2626;
-    border-bottom: 8px solid #dc2626;
-    border-left: 18px solid #dc2626;
-    border-right: 18px solid #dc2626;
-    border-top: 8px solid #dc2626;
+    background-color: #B91C1C;
+    border-bottom: 12px solid #B91C1C;
+    border-left: 24px solid #B91C1C;
+    border-right: 24px solid #B91C1C;
+    border-top: 12px solid #B91C1C;
 }
 
 /* Panels */
 
 .panel {
-    border-left: #18181b solid 4px;
+    border-left: #F5B800 solid 4px;
     margin: 21px 0;
 }
 
 .panel-content {
-    background-color: #fafafa;
-    color: #52525b;
+    background-color: #FAFAF7;
+    color: #3F3F46;
     padding: 16px;
 }
 
 .panel-content p {
-    color: #52525b;
+    color: #3F3F46;
 }
 
 .panel-item {

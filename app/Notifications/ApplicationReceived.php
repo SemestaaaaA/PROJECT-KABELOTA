@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\JobApplication;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Str;
 
 class ApplicationReceived extends KabelotaMail
 {
@@ -13,9 +14,16 @@ class ApplicationReceived extends KabelotaMail
     {
         $job = $this->application->jobPosting;
 
-        return (new MailMessage)
+        $talent = $this->application->talent;
+        $mail = (new MailMessage)
             ->subject("Pelamar baru: {$job->title}")
-            ->line(\Illuminate\Support\Str::before($this->application->talent->name, ',').' ('.$this->application->talent->headline.') melamar lowongan **'.$job->title.'**.')
+            ->line(self::plain(Str::before($talent->name, ',')).' melamar lowongan **'.self::plain($job->title).'**.');
+
+        return self::facts($mail, [
+            'Lowongan' => $job->title,
+            'Pelamar' => Str::before($talent->name, ','),
+            'Keahlian' => $talent->headline,
+        ])
             ->action('Lihat Pelamar', route('company.applicants', $job));
     }
 }

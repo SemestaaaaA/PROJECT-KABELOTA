@@ -21,7 +21,8 @@
     {{-- Footer --}}
     <x-slot:footer>
         <x-mail::footer>
-            Kabelota · Kebaikan untuk bersama. © {{ date('Y') }} Kabelota
+Butuh bantuan? Email {{ config('kabelota.contact.email') }} · WhatsApp {{ config('kabelota.contact.whatsapp') }} ({{ config('kabelota.contact.whatsapp_url') }})
+Kabelota · Kebaikan untuk bersama. © {{ date('Y') }} Kabelota
         </x-mail::footer>
     </x-slot:footer>
 </x-mail::layout>

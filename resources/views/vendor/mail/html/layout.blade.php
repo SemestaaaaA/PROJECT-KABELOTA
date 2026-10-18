@@ -4,8 +4,9 @@
 <title>{{ config('app.name') }}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 @media only screen and (max-width: 600px) {
 .inner-body {
@@ -15,11 +16,58 @@ width: 100% !important;
 .footer {
 width: 100% !important;
 }
+
+.content-cell {
+padding: 24px 20px !important;
+}
+
+.header {
+padding: 12px 8px 0 !important;
+}
 }
 
 @media only screen and (max-width: 500px) {
 .button {
 width: 100% !important;
+text-align: center !important;
+}
+}
+
+/* Clients that honour the reader's dark mode (Apple Mail, iOS, some Outlook). The header band is black in both. */
+@media (prefers-color-scheme: dark) {
+.wrapper, .body {
+background-color: #111113 !important;
+}
+
+.inner-body {
+background-color: #1C1C20 !important;
+border-color: #2E2E33 !important;
+}
+
+.content-cell p, .content-cell li, .content-cell td, .facts-label {
+color: #C9C9C4 !important;
+}
+
+h1, h2, h3, strong, .facts-value, .content-cell a:not(.button) {
+color: #F7F7F5 !important;
+}
+
+.facts {
+background-color: #26262B !important;
+border-color: #3A3A40 !important;
+border-left-color: #F5B800 !important;
+}
+
+.facts-label, .facts-value {
+border-color: #3A3A40 !important;
+}
+
+.subcopy {
+border-color: #2E2E33 !important;
+}
+
+.footer p, .footer a {
+color: #8E8E95 !important;
 }
 }
 </style>

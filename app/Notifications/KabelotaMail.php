@@ -6,6 +6,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /**
  * Base for all Kabelota emails: queued, mail only, Indonesian footer.
@@ -35,12 +36,25 @@ abstract class KabelotaMail extends Notification implements ShouldQueue
         return preg_replace('/([\\\\`*_\[\]~])/', '\\\\$1', (string) $text);
     }
 
+    /**
+     * Summary card shown under the intro lines (position, start date, deadline...). Values are escaped in the view,
+     * so they are plain text, not markdown. Empty values are left out.
+     *
+     * @param  array<string, ?string>  $facts
+     */
+    protected static function facts(MailMessage $message, array $facts): MailMessage
+    {
+        $message->viewData['facts'] = array_filter($facts, fn ($value) => filled($value));
+
+        return $message;
+    }
+
     abstract protected function message(object $notifiable): MailMessage;
 
     public function toMail(object $notifiable): MailMessage
     {
         return $this->message($notifiable)
-            ->greeting('Halo, '.\Illuminate\Support\Str::before($notifiable->name, ',').'.')
+            ->greeting('Halo, '.Str::before($notifiable->name, ',').'.')
             ->salutation('Salam, Tim Kabelota');
     }
 }

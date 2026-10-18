@@ -11,9 +11,14 @@ class JobPostingApproved extends KabelotaMail
 
     protected function message(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject("Lowongan tayang: {$this->job->title}")
-            ->line('Pembayaran Anda sudah dicek. Lowongan **'.$this->job->title.'** tayang sampai '.$this->job->closes_at->translatedFormat('j F Y').'.')
+            ->line('Pembayaran Anda sudah dicek. Lowongan **'.self::plain($this->job->title).'** sudah tayang.');
+
+        return self::facts($mail, [
+            'Lowongan' => $this->job->title,
+            'Tayang sampai' => $this->job->closes_at?->translatedFormat('j F Y'),
+        ])
             ->action('Lihat Lowongan Saya', route('company.jobs'));
     }
 }
