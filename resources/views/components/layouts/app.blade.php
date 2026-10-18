@@ -124,6 +124,7 @@
                         @elseif ($me->isCompany())
                             <a role="menuitem" href="{{ route('company.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dashboard</a>
                             <a role="menuitem" href="{{ route('company.jobs') }}"><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan saya</a>
+                            @feature('war_tender')<a role="menuitem" href="{{ route('company.tenders.index') }}"><i class="ph ph-stack" aria-hidden="true"></i> Tender Proyek</a>@endfeature
                             <a role="menuitem" href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
                             <a role="menuitem" href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                             <a role="menuitem" href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
@@ -180,6 +181,7 @@
                     @elseif ($me->isCompany())
                         <a href="{{ route('company.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dashboard</a>
                         <a href="{{ route('company.jobs') }}"><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan saya</a>
+                        @feature('war_tender')<a href="{{ route('company.tenders.index') }}"><i class="ph ph-stack" aria-hidden="true"></i> Tender Proyek</a>@endfeature
                         <a href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
                         <a href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                         <a href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>

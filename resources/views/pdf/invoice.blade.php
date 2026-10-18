@@ -111,7 +111,7 @@
 
         @if ($invoice->paidWithCredit)
             <p class="note">Lowongan ini dibayar dengan kredit lowongan prabayar, tidak perlu transfer.</p>
-        @elseif ($invoice->status !== 'ditolak')
+        @elseif (! in_array($invoice->status, ['ditolak', 'dibatalkan'], true))
             <div class="bank">
                 <span class="lbl">{{ $invoice->status === 'lunas' ? 'Dibayar melalui transfer ke' : 'Transfer ke' }}</span>
                 <table>
@@ -121,7 +121,7 @@
                     <tr><td class="k">Jumlah</td><td class="mono"><b>{{ $rupiah($invoice->total) }}</b></td></tr>
                 </table>
                 @if ($invoice->status === 'menunggu_pembayaran')
-                    <p class="note">Setelah transfer, kirim bukti transfer ke admin Kabelota lewat email atau WhatsApp di atas dengan menyebut nomor invoice ini.</p>
+                    <p class="note">{{ $invoice->paymentNote ?? 'Setelah transfer, kirim bukti transfer ke admin Kabelota lewat email atau WhatsApp di atas dengan menyebut nomor invoice ini.' }}</p>
                 @endif
             </div>
         @endif

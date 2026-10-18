@@ -4,6 +4,7 @@
         <h1>Lowongan</h1>
         <p>Lowongan dari perusahaan konstruksi dan konsultan di Sulawesi Tengah. Melamar gratis untuk talenta.</p>
     </div>
+    @feature('war_tender')<x-board-tabs active="lowongan" :tender-count="$tenderCount" />@endfeature
     <form method="get" action="{{ route('jobs.index') }}" class="toolbar" style="margin-top:24px;justify-content:flex-start" x-data @change="$el.requestSubmit()">
         <div class="fld" style="min-width:240px;flex:1;max-width:360px"><label for="q">Posisi</label><input class="box" id="q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="mis. site engineer"></div>
         <div class="fld"><label for="lokasi">Lokasi</label>

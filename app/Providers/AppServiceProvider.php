@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Tender;
 use App\Notifications\JobFailedAlert;
+use App\Observers\TenderObserver;
 use App\Support\AdminAlerts;
 use App\Support\Package;
 use Illuminate\Database\Eloquent\Model;
@@ -29,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
         // @feature('cms') ... @else ... @endfeature: markup only for features in this client's package.
         Blade::if('feature', fn (string $feature): bool => Package::has($feature));
+
+        // Admin bell when a tender enters the verification queue (Tender Proyek, war_tender).
+        Tender::observe(TenderObserver::class);
 
         // Catch N+1 queries while developing.
         Model::preventLazyLoading(app()->environment('local'));

@@ -61,8 +61,14 @@ class Company extends Model
         return $this->hasMany(JobCreditPurchase::class);
     }
 
+    /** Normal postings only: War Tender positions are left out by JobPosting's STANDALONE scope. */
     public function jobPostings(): HasMany
     {
         return $this->hasMany(JobPosting::class);
+    }
+
+    public function tenders(): HasMany
+    {
+        return $this->hasMany(Tender::class);
     }
 }

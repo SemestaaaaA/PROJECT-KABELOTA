@@ -6,11 +6,13 @@ use App\Models\Company;
 use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use App\Models\Talent;
+use App\Models\Tender;
 use App\Support\Package;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-/** Private files the admin reviews from Filament (legal docs, transfer proofs). */
+/** Private files the admin reviews from Filament (legal docs, transfer proofs, tender documents). */
 class AdminFileController extends Controller
 {
     public function __invoke(Request $request, string $type, int $id)
@@ -22,6 +24,9 @@ class AdminFileController extends Controller
             'bukti-transfer' => JobPosting::findOrFail($id)->payment_proof_path,
             'skk' => Talent::findOrFail($id)->skk_scan_path,
             'bukti-kredit' => Package::has('job_bundle') ? JobCreditPurchase::findOrFail($id)->proof_path : abort(404),
+            // War Tender files for the verification queue (W2).
+            'bukti-tender' => Package::has('war_tender') ? Tender::findOrFail($id)->payment_proof_path : abort(404),
+            'dokumen-tender' => Package::has('war_tender') ? Tender::findOrFail($id)->document_path : abort(404),
             default => abort(404),
         };
         abort_unless($path && Storage::disk('local')->exists($path), 404);
@@ -32,7 +37,8 @@ class AdminFileController extends Controller
         $headers = ['X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'private, no-store'];
 
         return in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true)
-            ? response()->file($disk->path($path), $headers + ['Content-Type' => $mime])
+            // Not public: a BinaryFileResponse is otherwise marked cacheable by shared caches.
+            ? new BinaryFileResponse($disk->path($path), 200, $headers + ['Content-Type' => $mime], public: false)
             : $disk->download($path, basename($path), $headers);
     }
 }

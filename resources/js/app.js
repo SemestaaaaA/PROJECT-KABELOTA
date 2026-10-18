@@ -4,6 +4,7 @@ import collapse from '@alpinejs/collapse';
 import focus from '@alpinejs/focus';
 import './motion';
 import './toast';
+import tenderForm from './tender-form';
 
 Alpine.plugin(collapse);
 Alpine.plugin(focus);
@@ -38,6 +39,7 @@ document.addEventListener('alpine:init', () => {
         },
     });
     Alpine.store('apply', { job: null, show(job) { this.job = job; } });
+    Alpine.data('tenderForm', tenderForm);
 });
 window.addEventListener('auth', (e) => Alpine.store('auth').show(e.detail));
 

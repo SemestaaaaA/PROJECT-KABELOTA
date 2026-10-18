@@ -15,15 +15,16 @@ class ApplicationReceived extends KabelotaMail
         $job = $this->application->jobPosting;
 
         $talent = $this->application->talent;
+        $tender = $job->tender_id ? $job->tender : null;
         $mail = (new MailMessage)
             ->subject("Pelamar baru: {$job->title}")
-            ->line(self::plain(Str::before($talent->name, ',')).' melamar lowongan **'.self::plain($job->title).'**.');
+            ->line(self::plain(Str::before($talent->name, ',')).($tender ? ' melamar posisi **'.self::plain($job->title).'** di Tender Proyek **'.self::plain($tender->title).'**.' : ' melamar lowongan **'.self::plain($job->title).'**.'));
 
         return self::facts($mail, [
-            'Lowongan' => $job->title,
+            $tender ? 'Posisi' : 'Lowongan' => $job->title,
             'Pelamar' => Str::before($talent->name, ','),
             'Keahlian' => $talent->headline,
         ])
-            ->action('Lihat Pelamar', route('company.applicants', $job));
+            ->action('Lihat Pelamar', $tender ? route('company.tenders.applicants', [$tender, $job]) : route('company.applicants', $job));
     }
 }

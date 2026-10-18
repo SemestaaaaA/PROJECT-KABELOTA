@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
+use App\Support\TenderClosing;
+use App\Support\TenderDigest;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -81,8 +83,14 @@ Artisan::command('kabelota:admin-email {email} {--password=} {--user=}', functio
 
 Artisan::command('kabelota:close-expired', function () {
     $closed = JobPosting::where('status', 'aktif')->whereDate('closes_at', '<', today())->update(['status' => 'ditutup']);
-    $this->info("{$closed} lowongan ditutup karena masa tayang habis.");
-})->purpose('Tutup lowongan yang masa tayangnya sudah habis');
+    $tenders = TenderClosing::expireDue();
+    $this->info("{$closed} lowongan dan {$tenders} tender ditutup karena masa tayang habis.");
+})->purpose('Tutup lowongan dan Tender Proyek yang masa tayangnya sudah habis');
+
+Artisan::command('kabelota:tender-digest', function () {
+    $sent = TenderDigest::sendDue();
+    $this->info("{$sent} ringkasan pelamar tender terkirim.");
+})->purpose('Kirim ringkasan pelamar baru Tender Proyek, paling banyak satu email per tender per 6 jam');
 
 Artisan::command('kabelota:job-offers', function (HiringDecision $hiring) {
     $reminded = $hiring->remindDue();
@@ -114,6 +122,7 @@ Artisan::command('kabelota:remind-skk', function () {
 
 Schedule::command('kabelota:close-expired')->dailyAt('00:10');
 Schedule::command('kabelota:job-offers')->dailyAt('07:30');
+Schedule::command('kabelota:tender-digest')->hourly();
 Schedule::command('kabelota:remind-skk')->dailyAt('08:00');
 
 // Database dump + uploaded files, kept on the 'backups' disk (see config/backup.php).

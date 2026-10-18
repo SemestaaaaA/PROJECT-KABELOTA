@@ -57,6 +57,10 @@ class JobPriceSettings extends Page
         if (Package::has('featured_listing')) {
             $fields['featured'] = [$labels['featured'], 'Biaya tambahan opsi Lowongan Disorot'];
         }
+        if (Package::has('war_tender')) {
+            $fields['tender_price'] = [$labels['tender_price'], 'Sampai '.JobPrices::tenderBlockSize().' posisi, tayang '.JobPrices::tenderDays().' hari'];
+            $fields['tender_extra_block_price'] = [$labels['tender_extra_block_price'], 'Untuk tiap tambahan sampai '.JobPrices::tenderBlockSize().' posisi'];
+        }
         if (Package::has('job_bundle')) {
             foreach (JobPrices::defaults()['bundle_discount'] as $size => $pct) {
                 $fields["bundle_discount.$size"] = [$labels["bundle_discount.$size"], "Potongan dari $size x harga Reguler"];

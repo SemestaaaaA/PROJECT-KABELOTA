@@ -32,7 +32,7 @@ class JobPrices
 
     private const MEMO = 'kabelota.job-prices';
 
-    /** @return array{packages: array<string, int>, extra_day: int, featured: int, bundle_discount: array<int, int>} */
+    /** @return array{packages: array<string, int>, extra_day: int, featured: int, bundle_discount: array<int, int>, tender_price: int, tender_extra_block_price: int} */
     public static function defaults(): array
     {
         return [
@@ -40,6 +40,9 @@ class JobPrices
             'extra_day' => (int) config('kabelota.job_prices.extra_day', 10000),
             'featured' => (int) config('kabelota.job_prices.featured', 100000),
             'bundle_discount' => collect(config('kabelota.job_prices.bundle_discount', [5 => 20, 10 => 30]))->map(fn ($pct) => (int) $pct)->all(),
+            // War Tender (war_tender). Days and block size are not prices: they stay in config, like package days.
+            'tender_price' => (int) config('kabelota.job_prices.tender_price', 750000),
+            'tender_extra_block_price' => (int) config('kabelota.job_prices.tender_extra_block_price', 750000),
         ];
     }
 
@@ -153,6 +156,58 @@ class JobPrices
         return ['package' => $price, 'days' => $days, 'extra_days' => $extraDays, 'extra' => $extra, 'featured' => $highlight, 'total' => $price + $extra + $highlight];
     }
 
+    /** War Tender package price: covers up to tenderBlockSize() positions and tenderDays() days. */
+    public static function tenderPrice(): int
+    {
+        return self::all()['tender_price'];
+    }
+
+    /** Price of each further block of up to tenderBlockSize() positions. */
+    public static function tenderExtraBlock(): int
+    {
+        return self::all()['tender_extra_block_price'];
+    }
+
+    /** Base days on air of a tender (not editable). */
+    public static function tenderDays(): int
+    {
+        return max(1, (int) config('kabelota.job_prices.tender_days', 30));
+    }
+
+    /** Positions (people) one tender package covers (not editable). */
+    public static function tenderBlockSize(): int
+    {
+        return max(1, (int) config('kabelota.job_prices.tender_max_positions', 20));
+    }
+
+    /**
+     * Price of a War Tender for $positions people (the sum of the quotas). The package covers one block of
+     * tenderBlockSize() positions and tenderDays() days; each further block adds tenderExtraBlock(). Days work
+     * like quote(): with custom_duration, from the base days up to maxDays() at extraDay() each, never cheaper;
+     * otherwise the base days. Computed on the server only; the form shows the same sum as a preview.
+     *
+     * @return array{positions: int, covered: int, base: int, blocks: int, block_price: int, extra_blocks: int, days: int, extra_days: int, day_rate: int, extra: int, total: int}
+     */
+    public static function tenderQuote(int $positions, ?int $days = null): array
+    {
+        $positions = max(1, $positions);
+        $size = self::tenderBlockSize();
+        $blocks = (int) ceil($positions / $size) - 1;
+        $base = self::tenderDays();
+        $days = Package::has('custom_duration') && $days !== null ? min(max($days, $base), max($base, self::maxDays())) : $base;
+        $extraDays = $days - $base;
+        $rate = self::extraDay();
+        $price = self::tenderPrice();
+        $blockPrice = self::tenderExtraBlock();
+
+        return [
+            'positions' => $positions, 'covered' => ($blocks + 1) * $size, 'base' => $price, 'blocks' => $blocks,
+            'block_price' => $blockPrice, 'extra_blocks' => $blocks * $blockPrice,
+            'days' => $days, 'extra_days' => $extraDays, 'day_rate' => $rate, 'extra' => $extraDays * $rate,
+            'total' => $price + $blocks * $blockPrice + $extraDays * $rate,
+        ];
+    }
+
     public static function extraDay(): int
     {
         return self::all()['extra_day'];
@@ -169,7 +224,10 @@ class JobPrices
         return collect(config('kabelota.packages'))->mapWithKeys(fn (array $p, string $key) => ["packages.$key" => 'Paket '.$p['label']])->all() + [
             'extra_day' => 'Tarif per tambahan hari',
             'featured' => 'Harga Disorot',
-        ] + collect(self::defaults()['bundle_discount'])->mapWithKeys(fn ($pct, $size) => ["bundle_discount.$size" => "Diskon bundel $size kredit"])->all();
+        ] + collect(self::defaults()['bundle_discount'])->mapWithKeys(fn ($pct, $size) => ["bundle_discount.$size" => "Diskon bundel $size kredit"])->all() + [
+            'tender_price' => 'Paket Tender Proyek',
+            'tender_extra_block_price' => 'Tambahan per '.self::tenderBlockSize().' posisi Tender Proyek',
+        ];
     }
 
     public static function rupiah(int $amount): string

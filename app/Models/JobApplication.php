@@ -45,9 +45,10 @@ class JobApplication extends Model
         return in_array($this->status, self::COMPANY_STATUSES, true) && $this->job_offered_at === null;
     }
 
+    /** Includes War Tender positions: an application always reaches its own posting, whatever lists hide. */
     public function jobPosting(): BelongsTo
     {
-        return $this->belongsTo(JobPosting::class);
+        return $this->belongsTo(JobPosting::class)->withoutGlobalScope(JobPosting::STANDALONE);
     }
 
     public function talent(): BelongsTo

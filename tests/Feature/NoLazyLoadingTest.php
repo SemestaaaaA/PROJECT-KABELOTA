@@ -6,6 +6,8 @@ use App\Models\JobApplication;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
 use App\Models\User;
+use App\Support\TenderClosing;
+use App\Support\TenderPositions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -51,6 +53,42 @@ class NoLazyLoadingTest extends TestCase
         foreach (['/perusahaan', '/perusahaan/lowongan', '/perusahaan/lowongan?tab=riwayat', '/perusahaan/tawaran', '/perusahaan/tawaran?urut=talenta', '/perusahaan/talenta-direkrut', '/perusahaan/profil', route('company.applicants', $job), '/lowongan/pasang', route('talents.show', $talent)] as $url) {
             $this->actingAs($hrd)->get($url)->assertOk();
         }
+
+        // Tender Proyek (war_tender): list (every tab), form, edit and status page with positions in three kelompok.
+        $tender = $hrd->company->tenders()->create(['title' => 'Tender N+1', 'project_name' => 'Proyek N+1', 'location' => 'Palu', 'description' => 'Deskripsi tender untuk uji tanpa lazy loading.']);
+        TenderPositions::sync($tender, [
+            ['group' => 'ahli', 'title' => 'Ahli Struktur', 'skk_level' => 7, 'skk_field' => 'Ahli Teknik Bangunan Gedung', 'quota' => 1],
+            ['group' => 'sub_ahli', 'title' => 'Quality Engineer', 'quota' => 5],
+            ['group' => 'pendukung', 'title' => 'Operator Komputer', 'quota' => 1],
+        ]);
+        $sent = $hrd->company->tenders()->create(['title' => 'Tender Terkirim', 'project_name' => 'Proyek', 'location' => 'Palu', 'description' => 'Deskripsi tender terkirim.', 'status' => 'menunggu', 'queue_number' => 1, 'payment_proof_path' => 'tender-proofs/x.jpg', 'paid_positions' => 20]);
+        TenderPositions::sync($sent, [['group' => 'ahli', 'title' => 'Ahli Jalan', 'quota' => 2]]);
+        foreach (['/perusahaan/tender', '/perusahaan/tender?tab=draf', '/perusahaan/tender?tab=riwayat', '/perusahaan/tender/buat', route('company.tenders.show', $tender), route('company.tenders.edit', $tender), route('company.tenders.show', $sent), route('company.tenders.invoice', $sent), '/untuk-perusahaan'] as $url) {
+            $this->actingAs($hrd)->get($url)->assertOk();
+        }
+
+        // Tender Proyek, talent side: the public list and detail of a live tender, and Lamaran with a tender application.
+        $sent->update(['status' => 'aktif', 'closes_at' => today()->addDays(30), 'approved_at' => now()]);
+        $sent->positions()->update(['status' => 'aktif', 'closes_at' => today()->addDays(30)]);
+        JobApplication::create(['job_posting_id' => $sent->positions()->value('id'), 'talent_id' => $talent->id, 'status' => 'baru']);
+        foreach (['/tender', '/tender?kelompok=ahli&bidang=Ahli%20Geoteknik&q=Proyek', route('tenders.show', $sent)] as $url) {
+            $this->get($url)->assertOk();
+            $this->actingAs($talentUser)->get($url)->assertOk();
+        }
+        $this->actingAs($talentUser)->get('/lamaran')->assertOk()->assertSee('Tender Proyek');
+
+        // Tender Proyek, company side (W4): live tender page, applicants per position, Riwayat with hires, admin table.
+        $position = $sent->positions()->firstOrFail();
+        foreach ([route('company.tenders.show', $sent), route('company.tenders.applicants', [$sent, $position]), '/perusahaan/tender?tab=aktif'] as $url) {
+            $this->actingAs($hrd)->get($url)->assertOk();
+        }
+        JobApplication::where('job_posting_id', $position->id)->update(['status' => 'diambil', 'job_offer_position' => 'Ahli Jalan', 'status_changed_at' => now()]);
+        TenderClosing::close($sent, 'ditutup', 'Uji');
+        foreach (['/perusahaan/tender?tab=riwayat', route('company.tenders.show', $sent), '/perusahaan/talenta-direkrut', route('company.tenders.applicants', [$sent, $position])] as $url) {
+            $this->actingAs($hrd)->get($url)->assertOk();
+        }
+        $this->actingAs($talentUser)->get('/talenta/perusahaan')->assertOk();
+        $this->actingAs($admin)->get('/admin/tenders')->assertOk();
 
         foreach (['/admin', '/admin/companies', '/admin/job-postings', '/admin/talent', '/admin/job-applications', '/admin/recruitment-offers', '/admin/contact-messages'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();

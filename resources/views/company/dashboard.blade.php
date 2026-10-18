@@ -1,6 +1,8 @@
 <x-layouts.app title="Dashboard Perusahaan · Kabelota">
 @php
     $todo = $d->todo();
+    $tenderTodo = $d->tenderTodo();
+    $todoTotal = $todo['total'] + count($tenderTodo);
     $offers = $d->jobOffers();
     $jobs = $d->jobs();
     $profile = $d->profile();
@@ -14,9 +16,10 @@
 
     <div class="bento">
         <section class="bento-card wide" aria-labelledby="b-todo">
-            <div class="bento-head"><h2 id="b-todo" class="lbl">Perlu tindakan</h2>@if ($todo['total'])<span class="count">{{ $todo['total'] }}</span>@endif</div>
-            @if ($todo['items'])
+            <div class="bento-head"><h2 id="b-todo" class="lbl">Perlu tindakan</h2>@if ($todoTotal)<span class="count">{{ $todoTotal }}</span>@endif</div>
+            @if ($todo['items'] || $tenderTodo)
                 <ul class="todo-list">
+                    @foreach ($tenderTodo as $group)<x-tender-todo :group="$group" />@endforeach
                     @foreach ($todo['items'] as $item)
                         <li><a href="{{ $item['url'] }}"><i class="ph {{ $item['icon'] }}" aria-hidden="true"></i><span>{{ $item['text'] }}</span><i class="ph ph-caret-right" aria-hidden="true"></i></a></li>
                     @endforeach

@@ -27,6 +27,7 @@
                     <div><dt class="lbl">Posisi</dt><dd>{{ $r->job_offer_position ?: $r->title() }}</dd></div>
                     <div><dt class="lbl">Mulai kerja</dt><dd class="mono">{{ $r->job_offer_start_date?->translatedFormat('j M Y') ?? '-' }}</dd></div>
                     <div><dt class="lbl">Diambil</dt><dd class="mono">{{ $r->{$r::ANSWERED_AT}?->translatedFormat('j M Y') ?? '-' }}</dd></div>
+                    @if ($r->typeKey() === 'lamaran' && $r->jobPosting?->tender)<div><dt class="lbl">Tender Proyek</dt><dd>{{ $r->jobPosting->tender->title }}</dd></div>@endif
                 </dl>
                 @feature('hire_to_experience')
                     @php($why = \App\Support\HireExperience::blockedReason($r))

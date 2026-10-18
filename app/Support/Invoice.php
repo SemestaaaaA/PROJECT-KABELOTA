@@ -5,13 +5,15 @@ namespace App\Support;
 use App\Models\Company;
 use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
+use App\Models\Tender;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Invoice for a job posting (INV-{year}-{id}) or a credit bundle (INV-K-{year}-{id}), rendered from one template
+ * Invoice for a job posting (INV-{year}-{id}), a credit bundle (INV-K-{year}-{id}) or a Tender Proyek
+ * (INV-T-{year}-{id}), rendered from one template
  * (resources/views/pdf/invoice.blade.php). The total is always the price stored on the row when it was created,
  * never recomputed from today's price list.
  */
@@ -22,6 +24,7 @@ final class Invoice
         'menunggu_verifikasi' => 'Menunggu verifikasi',
         'lunas' => 'Lunas',
         'ditolak' => 'Ditolak',
+        'dibatalkan' => 'Dibatalkan',
     ];
 
     /**
@@ -39,6 +42,7 @@ final class Invoice
         public readonly string $status,
         public readonly bool $paidWithCredit,
         public readonly bool $itemized,
+        public readonly ?string $paymentNote = null,
     ) {}
 
     public static function forJob(JobPosting $job): self
@@ -87,6 +91,56 @@ final class Invoice
             status: $status,
             paidWithCredit: (bool) $job->paid_with_credit,
             itemized: $itemized,
+        );
+    }
+
+    /**
+     * Tender Proyek (war_tender): INV-T-{year}-{id}. Once sent the total is the stored price, never recomputed;
+     * a draft shows today's quote. Lines are rebuilt from today's rates when they still add up to it, like forJob.
+     */
+    public static function forTender(Tender $tender): self
+    {
+        $tender->loadMissing(['company.user', 'positions']);
+        // Sent: the stored price. A draft (not paid yet): today's quote, the same figure its page shows.
+        $total = $tender->isPaid() ? (int) $tender->price : JobPrices::tenderQuote($tender->headcount(), $tender->days)['total'];
+        $size = JobPrices::tenderBlockSize();
+        $covered = (int) ($tender->paid_positions ?: max(1, (int) ceil(max(1, $tender->headcount()) / $size)) * $size);
+        $blocks = max(0, (int) ceil($covered / $size) - 1);
+        $base = JobPrices::tenderDays();
+        $extraDays = max(0, (int) $tender->days - $base);
+        $price = JobPrices::tenderPrice();
+        $blockPrice = JobPrices::tenderExtraBlock();
+        $rate = JobPrices::extraDay();
+        $itemized = $price + $blocks * $blockPrice + $extraDays * $rate === $total;
+
+        $lines = [['label' => "Paket Tender Proyek sampai {$size} posisi", 'detail' => $tender->title.' · '.$base.' hari tayang · '.$tender->headcount().' posisi diminta', 'amount' => $itemized ? $price : null]];
+        if ($blocks > 0) {
+            $lines[] = ['label' => 'Tambahan '.$blocks.' x '.$size.' posisi', 'detail' => $itemized ? $blocks.' blok x '.JobPrices::rupiah($blockPrice) : $blocks.' blok', 'amount' => $itemized ? $blocks * $blockPrice : null];
+        }
+        if ($extraDays > 0) {
+            $lines[] = ['label' => 'Tambahan hari tayang', 'detail' => $itemized ? $extraDays.' hari x '.JobPrices::rupiah($rate) : $extraDays.' hari', 'amount' => $itemized ? $extraDays * $rate : null];
+        }
+
+        $status = match (true) {
+            $tender->status === 'ditolak' => 'ditolak',
+            $tender->status === 'dibatalkan' => 'dibatalkan',
+            in_array($tender->status, ['aktif', 'ditutup', 'kedaluwarsa'], true) => 'lunas',
+            $tender->isPaid() => 'menunggu_verifikasi',
+            default => 'menunggu_pembayaran',
+        };
+
+        return new self(
+            number: sprintf('INV-T-%d-%04d', $tender->created_at->year, $tender->id),
+            title: 'Tender Proyek',
+            subject: $tender->title.' · '.$tender->project_name,
+            date: $tender->submitted_at ?? $tender->created_at,
+            company: $tender->company,
+            lines: $lines,
+            total: $total,
+            status: $status,
+            paidWithCredit: false,
+            itemized: $itemized,
+            paymentNote: 'Setelah transfer, unggah bukti transfer dan dokumen tender di halaman Tender Proyek, lalu tekan Kirim untuk verifikasi.',
         );
     }
 

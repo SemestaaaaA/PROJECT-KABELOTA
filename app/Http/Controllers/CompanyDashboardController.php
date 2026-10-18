@@ -6,10 +6,12 @@ use App\Models\JobApplication;
 use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
+use App\Models\Tender;
 use App\Notifications\ApplicationStatusChanged;
 use App\Services\HiringDecision;
 use App\Support\CompanyDashboardData;
 use App\Support\ListQuery;
+use App\Support\TenderClosing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -191,7 +193,7 @@ class CompanyDashboardController extends Controller
 
         $records = collect()
             ->concat($filters['sumber'] === 'lamaran' ? [] : $match(RecruitmentOffer::query()->where('company_id', $company->id))->with('talent')->get())
-            ->concat($filters['sumber'] === 'rekrut' ? [] : $match(JobApplication::query()->whereHas('jobPosting', fn (Builder $j) => $j->where('company_id', $company->id)))->with(['talent', 'jobPosting'])->get());
+            ->concat($filters['sumber'] === 'rekrut' ? [] : $match(JobApplication::query()->whereHas('jobPosting', fn (Builder $j) => $j->where('company_id', $company->id)))->with(['talent', 'jobPosting.tender'])->get());
 
         $key = $sort === 'nama'
             ? fn ($r) => mb_strtolower($r->talent->name)
@@ -231,19 +233,45 @@ class CompanyDashboardController extends Controller
         'selesai' => ['diambil', 'ditolak', 'ditutup', 'kedaluwarsa'],
     ];
 
-    public function applicants(Request $request, JobPosting $job): View
+    /** A tender position (reached from an email or an old link) moves to its page under the tender. */
+    public function applicants(Request $request, string $job): View|RedirectResponse
     {
-        abort_unless($job->company_id === $request->user()->company?->id, 403);
+        $posting = JobPosting::withoutGlobalScope(JobPosting::STANDALONE)->findOrFail($job);
+        abort_unless($posting->company_id === $request->user()->company?->id, 403);
+        if ($posting->isTenderPosition()) {
+            return redirect()->route('company.tenders.applicants', [$posting->tender_id, $posting->id] + $request->only('status'));
+        }
 
+        return $this->applicantsPage($request, $posting);
+    }
+
+    /** Applicants of one Tender Proyek position: owner only, anything else is a 404 (like every tender route). */
+    public function tenderApplicants(Request $request, Tender $tender, int $position): View
+    {
+        abort_unless($tender->company_id === $request->user()->company?->id, 404);
+        $job = $tender->positions()->whereKey($position)->firstOrFail();
+        $job->setRelation('tender', $tender);
+
+        return $this->applicantsPage($request, $job);
+    }
+
+    private function applicantsPage(Request $request, JobPosting $job): View
+    {
         $status = $request->query('status');
         $filter = is_string($status) && array_key_exists($status, self::APPLICANT_FILTERS) ? $status : 'semua';
         $perStatus = $job->applications()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $tender = $job->isTenderPosition() ? $job->tender : null;
 
         return view('company.applicants', [
             'job' => $job,
+            'tender' => $tender,
+            'url' => fn (?string $key = null) => $tender
+                ? route('company.tenders.applicants', [$tender, $job] + ($key && $key !== 'semua' ? ['status' => $key] : []))
+                : route('company.applicants', $key && $key !== 'semua' ? [$job, 'status' => $key] : $job),
+            'offersClosed' => TenderClosing::refusesOffers($job),
             'filter' => $filter,
             'tabs' => collect(self::APPLICANT_FILTERS)->map(fn (?array $statuses) => $statuses ? $perStatus->only($statuses)->sum() : $perStatus->sum()),
-            'applications' => $job->applications()->with(['talent.primaryCertification'])
+            'applications' => $job->applications()->with($tender ? ['talent.primaryCertification', 'talent.certifications'] : ['talent.primaryCertification'])
                 ->when(self::APPLICANT_FILTERS[$filter], fn ($q, array $statuses) => $q->whereIn('status', $statuses))
                 ->orderByRaw("case status when 'tawaran_kerja' then 0 when 'baru' then 1 when 'ditinjau' then 2 when 'diambil' then 3 else 4 end")
                 ->latest()->get(),

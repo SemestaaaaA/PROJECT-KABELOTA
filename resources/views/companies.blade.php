@@ -7,7 +7,11 @@
             <div class="row" style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">
                 <a class="btn btn-ink" href="{{ route('talents.index') }}">Cari Talenta</a>
                 <x-post-job-button class="btn btn-accent" />
+                @feature('war_tender')<x-post-tender-button class="btn btn-line" />@endfeature
             </div>
+            @feature('war_tender')
+                <x-cms key="companies.tender.note" tag="p" class="demo-note co-tender-note">Satu pembayaran untuk banyak posisi: tenaga ahli, sub professional, dan tenaga pendukung.</x-cms>
+            @endfeature
         </div>
         <div class="ph chamfer" role="img" aria-label="{{ config('kabelota.photos.companies_page.alt') }}" style="background-image:url({{ config('kabelota.photos.companies_page.src') }})"></div>
     </div>
@@ -42,7 +46,15 @@
                     <span class="dur">{{ $pkg['days'] }} hari</span>
                 </div>
             @endforeach
+            @feature('war_tender')
+                <div class="prow">
+                    <div><b>Tender Proyek</b><small>Sampai {{ \App\Support\JobPrices::tenderBlockSize() }} posisi sekaligus dalam satu tender</small></div>
+                    <span class="amt">{{ \App\Support\JobPrices::rupiah(\App\Support\JobPrices::tenderPrice()) }}</span>
+                    <span class="dur">{{ \App\Support\JobPrices::tenderDays() }} hari</span>
+                </div>
+            @endfeature
             <x-post-job-button class="btn btn-ink" />
+            @feature('war_tender')<x-post-tender-button class="btn btn-line" />@endfeature
         </div>
     </div>
 </section>

@@ -95,6 +95,7 @@ class SiteText
         'companies.price.lead',
         'companies.price.free',
         'companies.flow.title',
+        'companies.tender.note',
         // Kontak (contact.blade.php)
         'contact.title',
         'contact.lead',

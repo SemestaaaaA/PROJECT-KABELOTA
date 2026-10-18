@@ -37,7 +37,7 @@ class TalentDashboardController extends Controller
 
         $statuses = ['diambil', ...self::HISTORY_STATUSES];
         $records = $talent->offers()->with('company')->whereIn('status', $statuses)->get()
-            ->concat($talent->applications()->with('jobPosting.company')->whereIn('status', $statuses)->get());
+            ->concat($talent->applications()->with('jobPosting.company', 'jobPosting.tender')->whereIn('status', $statuses)->get());
         [$hired, $history] = $records->partition(fn ($r) => $r->status === 'diambil');
 
         return view('talent.companies', [

@@ -25,6 +25,10 @@ return [
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
         'hire_to_experience' => 'standard',   // Tombol "Tambahkan ke pengalaman" di Perusahaan saya (talenta)
+        // War Tender: tender multi-posisi (Opsional, dijual per klien). Paket minimal basic, jadi aktif selama
+        // nilai ini mengizinkan. Klien tanpa fitur ini: menu Tender Saya hilang dan semua rute /perusahaan/tender
+        // menjawab 404 (naikkan nilainya, mis. ke 'pro', untuk mematikannya di paket yang lebih rendah).
+        'war_tender' => 'basic',
         // Disiapkan untuk fitur berikutnya (belum dibangun).
         'price_settings' => 'standard',
         'custom_duration' => 'standard',
@@ -81,6 +85,55 @@ return [
 
     'experience_options' => [1, 2, 3, 4, 5, 10, 15],
 
+    // Pilihan dropdown di formulir Tender Proyek (war_tender). Setiap daftar punya opsi terakhir
+    // "Lainnya (isi sendiri)", jadi perusahaan tetap bisa menulis nilai yang belum ada di sini.
+    // Tambahkan nilai baru cukup di daftar ini. Jenjang SKK tetap Muda/Madya/Utama/Non SKK (App\Models\Tender).
+    'tender_options' => [
+        'positions' => [
+            'Tim Leader MK',
+            'Ahli Arsitek Bangunan Gedung',
+            'Ahli Struktur Bangunan Gedung',
+            'Ahli Geoteknik',
+            'Ahli Mekanikal Elektrikal dan Plumbing',
+            'Quality Engineer (Ahli Arsitek Bangunan Gedung)',
+            'Quality Engineer (Ahli Struktur Bangunan Gedung)',
+            'Quality Engineer (Ahli Geoteknik)',
+            'Quality Engineer (Ahli Bahan Bangunan/Konstruksi)',
+            'Quality Engineer (Ahli MEP)',
+            'Quantity Engineer',
+            'Health Safety Engineer (HSE)',
+            'Inspector Engineer',
+            'Operator Komputer',
+            'Site Engineer',
+            'Pelaksana Lapangan',
+            'Surveyor',
+            'Drafter',
+            'Administrator Proyek',
+            'Logistik',
+        ],
+        'education' => [
+            'S1 Teknik Sipil',
+            'S1 Teknik Arsitektur',
+            'S1 Teknik Sipil/Arsitektur',
+            'S1 Teknik Mesin/S1 Teknik Elektro',
+            'D3 Teknik Sipil',
+            'STM/SMK/SMA',
+        ],
+        // "Non SKK" di sini sama dengan jenjang Non SKK: posisi tanpa syarat SKK.
+        'skk_fields' => [
+            'Ahli Manajemen Konstruksi',
+            'Ahli Arsitek',
+            'Ahli Teknik Bangunan Gedung',
+            'Ahli Geoteknik',
+            'Ahli Teknik Mekanikal/Plumbing/Tenaga Listrik',
+            'Ahli Quantity Surveyor',
+            'Ahli K3 Konstruksi',
+            'Non SKK',
+        ],
+        // Pengalaman minimal (tahun). "Lainnya" menerima angka 0 sampai 40.
+        'experience' => [1, 2, 3, 5, 7, 10],
+    ],
+
     'outside_region' => 'Luar Sulawesi Tengah',
 
     'locations' => [
@@ -101,6 +154,14 @@ return [
         'featured' => 100000, // Lowongan Disorot (featured_listing)
         // Bundel kredit lowongan (job_bundle): jumlah kredit => diskon persen dari harga Reguler.
         'bundle_discount' => [5 => 20, 10 => 30],
+        // War Tender (war_tender): harga paket tetap per tender, mencakup sampai tender_max_positions posisi
+        // (dihitung per orang, yaitu jumlah kuota) dan tender_days hari tayang. Tiap tambahan blok sampai
+        // tender_max_positions posisi menambah tender_extra_block_price. Hari tambahan memakai extra_day.
+        // Admin bisa mengubah kedua harga di /admin/harga-lowongan; hari dan ukuran blok tetap dari sini.
+        'tender_price' => 750000,
+        'tender_extra_block_price' => 750000,
+        'tender_days' => 30,
+        'tender_max_positions' => 20,
     ],
 
     // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.
