@@ -128,6 +128,39 @@ class HiringDecisionTest extends TestCase
         Notification::assertSentTo($user, JobOfferReceived::class);
     }
 
+    public function test_job_offer_is_refused_for_talent_under_contract_or_unavailable(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        $offer = $this->interestedOffer($talent);
+        $application = JobApplication::create(['job_posting_id' => $hrd->company->jobPostings()->open()->firstOrFail()->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+
+        foreach ([Availability::TerikatKontrak, Availability::TidakTersedia] as $availability) {
+            $talent->update(['availability' => $availability]);
+            foreach ([$offer, $application] as $record) {
+                $this->assertThrows(fn () => $this->offerJob($record->fresh()), HttpException::class);
+                $this->assertNotSame('tawaran_kerja', $record->fresh()->status);
+            }
+        }
+
+        $start = today()->addWeek()->toDateString();
+        $talent->update(['availability' => Availability::TerikatKontrak]);
+        $this->actingAs($hrd)->post(route('company.job-offer.store', ['lamaran', $application->id]), ['job_offer_position' => 'Site Engineer', 'job_offer_start_date' => $start])
+            ->assertStatus(422)->assertSee('terikat kontrak');
+        $this->post(route('company.job-offer.store', ['rekrut', $offer->id]), ['job_offer_position' => 'Site Engineer', 'job_offer_start_date' => $start])
+            ->assertStatus(422);
+        Notification::assertNotSentTo($user, JobOfferReceived::class);
+
+        // The button is disabled with the reason on both company pages.
+        $this->get(route('company.offers'))->assertOk()->assertSee('Sedang terikat kontrak')->assertSee('disabled aria-describedby="jo-why-rekrut-'.$offer->id.'"', false);
+        $this->get(route('company.applicants', $application->job_posting_id))->assertOk()->assertSee('disabled aria-describedby="jo-why-lamaran-'.$application->id.'"', false);
+
+        $talent->update(['availability' => Availability::Tersedia]);
+        $this->offerJob($application->fresh());
+        $this->assertSame('tawaran_kerja', $application->fresh()->status);
+    }
+
     public function test_taking_one_job_offer_closes_every_other_process(): void
     {
         Notification::fake();

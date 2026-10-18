@@ -11,6 +11,7 @@ use App\Notifications\JobOfferExpired;
 use App\Notifications\JobOfferReceived;
 use App\Notifications\JobOfferReminder;
 use App\Notifications\ProcessClosed;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -44,6 +45,8 @@ class HiringDecision
     public function offerJob(RecruitmentOffer|JobApplication $record, array $data): void
     {
         abort_unless($record->canOfferJob(), 422, 'Tawaran kerja hanya bisa dikirim setelah talenta tertarik atau lamarannya ditinjau.');
+        $availability = $record->talent->availability;
+        abort_unless($availability->acceptsOffers(), 422, $availability->offerRefusedMessage());
 
         $updated = $record->newQuery()->whereKey($record->getKey())->whereIn('status', $record::OFFERABLE_FROM)->update([
             'status' => 'tawaran_kerja',
@@ -136,7 +139,7 @@ class HiringDecision
         return $count;
     }
 
-    /** @return list<\Illuminate\Database\Eloquent\Builder> */
+    /** @return list<Builder> */
     private function pendingQueries(): array
     {
         return [

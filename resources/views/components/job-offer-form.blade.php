@@ -1,5 +1,12 @@
 @props(['record', 'position' => ''])
 @php($key = $record->typeKey().'-'.$record->id)
+@php($blocked = $record->talent->availability->offerBlockedReason())
+@if ($blocked)
+    <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-accent btn-sm" disabled aria-describedby="jo-why-{{ $key }}"><i class="ph ph-handshake" aria-hidden="true"></i> Tawarkan kerja</button>
+        <span class="demo-note" id="jo-why-{{ $key }}">{{ $blocked }}</span>
+    </span>
+@else
 <div x-data="{ open: @js(old('offer_key') === $key && $errors->any()) }" style="display:contents">
     <button type="button" class="btn btn-accent btn-sm" aria-haspopup="dialog" aria-label="Tawarkan kerja ke {{ \Illuminate\Support\Str::before($record->talent->name, ',') }}" @click="open = true"><i class="ph ph-handshake" aria-hidden="true"></i> Tawarkan kerja</button>
     <div class="modal-bg" x-show="open" x-cloak x-transition.opacity @click.self="open = false" @keydown.escape.window="open = false">
@@ -29,3 +36,4 @@
         </form>
     </div>
 </div>
+@endif

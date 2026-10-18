@@ -9,12 +9,12 @@ use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Notifications\ApplicationReceived;
 use App\Notifications\ApplicationStatusChanged;
 use App\Notifications\OfferAnswered;
 use App\Notifications\OfferReceived;
 use App\Notifications\QueuedResetPassword as ResetPassword;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -162,6 +162,27 @@ class KabelotaFlowTest extends TestCase
             'company_name' => 'CV Uji', 'contact_name' => 'Rina', 'contact_email' => 'rina@contoh.id',
             'position' => 'Site Engineer', 'message' => 'Kami membutuhkan site engineer untuk paket jalan.',
         ])->assertStatus(422);
+    }
+
+    public function test_talent_under_contract_cannot_receive_offers(): void
+    {
+        $talent = Talent::factory()->create(['availability' => Availability::TerikatKontrak, 'is_visible' => true]);
+
+        $this->actingAs($this->hrd())->post(route('offers.store', $talent), [
+            'company_name' => 'CV Uji', 'contact_name' => 'Rina', 'contact_email' => 'rina@contoh.id',
+            'position' => 'Site Engineer', 'message' => 'Kami membutuhkan site engineer untuk paket jalan.',
+        ])->assertStatus(422)->assertSee('terikat kontrak');
+        $this->assertDatabaseMissing('recruitment_offers', ['talent_id' => $talent->id]);
+
+        $this->get(route('talents.show', $talent))->assertOk()
+            ->assertSee('<button type="button" class="btn btn-accent" disabled>Ajukan Rekrut</button>', false)
+            ->assertSee('Sedang terikat kontrak');
+
+        $talent->update(['availability' => Availability::TidakTersedia]);
+        $this->get(route('talents.show', $talent))->assertOk()->assertSee('Sedang tidak menerima tawaran');
+
+        $talent->update(['availability' => Availability::Tersedia]);
+        $this->get(route('talents.show', $talent))->assertOk()->assertSee('@click="open = true">Ajukan Rekrut</button>', false);
     }
 
     public function test_contact_form_stores_message(): void
@@ -403,7 +424,11 @@ class KabelotaFlowTest extends TestCase
         $this->post('/lupa-sandi', ['email' => 'lupa@contoh.id'])->assertSessionHas('status');
 
         $token = null;
-        Notification::assertSentTo($user, ResetPassword::class, function ($n) use (&$token) { $token = $n->token; return true; });
+        Notification::assertSentTo($user, ResetPassword::class, function ($n) use (&$token) {
+            $token = $n->token;
+
+            return true;
+        });
 
         $this->get('/reset-sandi/'.$token.'?email=lupa@contoh.id')->assertOk();
         $this->post('/reset-sandi', ['token' => $token, 'email' => 'lupa@contoh.id', 'password' => 'baru12345', 'password_confirmation' => 'baru12345'])
