@@ -744,7 +744,6 @@ html.no-scroll { overflow: hidden; }
 .verified-mark { color: #C99500; font-size: .9em; vertical-align: -1px; margin-left: 2px; }
 :root[data-theme="dark"] .verified-mark { color: var(--yellow); }
 .b-verified { background: #111113; color: #F5B800; }
-.b-featured { background: var(--orange-soft); color: #9A3D00; }
 .b-endorsed { background: #1E6FB0; color: #fff; }
 .credit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-top: 20px; }
 .credit-balance { display: grid; gap: 6px; }
@@ -755,8 +754,6 @@ html.no-scroll { overflow: hidden; }
 .endorse { margin: 0; border-left: 3px solid #1E6FB0; padding: 4px 0 4px 14px; }
 .endorse blockquote { margin: 0; font-style: italic; }
 .endorse figcaption { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
-:root[data-theme="dark"] .b-featured { color: #FFB27A; }
-.job.is-featured { box-shadow: inset 0 0 0 2px var(--orange, #FF7A1A); }
 :root[data-theme="dark"] .b-verified { background: #F5B800; color: #111113; }
 .check-line { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
 
@@ -1162,4 +1159,48 @@ html.cms-editing .cms-toggle { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
     .cms-editable { transition: outline-color .15s ease, box-shadow .15s ease; }
+}
+
+/* ===================== Lowongan Disorot =====================
+   Gold-to-orange gradient frame (padding-box/border-box), warm surface, premium badge,
+   a slow sheen that sweeps behind the text (off under reduced motion).
+   Light: flat offset shadow. Dark: soft warm glow. Text stays on a 7% tint, so contrast holds. */
+.b-featured { background: linear-gradient(135deg, #F5B800 0%, #FF7A1A 100%); color: #111113; box-shadow: inset 0 0 0 1px rgba(17,17,19,.14); }
+.b-featured .ph { font-size: 13px; }
+.job.is-featured, .cv.is-featured {
+    --feat-bg: color-mix(in srgb, #F5B800 7%, var(--surface));
+    --feat-edge: linear-gradient(135deg, #F5B800 0%, #FF9A1F 55%, #FF7A1A 100%);
+    --feat-shadow: 4px 4px 0 color-mix(in srgb, #FF7A1A 30%, transparent);
+    --feat-shadow-hover: 6px 6px 0 color-mix(in srgb, #FF7A1A 42%, transparent);
+    --feat-sheen: rgba(255, 196, 64, .30);
+    border: 2px solid transparent;
+    box-shadow: var(--feat-shadow);
+}
+.job.is-featured { position: relative; isolation: isolate; background: linear-gradient(var(--feat-bg), var(--feat-bg)) padding-box, var(--feat-edge) border-box; }
+.cv.is-featured { background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--feat-edge) border-box; }
+.cv.is-featured .cv-head { position: relative; isolation: isolate; overflow: hidden; background: var(--feat-bg); }
+.job.is-featured.hot, .job.is-featured:hover { border-color: transparent; }
+.job.is-featured::after, .cv.is-featured .cv-head::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, var(--feat-sheen) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .job.is-featured::after, .cv.is-featured .cv-head::after { animation: featSheen 8s cubic-bezier(.45,.05,.35,1) 1.5s infinite; }
+}
+@keyframes featSheen { 0% { transform: translateX(-130%); } 24%, 100% { transform: translateX(130%); } }
+@media (hover: hover) { .job.is-featured:hover { box-shadow: var(--feat-shadow-hover); } }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .job.is-featured, :root:not([data-theme="light"]) .cv.is-featured {
+        --feat-bg: color-mix(in srgb, #F5B800 6%, var(--surface));
+        --feat-shadow: 0 0 0 1px rgba(255,122,26,.16), 0 10px 30px -10px rgba(255,122,26,.55), 0 0 22px -8px rgba(245,184,0,.35);
+        --feat-shadow-hover: 0 0 0 1px rgba(255,122,26,.24), 0 14px 36px -10px rgba(255,122,26,.65), 0 0 28px -6px rgba(245,184,0,.42);
+        --feat-sheen: rgba(255, 200, 90, .09);
+    }
+}
+:root[data-theme="dark"] .job.is-featured, :root[data-theme="dark"] .cv.is-featured {
+    --feat-bg: color-mix(in srgb, #F5B800 6%, var(--surface));
+    --feat-shadow: 0 0 0 1px rgba(255,122,26,.16), 0 10px 30px -10px rgba(255,122,26,.55), 0 0 22px -8px rgba(245,184,0,.35);
+    --feat-shadow-hover: 0 0 0 1px rgba(255,122,26,.24), 0 14px 36px -10px rgba(255,122,26,.65), 0 0 28px -6px rgba(245,184,0,.42);
+    --feat-sheen: rgba(255, 200, 90, .09);
 }

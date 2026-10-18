@@ -148,6 +148,25 @@ class JobFeaturedTest extends TestCase
         $this->postJob(['featured' => 'ya'])->assertSessionHasErrors('featured');
     }
 
+    public function test_featured_frame_shows_on_list_home_company_page_and_detail(): void
+    {
+        $this->postJob(['featured' => '1'])->assertSessionHasNoErrors();
+        $job = $this->job();
+        $this->approve($job);
+        auth()->logout();
+
+        foreach (['/lowongan', '/', route('companies.show', $job->company)] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('#<article class="job[^"]*\bis-featured\b#', $html, $url);
+            $this->assertStringContainsString('<span class="badge b-featured"><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>', $html, $url);
+        }
+
+        $this->get(route('jobs.show', $job))->assertOk()->assertSee('<article class="cv is-featured">', false)->assertSee('b-featured', false);
+
+        $job->update(['featured_until' => today()->subDay()]);
+        $this->get(route('jobs.show', $job))->assertDontSee('cv is-featured', false);
+    }
+
     #[DataProvider('packages')]
     public function test_admin_sees_and_filters_featured_postings(string $package, bool $on): void
     {

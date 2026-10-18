@@ -38,7 +38,7 @@
 <div class="wrap">
     <p style="padding-top:24px;font-size:14px"><a class="textlink" href="{{ route('jobs.index') }}">&lsaquo; Semua lowongan</a></p>
     <div class="profile">
-        <article class="cv">
+        <article @class(['cv', 'is-featured' => $job->isFeatured()])>
             @if ($job->isHighlighted())<div class="hazard" style="height:8px" aria-hidden="true"></div>@endif
             <div class="cv-head" style="grid-template-columns:72px 1fr">
                 <div class="av co-logo" style="width:72px;height:72px" aria-hidden="true">@if ($c->logoUrl())<img src="{{ $c->logoUrl() }}" alt="">@else<i class="ph ph-buildings"></i>@endif</div>
