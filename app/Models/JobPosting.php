@@ -10,8 +10,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A job posting, or one position of a War Tender (tender_id set).
+ *
+ * Invariant for tender positions: they are never normal postings. The STANDALONE global scope keeps every row
+ * with a tender_id out of all JobPosting queries (public lists, home, company pages, company counts, sitemap,
+ * Filament resource and widgets, revenue, the expiry command). Reach them only through Tender::positions() or
+ * an explicit withoutGlobalScope(JobPosting::STANDALONE). On top of that, until the tender is approved a position
+ * has status TENDER_DRAFT (not aktif, not menunggu_verifikasi), price 0 (the tender carries the price) and an
+ * audience derived from its kelompok on the server.
+ */
 class JobPosting extends Model
 {
+    /** Global scope name: hides tender positions from every normal posting query. */
+    public const STANDALONE = 'standalone';
+
+    /** Status of a tender position before its tender is approved: never live, never in the payment queue. */
+    public const TENDER_DRAFT = 'tender_draf';
+
     /** Who may apply, as shown on the badge. */
     public const AUDIENCES = ['mahasiswa' => 'Untuk mahasiswa', 'alumni' => 'Untuk alumni', 'semua' => 'Alumni dan mahasiswa'];
 
@@ -19,11 +35,14 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean', 'credit_refunded_at' => 'datetime'];
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean', 'credit_refunded_at' => 'datetime',
+            'skk_level' => 'integer', 'experience_years' => 'integer', 'quota' => 'integer', 'filled_count' => 'integer', 'sort_order' => 'integer'];
     }
 
     protected static function booted(): void
     {
+        static::addGlobalScope(self::STANDALONE, fn (Builder $query) => $query->whereNull($query->qualifyColumn('tender_id')));
+
         // The price is fixed when the posting is created; later price changes do not touch it.
         static::creating(function (JobPosting $job) {
             $job->price ??= JobPrices::package((string) $job->package);
@@ -59,6 +78,17 @@ class JobPosting extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function tender(): BelongsTo
+    {
+        return $this->belongsTo(Tender::class);
+    }
+
+    /** One position of a War Tender rather than a normal posting. */
+    public function isTenderPosition(): bool
+    {
+        return $this->tender_id !== null;
     }
 
     public function applications(): HasMany

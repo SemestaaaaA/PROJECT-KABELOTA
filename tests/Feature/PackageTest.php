@@ -34,9 +34,9 @@ class PackageTest extends TestCase
 
     /** Features each package includes (existing plus reserved keys). */
     private const INCLUDED = [
-        'basic' => [],
-        'standard' => ['cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
-        'pro' => ['cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
+        'basic' => ['war_tender'],
+        'standard' => ['war_tender', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
+        'pro' => ['war_tender', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
     ];
 
     public static function packages(): array
@@ -112,6 +112,7 @@ class PackageTest extends TestCase
             'admin_profile' => 'standard',
             'admin_dashboard' => 'pro',
             'hire_to_experience' => 'standard',
+            'war_tender' => 'basic',
             'price_settings' => 'standard',
             'custom_duration' => 'standard',
             'featured_listing' => 'standard',

@@ -62,7 +62,7 @@ class AccountController extends Controller
     {
         $user = $request->user();
         $talent = Talent::with(['certifications', 'projects', 'offers', 'applications.jobPosting'])->where('user_id', $user->id)->first();
-        $company = $user->company?->load('jobPostings');
+        $company = $user->company?->load(['jobPostings', 'tenders.positions']);
 
         $data = [
             'diunduh_pada' => now()->toIso8601String(),
@@ -118,6 +118,10 @@ class AccountController extends Controller
                 $files['local'][] = $company->legal_doc_path;
                 array_push($files['local'], ...JobPosting::where('company_id', $company->id)->pluck('payment_proof_path')->all());
                 array_push($files['local'], ...$company->creditPurchases()->pluck('proof_path')->all());
+                // War Tender: payment proofs and tender documents (tenders and their positions cascade).
+                foreach ($company->tenders()->get(['payment_proof_path', 'document_path']) as $tender) {
+                    array_push($files['local'], $tender->payment_proof_path, $tender->document_path);
+                }
                 $company->delete();
             }
 

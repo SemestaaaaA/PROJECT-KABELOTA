@@ -25,6 +25,10 @@ return [
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
         'hire_to_experience' => 'standard',   // Tombol "Tambahkan ke pengalaman" di Perusahaan saya (talenta)
+        // War Tender: tender multi-posisi (Opsional, dijual per klien). Paket minimal basic, jadi aktif selama
+        // nilai ini mengizinkan. Klien tanpa fitur ini: menu Tender Saya hilang dan semua rute /perusahaan/tender
+        // menjawab 404 (naikkan nilainya, mis. ke 'pro', untuk mematikannya di paket yang lebih rendah).
+        'war_tender' => 'basic',
         // Disiapkan untuk fitur berikutnya (belum dibangun).
         'price_settings' => 'standard',
         'custom_duration' => 'standard',
@@ -101,6 +105,14 @@ return [
         'featured' => 100000, // Lowongan Disorot (featured_listing)
         // Bundel kredit lowongan (job_bundle): jumlah kredit => diskon persen dari harga Reguler.
         'bundle_discount' => [5 => 20, 10 => 30],
+        // War Tender (war_tender): harga paket tetap per tender, mencakup sampai tender_max_positions posisi
+        // (dihitung per orang, yaitu jumlah kuota) dan tender_days hari tayang. Tiap tambahan blok sampai
+        // tender_max_positions posisi menambah tender_extra_block_price. Hari tambahan memakai extra_day.
+        // Admin bisa mengubah kedua harga di /admin/harga-lowongan; hari dan ukuran blok tetap dari sini.
+        'tender_price' => 750000,
+        'tender_extra_block_price' => 750000,
+        'tender_days' => 30,
+        'tender_max_positions' => 20,
     ],
 
     // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.
