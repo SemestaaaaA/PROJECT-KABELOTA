@@ -45,11 +45,14 @@
     </div>
 
     @if ($revision)
-        <div class="tender-note is-warn" role="note">
+        <section class="tender-alert is-warn" aria-labelledby="tf-rev-h">
             <i class="ph ph-note-pencil" aria-hidden="true"></i>
-            <div><b>Revisi tanpa biaya baru</b>
-                <p>Pembayaran sebelumnya tetap berlaku untuk {{ $limit }} posisi dan {{ $tender->days }} hari tayang.@if ($tender->revision_note) Catatan admin: {{ $tender->revision_note }}@endif</p></div>
-        </div>
+            <div>
+                <h2 id="tf-rev-h">Revisi tanpa biaya baru</h2>
+                @if ($tender->revision_note)<blockquote class="tender-alert-quote"><span class="sr-only">Catatan admin: </span>{{ $tender->revision_note }}</blockquote>@endif
+                <p>Pembayaran sebelumnya tetap berlaku untuk {{ $limit }} posisi dan {{ $tender->days }} hari tayang.</p>
+            </div>
+        </section>
     @endif
 
     @if ($errors->any())
@@ -94,26 +97,39 @@
 
             <div class="tender-pos-h">
                 <h2 class="tender-sec-h">Posisi yang dicari</h2>
+                <p class="demo-note">Pilih dari daftar, atau pilih <b>Lainnya (isi sendiri)</b> bila nama posisi, pendidikan, atau bidang SKK belum ada.</p>
                 <p class="demo-note">Satu baris per posisi. Kuota adalah jumlah orang untuk posisi itu. Total <b class="mono" x-text="headcount()">{{ TenderPositions::headcount(array_map(fn ($r) => ['quota' => (int) ($r['quota'] ?? 1) ?: 1], $rows)) }}</b> dari {{ $limit }} posisi.</p>
                 <p class="err" role="alert" x-show="over()" x-cloak>Total kuota melebihi {{ $limit }} posisi. Kurangi kuota atau hapus posisi.</p>
             </div>
 
             @foreach (Tender::GROUPS as $gkey => $glabel)
-                <section class="tender-group" aria-labelledby="tg-{{ $gkey }}-h">
+                <section class="tender-group grp-{{ $gkey }}" aria-labelledby="tg-{{ $gkey }}-h">
                     <header class="tender-group-h">
+                        <span class="grp-mark" aria-hidden="true"><i class="ph {{ Tender::GROUP_META[$gkey]['icon'] }}"></i></span>
                         <h3 id="tg-{{ $gkey }}-h">{{ $glabel }}</h3>
+                        <span class="grp-count" x-text="groupCount('{{ $gkey }}') + ' orang · ' + inGroup('{{ $gkey }}').length + ' posisi'">0 orang · 0 posisi</span>
                         <span class="badge b-plain"><i class="ph {{ $audience[$gkey][0] }}" aria-hidden="true"></i> {{ $audience[$gkey][1] }}</span>
-                        <span class="demo-note tg-count" x-text="inGroup('{{ $gkey }}').length ? groupCount('{{ $gkey }}') + ' orang' : 'Belum ada posisi'"></span>
                     </header>
+                    <p class="grp-empty" x-show="!inGroup('{{ $gkey }}').length">Belum ada posisi di kelompok ini. Lewati bila proyek tidak membutuhkannya.</p>
                     <ol class="tp-rows" x-show="inGroup('{{ $gkey }}').length">
                         <template x-for="(row, n) in inGroup('{{ $gkey }}')" :key="row.uid">
                             <li class="tp-row">
                                 <fieldset>
-                                    <legend class="tp-legend"><span class="tp-num mono" x-text="n + 1" aria-hidden="true"></span><span class="sr-only" x-text="'Posisi ' + (n + 1) + ', {{ $glabel }}'"></span></legend>
+                                    <legend class="sr-only" x-text="'Posisi ' + (n + 1) + ', {{ $glabel }}'"></legend>
+                                    <div class="tp-row-h">
+                                        <span class="tp-num mono" x-text="n + 1" aria-hidden="true"></span>
+                                        <b class="tp-row-t" x-text="label(row) || 'Posisi baru'" aria-hidden="true"></b>
+                                        <button type="button" class="btn btn-line tp-remove" @click="remove(row)" :aria-label="'Hapus posisi ' + (label(row) || (n + 1))">
+                                            <i class="ph ph-trash" aria-hidden="true"></i><span>Hapus</span></button>
+                                    </div>
                                     <input type="hidden" :name="name(row, 'group')" :value="row.group">
                                     <div class="tp-grid">
                                         @include('company.tenders._choice', ['field' => 'title', 'cls' => 'title', 'label' => 'Posisi', 'options' => TenderPositions::options('title'), 'empty' => 'Pilih posisi', 'otherLabel' => 'Tulis nama posisi'])
                                         @include('company.tenders._choice', ['field' => 'education', 'cls' => 'edu', 'label' => 'Pendidikan', 'options' => TenderPositions::options('education'), 'empty' => 'Tidak disyaratkan', 'otherLabel' => 'Tulis pendidikan'])
+                                        <div class="fld tp-quota"><label :for="'tp-quota-' + row.uid">Kuota (orang)</label>
+                                            <input class="box" type="number" inputmode="numeric" min="1" max="{{ $limit }}" required :id="'tp-quota-' + row.uid" :name="name(row, 'quota')" x-model="row.quota"
+                                                :class="err(row, 'quota') && 'is-err'" @input="clear(row, 'quota')" :aria-describedby="err(row, 'quota') ? 'tp-quota-e-' + row.uid : null">
+                                            <span class="err" :id="'tp-quota-e-' + row.uid" x-show="err(row, 'quota')" x-text="err(row, 'quota')"></span></div>
                                         <div class="fld tp-level"><label :for="'tp-level-' + row.uid">Jenjang SKK</label>
                                             <select class="box" :id="'tp-level-' + row.uid" :name="name(row, 'skk_level')" x-model="row.skk_level" @change="levelPicked(row)"
                                                 :class="err(row, 'skk_level') && 'is-err'" :aria-describedby="err(row, 'skk_level') ? 'tp-level-e-' + row.uid : null">
@@ -123,12 +139,6 @@
                                             <span class="err" :id="'tp-level-e-' + row.uid" x-show="err(row, 'skk_level')" x-text="err(row, 'skk_level')"></span></div>
                                         @include('company.tenders._choice', ['field' => 'skk_field', 'cls' => 'skk', 'label' => 'Bidang SKK', 'options' => TenderPositions::options('skk_field'), 'empty' => 'Pilih bidang SKK', 'otherLabel' => 'Tulis bidang SKK', 'disabledWhen' => "row.skk_level === ''"])
                                         @include('company.tenders._choice', ['field' => 'experience_years', 'cls' => 'exp', 'label' => 'Pengalaman', 'options' => TenderPositions::options('experience_years'), 'suffix' => ' tahun', 'empty' => 'Tidak disyaratkan', 'otherLabel' => 'Jumlah tahun (0 sampai 40)', 'number' => true])
-                                        <div class="fld tp-quota"><label :for="'tp-quota-' + row.uid">Kuota (orang)</label>
-                                            <input class="box" type="number" inputmode="numeric" min="1" max="{{ $limit }}" required :id="'tp-quota-' + row.uid" :name="name(row, 'quota')" x-model="row.quota"
-                                                :class="err(row, 'quota') && 'is-err'" @input="clear(row, 'quota')" :aria-describedby="err(row, 'quota') ? 'tp-quota-e-' + row.uid : null">
-                                            <span class="err" :id="'tp-quota-e-' + row.uid" x-show="err(row, 'quota')" x-text="err(row, 'quota')"></span></div>
-                                        <button type="button" class="btn btn-line tp-remove" @click="remove(row)" :aria-label="'Hapus posisi ' + (row.title || (n + 1))">
-                                            <i class="ph ph-trash" aria-hidden="true"></i><span class="tp-remove-label">Hapus</span></button>
                                     </div>
                                 </fieldset>
                             </li>
@@ -154,10 +164,9 @@
                         <div class="total"><dt>Biaya revisi</dt><dd class="mono">Rp0</dd></div>
                     @else
                         <div><dt>Paket sampai {{ JobPrices::tenderBlockSize() }} posisi, {{ JobPrices::tenderDays() }} hari</dt><dd class="mono">{{ JobPrices::rupiah(JobPrices::tenderPrice()) }}</dd></div>
-                        <div x-show="blocks() > 0" x-cloak><dt x-text="'Tambahan ' + blocks() + ' x {{ JobPrices::tenderBlockSize() }} posisi'"></dt><dd class="mono" x-text="rupiah(blocks() * {{ JobPrices::tenderExtraBlock() }})"></dd></div>
-                        @if ($customDays)
-                            <div x-show="extraDays() > 0" x-cloak><dt x-text="'Tambahan ' + extraDays() + ' hari x {{ JobPrices::rupiah(JobPrices::extraDay()) }}'"></dt><dd class="mono" x-text="rupiah(extraDays() * {{ JobPrices::extraDay() }})"></dd></div>
-                        @endif
+                        {{-- Always shown (Rp0 when unused) so the card never jumps while typing. --}}
+                        <div><dt>Tambahan posisi<span class="price-sub" x-text="blocks() + ' blok x {{ JobPrices::tenderBlockSize() }} posisi'">0 blok</span></dt><dd class="mono" x-text="rupiah(blocks() * {{ JobPrices::tenderExtraBlock() }})">Rp0</dd></div>
+                        <div><dt>Tambahan hari tayang<span class="price-sub" x-text="extraDays() + ' hari x {{ JobPrices::rupiah(JobPrices::extraDay()) }}'">0 hari</span></dt><dd class="mono" x-text="rupiah({{ $customDays ? 'extraDays() * '.JobPrices::extraDay() : '0' }})">Rp0</dd></div>
                         <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'">Total</dt><dd class="mono" x-text="rupiah(total())">{{ JobPrices::rupiah(JobPrices::tenderPrice()) }}</dd></div>
                     @endif
                 </dl>
@@ -172,7 +181,7 @@
 
         <div class="form-actions tender-actions">
             <a class="btn btn-line" href="{{ $editing ? route('company.tenders.show', $tender) : route('company.tenders.index') }}">Batal</a>
-            <div class="tender-actions-sum" aria-hidden="true">@unless ($revision)<span class="lbl">Total</span> <b class="mono" x-text="rupiah(total())">{{ JobPrices::rupiah(JobPrices::tenderPrice()) }}</b>@endunless</div>
+            <div class="tender-actions-sum" aria-hidden="true"><span class="lbl" x-text="headcount() + ' posisi · {{ $revision ? 'biaya revisi' : 'total' }}'">Total</span> <b class="mono" @if (! $revision) x-text="rupiah(total())" @endif>{{ $revision ? 'Rp0' : JobPrices::rupiah(JobPrices::tenderPrice()) }}</b></div>
             <button type="submit" class="btn btn-accent" :disabled="over() || rows.length === 0"><i class="ph ph-floppy-disk" aria-hidden="true"></i> {{ $editing ? 'Simpan perubahan' : 'Simpan draf' }}</button>
         </div>
     </form>

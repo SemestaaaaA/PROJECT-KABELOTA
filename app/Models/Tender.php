@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * War Tender (war_tender): one tender, paid once, with many positions grouped in three kelompok.
@@ -51,6 +53,28 @@ class Tender extends Model
         'sub_ahli' => 'Kelompok Sub Professional Staff',
         'pendukung' => 'Kelompok Tenaga Pendukung',
     ];
+
+    /** Marker of each kelompok on the pages: Phosphor icon and short name (the colour comes from CSS .grp-{key}). */
+    public const GROUP_META = [
+        'ahli' => ['icon' => 'ph-certificate', 'short' => 'Tenaga Ahli'],
+        'sub_ahli' => ['icon' => 'ph-ruler', 'short' => 'Sub Professional'],
+        'pendukung' => ['icon' => 'ph-users-three', 'short' => 'Tenaga Pendukung'],
+    ];
+
+    /** Icon of each status, so a badge never relies on colour alone. */
+    public const STATUS_ICONS = [
+        'draf' => 'ph-pencil-simple-line',
+        'menunggu' => 'ph-hourglass-medium',
+        'perlu_revisi' => 'ph-note-pencil',
+        'aktif' => 'ph-broadcast',
+        'ditutup' => 'ph-lock-simple',
+        'kedaluwarsa' => 'ph-clock-countdown',
+        'dibatalkan' => 'ph-prohibit',
+        'ditolak' => 'ph-x-circle',
+    ];
+
+    /** Steps of the status page indicator, in order. */
+    public const STEPS = ['draf' => 'Draf', 'kirim' => 'Kirim', 'antrean' => 'Antrean', 'verifikasi' => 'Verifikasi', 'tayang' => 'Tayang', 'selesai' => 'Selesai'];
 
     /** Who may apply, decided on the server from the kelompok (never from the form). */
     public const GROUP_AUDIENCE = ['ahli' => 'alumni', 'sub_ahli' => 'alumni', 'pendukung' => 'semua'];
@@ -129,12 +153,63 @@ class Tender extends Model
     {
         return match ($this->status) {
             'aktif' => 'b-ok',
-            'menunggu' => 'b-contract',
-            'perlu_revisi' => 'b-new',
+            'menunggu' => 'b-info',
+            'perlu_revisi' => 'b-contract',
             'ditolak' => 'b-bad',
             'draf' => 'b-plain',
             default => 'b-off',
         };
+    }
+
+    public function statusIcon(): string
+    {
+        return self::STATUS_ICONS[$this->status] ?? 'ph-circle';
+    }
+
+    /**
+     * The step indicator: each step with its state. done, current (where the tender is now), todo, or a stop:
+     * warn (perlu revisi), bad (ditolak), off (dibatalkan) at the step where it stopped.
+     *
+     * @return list<array{key: string, label: string, state: string, note: string}>
+     */
+    public function steps(): array
+    {
+        $at = match ($this->status) {
+            'draf' => ['draf', 'current'],
+            'menunggu' => ['antrean', 'current'],
+            'perlu_revisi' => ['verifikasi', 'warn'],
+            'ditolak' => ['verifikasi', 'bad'],
+            'aktif' => ['tayang', 'current'],
+            'ditutup', 'kedaluwarsa' => ['selesai', 'done'],
+            'dibatalkan' => [$this->isPaid() ? 'antrean' : 'draf', 'off'],
+            default => ['draf', 'current'],
+        };
+        $keys = array_keys(self::STEPS);
+        $index = array_search($at[0], $keys, true);
+        $date = fn (?DateTimeInterface $d) => $d ? Carbon::instance($d)->translatedFormat('j M Y') : null;
+
+        $notes = [
+            'draf' => $this->status === 'draf' ? 'Bebas diubah, belum ada biaya' : $date($this->created_at),
+            'kirim' => $date($this->submitted_at) ?? 'Bukti bayar dan dokumen',
+            'antrean' => $this->status === 'menunggu' ? 'Nomor '.$this->queue_number : 'Urutan pemeriksaan',
+            'verifikasi' => match ($this->status) {
+                'perlu_revisi' => 'Perlu revisi',
+                'ditolak' => 'Ditolak',
+                default => $date($this->approved_at) ?? 'Diperiksa admin',
+            },
+            'tayang' => $this->closes_at && in_array($this->status, ['aktif', 'ditutup', 'kedaluwarsa'], true) ? 'Sampai '.$date($this->closes_at) : 'Talenta melamar',
+            'selesai' => in_array($this->status, ['ditutup', 'kedaluwarsa'], true) ? $this->statusLabel().' '.$date($this->closed_at ?? $this->updated_at) : 'Riwayat dan ringkasan',
+        ];
+        if ($this->status === 'dibatalkan') {
+            $notes[$at[0]] = 'Dibatalkan';
+        }
+
+        return array_map(fn (string $key, int $i) => [
+            'key' => $key,
+            'label' => self::STEPS[$key],
+            'state' => $i < $index ? 'done' : ($i === $index ? $at[1] : 'todo'),
+            'note' => (string) $notes[$key],
+        ], $keys, array_keys($keys));
     }
 
     public static function audienceFor(string $group): string

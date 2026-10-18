@@ -458,7 +458,7 @@ class WarTenderCompanyTest extends TestCase
 
         $this->get(route('company.tenders.index'))->assertOk()
             ->assertSee('Menunggu Jembatan')->assertSee('Revisi Irigasi')->assertDontSee('Draf Gedung Sekolah')->assertDontSee('Milik Orang Lain')
-            ->assertSee('16 posisi');
+            ->assertSee('16 orang · 12 posisi');
         $this->get(route('company.tenders.index', ['tab' => 'draf']))->assertOk()->assertSee('Draf Gedung Sekolah')->assertDontSee('Menunggu Jembatan');
         $this->get(route('company.tenders.index', ['tab' => 'riwayat']))->assertOk()->assertSee('Batal Tanggul');
         $this->get(route('company.tenders.index', ['tab' => 'aktif', 'status' => 'perlu_revisi']))->assertOk()->assertSee('Revisi Irigasi')->assertDontSee('Menunggu Jembatan');

@@ -1,6 +1,7 @@
 @php
     use App\Models\Tender;
     use App\Support\JobPrices;
+    use Illuminate\Support\Str;
 @endphp
 <x-layouts.app title="Tender Proyek · Kabelota">
 <div class="wrap" style="max-width:1000px">
@@ -11,11 +12,16 @@
     <x-company-tabs />
 
     @if (! $hasAny)
-        <div class="empty empty-rich" style="margin-top:20px">
+        <div class="empty empty-rich tender-empty" style="margin-top:20px">
             <i class="ph ph-stack" aria-hidden="true"></i>
             <b>Belum ada Tender Proyek</b>
             <p>Menang proyek dan butuh banyak tenaga sekaligus? Buat satu tender berisi semua posisi. Mulai {{ JobPrices::rupiah(JobPrices::tenderPrice()) }} untuk sampai {{ JobPrices::tenderBlockSize() }} posisi, tayang {{ JobPrices::tenderDays() }} hari.</p>
-            <div class="empty-actions"><a class="btn btn-accent" href="{{ route('company.tenders.create') }}">Pasang Tender Proyek pertama</a></div>
+            <ol class="tender-empty-steps">
+                <li><span class="mono" aria-hidden="true">1</span> Isi posisi per kelompok, simpan sebagai draf gratis.</li>
+                <li><span class="mono" aria-hidden="true">2</span> Transfer, unggah bukti bayar dan dokumen tender.</li>
+                <li><span class="mono" aria-hidden="true">3</span> Admin memverifikasi, tender tayang ke talenta.</li>
+            </ol>
+            <div class="empty-actions"><a class="btn btn-accent" href="{{ route('company.tenders.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang Tender Proyek pertama</a></div>
         </div>
     @else
         <nav class="seg view-tabs" aria-label="Kelompok tender">
@@ -51,25 +57,30 @@
                         <p class="tender-card-meta">
                             <span><i class="ph ph-buildings" aria-hidden="true"></i> {{ $tender->project_name }}</span>
                             <span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ $tender->location }}</span>
-                            <span><i class="ph ph-users" aria-hidden="true"></i> {{ $tender->headcount() }} posisi</span>
+                            <span><i class="ph ph-users" aria-hidden="true"></i> {{ $tender->headcount() }} orang · {{ $tender->positions_count }} posisi</span>
                         </p>
                     </div>
-                    <span class="badge {{ $tender->statusBadge() }}">{{ $tender->statusLabel() }}</span>
+                    <x-tender-status :tender="$tender" />
                 </div>
                 <p class="demo-note">
                     @switch($tender->status)
                         @case('draf') Draf, diubah {{ $tender->updated_at->translatedFormat('j M Y') }}. Belum dikirim, belum ada biaya. @break
                         @case('menunggu') Nomor antrean {{ $tender->queue_number }}. Dikirim {{ $tender->submitted_at?->translatedFormat('j M Y') }}. @break
-                        @case('perlu_revisi') Admin meminta revisi. Perbaiki lalu kirim ulang tanpa biaya baru. @break
+                        @case('perlu_revisi') Perbaiki lalu kirim ulang tanpa biaya baru. @break
                         @case('aktif') Tayang{{ $tender->closes_at ? ' sampai '.$tender->closes_at->translatedFormat('j M Y') : '' }}. @break
                         @default {{ $tender->statusLabel() }} {{ ($tender->closed_at ?? $tender->updated_at)->translatedFormat('j M Y') }}.
                     @endswitch
                 </p>
+                @if ($tender->status === 'perlu_revisi')
+                    <p class="tender-card-alert is-warn"><i class="ph ph-note-pencil" aria-hidden="true"></i><span><b>Catatan admin:</b> {{ Str::limit($tender->revision_note ?: 'Periksa lagi isian tender dan dokumen Anda.', 220) }}</span></p>
+                @elseif ($tender->status === 'ditolak')
+                    <p class="tender-card-alert is-bad"><i class="ph ph-x-circle" aria-hidden="true"></i><span><b>Alasan ditolak:</b> {{ Str::limit($tender->reject_reason ?: 'Hubungi admin Kabelota untuk keterangan.', 220) }}</span></p>
+                @endif
                 <div class="inbox-actions">
                     <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}">Lihat tender</a>
                     <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
                     @if ($tender->isEditable())
-                        <a class="btn btn-ink btn-sm tender-btn" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Ubah</a>
+                        <a class="btn btn-ink btn-sm tender-btn" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {{ $tender->isRevision() ? 'Perbaiki' : 'Ubah' }}</a>
                         <a class="btn btn-accent btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}#kirim"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> {{ $tender->isPaid() ? 'Kirim ulang' : 'Kirim untuk verifikasi' }}</a>
                     @endif
                 </div>

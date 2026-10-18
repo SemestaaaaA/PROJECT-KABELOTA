@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Tender;
+use App\Support\Invoice;
 use App\Support\JobPrices;
 use App\Support\ListQuery;
 use App\Support\Package;
@@ -125,6 +126,8 @@ class TenderController extends Controller
             'tender' => $tender,
             // Not paid yet: today's price for the current positions. Paid: the view shows the stored price instead.
             'quote' => $tender->isPaid() ? null : JobPrices::tenderQuote($tender->headcount(), $tender->days),
+            // Price lines as on the invoice: stored price once sent, today's quote for a draft.
+            'invoice' => Invoice::forTender($tender),
         ]);
     }
 

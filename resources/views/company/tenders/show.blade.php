@@ -3,46 +3,52 @@
     use App\Support\JobPrices;
 
     $paid = $tender->isPaid();
-    $sent = in_array($tender->status, ['menunggu', 'aktif', 'ditutup', 'kedaluwarsa'], true);
-    $live = in_array($tender->status, ['aktif', 'ditutup', 'kedaluwarsa'], true);
     $groups = $tender->positions->groupBy('group');
-    $steps = [
-        ['Draf disimpan', $tender->created_at->translatedFormat('j M Y, H:i'), true],
-        [$tender->isRevision() ? 'Perlu revisi' : 'Dikirim untuk verifikasi', $tender->submitted_at ? 'Pembayaran dan dokumen tender diunggah · '.$tender->submitted_at->translatedFormat('j M Y, H:i') : 'Unggah bukti transfer dan dokumen tender', $paid],
-        ['Diverifikasi admin', $tender->approved_at ? $tender->approved_at->translatedFormat('j M Y, H:i') : 'Admin memeriksa sesuai nomor antrean, biasanya 1 hari kerja', $live],
-        ['Tayang di Kabelota', $tender->closes_at && $live ? 'Sampai '.$tender->closes_at->translatedFormat('j M Y') : 'Talenta melamar per posisi', $live],
-    ];
+    $headcount = $tender->headcount();
 @endphp
 <x-layouts.app :title="$tender->title.' · Tender Proyek · Kabelota'">
 <div class="wrap">
     <a class="back-link" href="{{ route('company.tenders.index') }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Tender Proyek</a>
-    <div class="page-h">
-        <span class="badge {{ $tender->statusBadge() }}">{{ $tender->statusLabel() }}</span>
-        <h1 style="margin-top:12px">{{ $tender->title }}</h1>
+    <div class="page-h tender-head">
+        <x-tender-status :tender="$tender" />
+        <h1>{{ $tender->title }}</h1>
         <p class="tender-meta">
             <span><i class="ph ph-buildings" aria-hidden="true"></i> {{ $tender->project_name }}</span>
             <span><i class="ph ph-map-pin" aria-hidden="true"></i> {{ $tender->location }}</span>
-            <span><i class="ph ph-users" aria-hidden="true"></i> {{ $tender->headcount() }} posisi</span>
+            <span><i class="ph ph-users" aria-hidden="true"></i> {{ $headcount }} orang dalam {{ $tender->positions->count() }} posisi</span>
         </p>
     </div>
 
+    @include('company.tenders._steps')
+
     @if ($tender->status === 'menunggu')
         <div class="tender-queue" role="status">
-            <span class="num">{{ $tender->queue_number }}</span>
+            <span class="num mono">{{ $tender->queue_number }}</span>
             <b>Nomor antrean verifikasi</b>
             <p>Admin Kabelota memeriksa bukti transfer dan dokumen tender sesuai urutan, biasanya dalam 1 hari kerja. Tender tidak bisa diubah selama diperiksa.</p>
         </div>
     @elseif ($tender->isRevision())
-        <div class="tender-note is-warn" role="status">
+        <section class="tender-alert is-warn" aria-labelledby="ta-rev-h">
             <i class="ph ph-note-pencil" aria-hidden="true"></i>
-            <div><b>Admin meminta revisi</b>
-                <p>{{ $tender->revision_note ?: 'Periksa lagi isian tender dan dokumen Anda.' }} Perbaiki lalu kirim ulang tanpa biaya baru.</p></div>
-        </div>
+            <div>
+                <h2 id="ta-rev-h">Admin meminta revisi</h2>
+                <blockquote class="tender-alert-quote">{{ $tender->revision_note ?: 'Periksa lagi isian tender dan dokumen Anda.' }}</blockquote>
+                <p>Perbaiki isian, lalu kirim ulang tanpa biaya baru. Pembayaran {{ JobPrices::rupiah($tender->price) }} tetap berlaku.</p>
+                <div class="tender-alert-actions">
+                    <a class="btn btn-ink" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Perbaiki tender</a>
+                    <a class="btn btn-line" href="#kirim"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Kirim ulang</a>
+                </div>
+            </div>
+        </section>
     @elseif ($tender->status === 'ditolak')
-        <div class="tender-note is-bad" role="status">
+        <section class="tender-alert is-bad" aria-labelledby="ta-rej-h">
             <i class="ph ph-x-circle" aria-hidden="true"></i>
-            <div><b>Tender ditolak</b><p>{{ $tender->reject_reason ?: 'Hubungi admin Kabelota untuk keterangan lebih lanjut.' }}</p></div>
-        </div>
+            <div>
+                <h2 id="ta-rej-h">Tender ditolak</h2>
+                <blockquote class="tender-alert-quote">{{ $tender->reject_reason ?: 'Hubungi admin Kabelota untuk keterangan lebih lanjut.' }}</blockquote>
+                <p>Hubungi admin Kabelota bila ada pertanyaan atau pengembalian dana.</p>
+            </div>
+        </section>
     @elseif ($tender->status === 'dibatalkan')
         <div class="tender-note" role="status">
             <i class="ph ph-prohibit" aria-hidden="true"></i>
@@ -52,49 +58,45 @@
 
     <div class="tender-show">
         <div class="tender-main">
-            <ol class="timeline" style="margin-top:4px">
-                @foreach ($steps as [$title, $sub, $done])
-                    <li @class(['done' => $done])>
-                        <span class="dot" aria-hidden="true"><i class="ph {{ $done ? 'ph-check' : 'ph-hourglass-medium' }}"></i></span>
-                        <div><b>{{ $title }}</b><span>{{ $sub }}</span></div>
-                    </li>
-                @endforeach
-            </ol>
-
             <section class="formcard tender-card" aria-labelledby="ts-desc-h">
                 <h2 class="tender-sec-h" id="ts-desc-h">Deskripsi</h2>
                 <p class="tender-desc">{{ $tender->description }}</p>
             </section>
 
             @foreach (Tender::GROUPS as $gkey => $glabel)
-                @continue(! $groups->has($gkey))
-                <section class="tender-group" aria-labelledby="tsg-{{ $gkey }}">
+                @php($rows = $groups->get($gkey, collect()))
+                <section class="tender-group grp-{{ $gkey }}" aria-labelledby="tsg-{{ $gkey }}">
                     <header class="tender-group-h">
-                        <h2 id="tsg-{{ $gkey }}" class="tender-sec-h" style="font-size:17px">{{ $glabel }}</h2>
-                        <x-audience-badge :job="$groups[$gkey]->first()" />
-                        <span class="demo-note tg-count">{{ $groups[$gkey]->sum('quota') }} orang</span>
+                        <span class="grp-mark" aria-hidden="true"><i class="ph {{ Tender::GROUP_META[$gkey]['icon'] }}"></i></span>
+                        <h2 id="tsg-{{ $gkey }}">{{ $glabel }}</h2>
+                        <span class="grp-count">{{ $rows->sum('quota') }} orang · {{ $rows->count() }} posisi</span>
+                        @if ($rows->isNotEmpty())<x-audience-badge :job="$rows->first()" />@endif
                     </header>
-                    <table class="tp-table">
-                        <caption class="sr-only">{{ $glabel }}</caption>
-                        <thead><tr><th scope="col">Posisi</th><th scope="col">Pendidikan</th><th scope="col">SKK</th><th scope="col" class="num">Pengalaman</th><th scope="col" class="num">Kuota</th></tr></thead>
-                        <tbody>
-                            @foreach ($groups[$gkey] as $p)
-                                <tr>
-                                    <td class="tp-cell-title" data-label="Posisi">{{ $p->title }}</td>
-                                    <td data-label="Pendidikan">{{ $p->education ?: '-' }}</td>
-                                    <td data-label="SKK">{{ $p->skk_level ? (Tender::SKK_LEVELS[$p->skk_level] ?? $p->skk_level).' · '.$p->skk_field : 'Non SKK' }}</td>
-                                    <td class="num" data-label="Pengalaman">{{ $p->experience_years !== null ? $p->experience_years.' tahun' : '-' }}</td>
-                                    <td class="num mono" data-label="Kuota">{{ $p->quota }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                    @if ($rows->isEmpty())
+                        <p class="grp-empty">Tidak ada posisi di kelompok ini.</p>
+                    @else
+                        <table class="tp-table">
+                            <caption class="sr-only">{{ $glabel }}</caption>
+                            <thead><tr><th scope="col">Posisi</th><th scope="col">Pendidikan</th><th scope="col">SKK</th><th scope="col" class="num">Pengalaman</th><th scope="col" class="num">Kuota</th></tr></thead>
+                            <tbody>
+                                @foreach ($rows as $p)
+                                    <tr>
+                                        <td class="tp-cell-title" data-label="Posisi">{{ $p->title }}</td>
+                                        <td data-label="Pendidikan">{{ $p->education ?: 'Tidak disyaratkan' }}</td>
+                                        <td data-label="SKK">{{ $p->skk_level ? (Tender::SKK_LEVELS[$p->skk_level] ?? $p->skk_level).' · '.$p->skk_field : 'Non SKK' }}</td>
+                                        <td class="num" data-label="Pengalaman">{{ $p->experience_years !== null ? $p->experience_years.' tahun' : 'Tidak disyaratkan' }}</td>
+                                        <td class="num mono" data-label="Kuota">{{ $p->quota }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
                 </section>
             @endforeach
 
             @if ($tender->isEditable())
                 <section class="formcard tender-card" id="kirim" aria-labelledby="ts-send-h">
-                    <h2 class="tender-sec-h" id="ts-send-h">Kirim untuk verifikasi</h2>
+                    <h2 class="tender-sec-h" id="ts-send-h">{{ $paid ? 'Kirim ulang untuk verifikasi' : 'Kirim untuk verifikasi' }}</h2>
                     @if ($paid)
                         <p class="demo-note" style="font-size:14.5px">Kirim ulang tanpa biaya baru: pembayaran {{ JobPrices::rupiah($tender->price) }} tetap berlaku. Tender masuk lagi ke antrean dengan nomor baru. Dokumen tender boleh diganti.</p>
                     @else
@@ -116,7 +118,7 @@
                         @endunless
                         <x-file-drop name="document" id="ts-doc" label="Dokumen tender (PDF)" accept="application/pdf" icon="ph-file-pdf" :current="$tender->document_path"
                             placeholder="Pilih PDF KAK, undangan, atau dokumen pemilihan" hint="PDF, maksimal 5 MB" />
-                        <button type="submit" class="btn btn-accent" style="justify-self:start;min-height:44px" data-umami-event="kirim-tender"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Kirim untuk verifikasi</button>
+                        <button type="submit" class="btn btn-accent" style="justify-self:start;min-height:44px" data-umami-event="kirim-tender"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> {{ $paid ? 'Kirim ulang' : 'Kirim untuk verifikasi' }}</button>
                     </form>
                 </section>
             @endif
@@ -126,21 +128,14 @@
             <div class="price-lines">
                 <b id="ts-sum-h">{{ $paid ? 'Pembayaran' : 'Ringkasan harga' }}</b>
                 <dl>
-                    @if ($paid)
-                        <div><dt>Dibayar</dt><dd class="mono">{{ JobPrices::rupiah($tender->price) }}</dd></div>
-                        <div><dt>Mencakup</dt><dd>{{ $tender->paid_positions ?: $tender->headcount() }} posisi</dd></div>
-                        <div class="total"><dt>Tayang</dt><dd>{{ $tender->days }} hari</dd></div>
-                    @else
-                        <div><dt>Paket sampai {{ JobPrices::tenderBlockSize() }} posisi, {{ JobPrices::tenderDays() }} hari</dt><dd class="mono">{{ JobPrices::rupiah($quote['base']) }}</dd></div>
-                        @if ($quote['blocks'])
-                            <div><dt>Tambahan {{ $quote['blocks'] }} x {{ JobPrices::tenderBlockSize() }} posisi</dt><dd class="mono">{{ JobPrices::rupiah($quote['extra_blocks']) }}</dd></div>
-                        @endif
-                        @if ($quote['extra_days'])
-                            <div><dt>Tambahan {{ $quote['extra_days'] }} hari x {{ JobPrices::rupiah($quote['day_rate']) }}</dt><dd class="mono">{{ JobPrices::rupiah($quote['extra']) }}</dd></div>
-                        @endif
-                        <div class="total"><dt>Total, tayang {{ $quote['days'] }} hari</dt><dd class="mono">{{ JobPrices::rupiah($quote['total']) }}</dd></div>
-                    @endif
+                    <div><dt>Posisi</dt><dd><span class="mono">{{ $headcount }}</span> orang</dd></div>
+                    @foreach ($invoice->lines as $line)
+                        <div><dt>{{ $line['label'] }}@if ($loop->first)<span class="price-sub">{{ JobPrices::tenderDays() }} hari tayang</span>@elseif ($line['detail'])<span class="price-sub">{{ $line['detail'] }}</span>@endif</dt>
+                            <dd class="mono">{{ $line['amount'] !== null ? JobPrices::rupiah($line['amount']) : '' }}</dd></div>
+                    @endforeach
+                    <div class="total"><dt>{{ $paid ? 'Dibayar' : 'Total' }}, tayang {{ $paid ? $tender->days : $quote['days'] }} hari</dt><dd class="mono">{{ JobPrices::rupiah($invoice->total) }}</dd></div>
                 </dl>
+                @if ($paid && $tender->paid_positions)<p class="demo-note">Pembayaran mencakup sampai {{ $tender->paid_positions }} posisi.</p>@endif
             </div>
             <div class="tender-side-actions">
                 @if ($tender->isEditable())

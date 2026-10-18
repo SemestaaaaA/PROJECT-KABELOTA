@@ -57,6 +57,10 @@ export default function tenderForm(cfg) {
         over() {
             return this.headcount() > cfg.limit;
         },
+        // Name shown on the row header: the chosen option, or the typed text for Lainnya.
+        label(row) {
+            return row.title === cfg.other ? row.title_other.trim() : row.title;
+        },
         // "Lainnya (isi sendiri)": move focus to the text input that appears; a known option clears the error.
         picked(row, field) {
             this.clear(row, field);
@@ -88,7 +92,7 @@ export default function tenderForm(cfg) {
             this.$nextTick(() => document.getElementById(`tp-title-${row.uid}`)?.focus());
         },
         remove(row) {
-            const label = row.title || 'tanpa nama';
+            const label = this.label(row) || 'tanpa nama';
             this.rows.splice(this.index(row), 1);
             this.announce = `Posisi ${label} dihapus.`;
             this.$nextTick(() => document.getElementById(`tp-add-${row.group}`)?.focus());
