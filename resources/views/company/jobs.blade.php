@@ -20,7 +20,7 @@
             @endforeach
         </nav>
 
-        <form class="list-filters lf-jobs" method="get" action="{{ route('company.jobs') }}" role="search" aria-label="Saring lowongan">
+        <x-list-filters id="jf-form" class="lf-jobs" action="{{ route('company.jobs') }}" label="Saring lowongan" :filtered="$filtered">
             @if ($tab !== 'aktif')<input type="hidden" name="tab" value="{{ $tab }}">@endif
             <div class="fld lf-q"><label for="jf-q">Cari judul</label>
                 <div class="box-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input class="box" type="search" id="jf-q" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="mis. Pengawas lapangan"></div></div>
@@ -46,14 +46,14 @@
                 </select></div>
             <div class="fld"><label for="jf-arah">Arah</label>
                 <select class="box" id="jf-arah" name="arah">
-                    <option value="desc" @selected($dir === 'desc')>Terbesar atau terbaru dulu</option>
-                    <option value="asc" @selected($dir === 'asc')>Terkecil atau terlama dulu</option>
+                    <option value="desc" @selected($dir === 'desc')>Turun</option>
+                    <option value="asc" @selected($dir === 'asc')>Naik</option>
                 </select></div>
             <div class="lf-actions">
                 <button class="btn btn-ink" type="submit"><i class="ph ph-funnel" aria-hidden="true"></i> Terapkan</button>
                 @if ($filtered)<a class="btn btn-line" href="{{ $tab === 'aktif' ? route('company.jobs') : route('company.jobs', ['tab' => $tab]) }}">Hapus filter</a>@endif
             </div>
-        </form>
+        </x-list-filters>
         <p class="lf-count demo-note" role="status">{{ $jobs->total() }} lowongan {{ $tab === 'aktif' ? 'aktif' : 'di riwayat' }}{{ $filtered ? ' cocok dengan filter' : '' }}</p>
 
         @forelse ($jobs as $job)

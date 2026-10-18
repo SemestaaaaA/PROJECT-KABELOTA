@@ -7,7 +7,7 @@
     <x-company-tabs />
 
     @if ($hires->isNotEmpty() || $filtered)
-        <form class="list-filters lf-hired" method="get" action="{{ route('company.hired') }}" role="search" aria-label="Saring talenta direkrut">
+        <x-list-filters id="hf-form" class="lf-hired" action="{{ route('company.hired') }}" label="Saring talenta direkrut" :filtered="$filtered">
             <div class="fld lf-q"><label for="hf-q">Cari</label>
                 <div class="box-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input class="box" type="search" id="hf-q" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Nama talenta atau posisi"></div></div>
             <div class="fld"><label for="hf-src">Sumber</label>
@@ -24,14 +24,14 @@
                 </select></div>
             <div class="fld"><label for="hf-dir">Arah</label>
                 <select class="box" id="hf-dir" name="arah">
-                    <option value="desc" @selected($dir === 'desc')>Terbaru atau Z ke A</option>
-                    <option value="asc" @selected($dir === 'asc')>Terlama atau A ke Z</option>
+                    <option value="desc" @selected($dir === 'desc')>Turun</option>
+                    <option value="asc" @selected($dir === 'asc')>Naik</option>
                 </select></div>
             <div class="lf-actions">
                 <button class="btn btn-ink" type="submit"><i class="ph ph-funnel" aria-hidden="true"></i> Terapkan</button>
                 @if ($filtered || $sort !== 'diambil' || $dir !== 'desc')<a class="btn btn-line" href="{{ route('company.hired') }}">Hapus filter</a>@endif
             </div>
-        </form>
+        </x-list-filters>
         <p class="lf-count demo-note" role="status">{{ $hires->total() }} talenta{{ $filtered ? ' cocok dengan filter' : '' }}</p>
     @endif
 
@@ -66,7 +66,7 @@
                                 {{ $t->headline }}@unless ($t->is_visible) · Profil disembunyikan @endunless
                             </p>
                         </div>
-                        <span @class(['badge', 'b-offer' => $hire->typeKey() === 'rekrut', 'b-new' => $hire->typeKey() === 'lamaran'])>{{ \App\Http\Controllers\CompanyDashboardController::HIRED_SOURCES[$hire->typeKey()] }}</span>
+                        <span @class(['badge', 'b-offer' => $hire->typeKey() === 'rekrut', 'b-plain' => $hire->typeKey() === 'lamaran'])>{{ \App\Http\Controllers\CompanyDashboardController::HIRED_SOURCES[$hire->typeKey()] }}</span>
                     </div>
                     <dl class="hire-meta">
                         <div><dt class="lbl">Posisi</dt><dd>{{ $hire->job_offer_position }}</dd></div>

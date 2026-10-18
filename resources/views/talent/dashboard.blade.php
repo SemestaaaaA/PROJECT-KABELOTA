@@ -92,7 +92,7 @@
         </section>
         @endfeature
 
-        <section @class(['bento-card', 'tquick', 'tfull' => ! \App\Support\Package::has('profile_completeness')]) aria-labelledby="t-quick">
+        <section @class(['bento-card', 'tquick', 'tspan', 'tfull' => ! \App\Support\Package::has('profile_completeness')]) aria-labelledby="t-quick">
             <h2 id="t-quick" class="lbl">Akses cepat</h2>
             <div class="quick-links">
                 <a href="{{ route('jobs.index') }}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Cari lowongan</a>

@@ -19,9 +19,9 @@
                     <div class="co-logo" aria-hidden="true">@if ($co?->logo_path)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($co->logo_path) }}" alt="">@else<i class="ph ph-buildings"></i>@endif</div>
                     <div>
                         <h3 class="hire-name">@if ($co?->isVerified())<a href="{{ route('companies.show', $co) }}">{{ $r->companyName() }}</a>@else{{ $r->companyName() }}@endif</h3>
-                        <p class="demo-note">{{ $r->job_offer_position ?: $r->title() }}</p>
+                        <p class="demo-note">Diterima lewat {{ $source[$r->typeKey()] }}</p>
                     </div>
-                    <span class="badge b-ok">{{ $source[$r->typeKey()] }}</span>
+                    <span class="badge b-ok">Diambil</span>
                 </div>
                 <dl class="hire-meta">
                     <div><dt class="lbl">Posisi</dt><dd>{{ $r->job_offer_position ?: $r->title() }}</dd></div>

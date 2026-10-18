@@ -1352,3 +1352,12 @@ html.cms-editing .cms-toggle { display: none; }
 .past-why { font-size: 14.5px; overflow-wrap: anywhere; }
 .past-why q { color: var(--muted); }
 @media (max-width: 520px) { .past-list li { grid-template-columns: 1fr; } .past-list .badge { justify-self: start; grid-row: 1; } }
+.lf-toggle { display: none; }
+.lf-caret { display: inline-block; margin-left: auto; transition: transform .15s; }
+.lf-caret.is-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .lf-caret { transition: none; } }
+@media (max-width: 560px) {
+    .lf-toggle { display: flex; width: 100%; justify-content: flex-start; min-height: 44px; margin-top: 16px; }
+    .lf-box .list-filters { margin-top: 8px; }
+    .list-filters.is-collapsed { display: none; }
+}

@@ -7,7 +7,7 @@
     <x-company-tabs />
 
     @if ($offers->isNotEmpty() || $filtered)
-        <form class="list-filters" method="get" action="{{ route('company.offers') }}" role="search" aria-label="Saring tawaran">
+        <x-list-filters id="of-form" action="{{ route('company.offers') }}" label="Saring tawaran" :filtered="$filtered">
             <input type="hidden" name="urut" value="{{ $sort }}"><input type="hidden" name="arah" value="{{ $dir }}">
             <div class="fld lf-q"><label for="of-q">Cari</label>
                 <div class="box-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input class="box" type="search" id="of-q" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Nama talenta atau posisi"></div></div>
@@ -24,7 +24,7 @@
                 <button class="btn btn-ink" type="submit"><i class="ph ph-funnel" aria-hidden="true"></i> Terapkan</button>
                 @if ($filtered)<a class="btn btn-line" href="{{ route('company.offers', ['urut' => $sort, 'arah' => $dir]) }}">Hapus filter</a>@endif
             </div>
-        </form>
+        </x-list-filters>
         <p class="lf-count demo-note" role="status">{{ $offers->total() }} tawaran{{ $filtered ? ' cocok dengan filter' : '' }}</p>
     @endif
 
