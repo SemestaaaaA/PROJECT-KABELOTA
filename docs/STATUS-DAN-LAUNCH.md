@@ -26,13 +26,13 @@ Diperbarui 7 Oktober 2026. Daftar tugas manual sebelum launch: [CATATAN-MANUAL.m
 | Sistem | `php artisan kabelota:preflight` mengecek setelan sebelum launch | ✅ Selesai |
 | Admin | Dashboard: antrean tindakan, 6 KPI 30 hari dengan tren, pendaftaran mingguan, pendapatan per paket, konsentrasi, jenjang SKK, alur rekrutmen, domisili, perusahaan teraktif, lowongan segera berakhir, kualitas data, panel Umami | ✅ Selesai |
 | Publik | Animasi: loader 0-100% setiap refresh dan kunjungan dari luar (±2,2 detik, bisa dilewati, aksen oranye), hero muncul bertahap, bar progres antar halaman, skeleton saat filter/halaman berganti, foto fade-in, reveal saat scroll, animasi hover; mati otomatis kalau pengguna memilih kurangi gerakan | ✅ Selesai |
-| Publik | Cari Talenta v2: filter menempel saat scroll, filter cepat (Tersedia, Ahli Muda+, Intern, SKK terverifikasi, Palu), urutkan (relevan, jenjang, pengalaman, terbaru), ringkasan hasil, kartu bisa diklik penuh + keahlian + peringatan SKK kedaluwarsa, baris List bisa diklik, empty state dengan aksi | ✅ Selesai |
+| Publik | Cari Talenta v2: filter menempel saat scroll, filter cepat (Tersedia, Ahli Muda+, Intern, Palu), urutkan (relevan, jenjang, pengalaman, terbaru), ringkasan hasil, kartu bisa diklik penuh + keahlian + peringatan SKK kedaluwarsa, baris List bisa diklik, empty state dengan aksi | ✅ Selesai |
 | Sistem | 58 tes otomatis | ✅ Lolos |
 | Legal | Kebijakan Privasi, Syarat Penggunaan | ⚠️ Draf, isian [kurung siku] menunggu klien + ahli hukum |
 | Konten | Foto hero dan section | ⚠️ Masih stok Unsplash, perlu foto asli |
 | Konten | Narasi HMTS di Tentang Kami, istilah status keanggotaan | ⚠️ Perlu konfirmasi HMTS |
 | Akun | Pengaturan akun: ganti sandi/email, sembunyikan profil, hapus akun mandiri | ✅ Selesai |
-| Admin | Verifikasi SKK talenta (badge + filter Terverifikasi, reset otomatis saat SKK diubah) | ✅ Selesai |
+| Admin | Verifikasi SKK talenta dihapus (UU PDP): talenta mengisi satu SKK sendiri, tanpa scan dan nomor registrasi | Dihapus |
 | Sistem | Lowongan kedaluwarsa ditutup otomatis, perusahaan bisa tutup lebih awal, pengingat SKK habis 30 hari | ✅ Selesai |
 | Sistem | Halaman error bergaya Kabelota, pratinjau link WhatsApp | ✅ Selesai |
 | Sistem | Demo + QA online di Railway (Dockerfile, volume, auto-deploy per branch) | ⚠️ Kit siap, menunggu akun Railway |
@@ -52,7 +52,7 @@ Diperbarui 7 Oktober 2026. Daftar tugas manual sebelum launch: [CATATAN-MANUAL.m
 | 6 | Sewa VPS (Hostinger KVM 2) + domain + SSL | DevOps | 20 Okt | Lokasi server terdekat Indonesia |
 | 7 | Deploy produksi: MySQL, `APP_ENV=production`, `APP_DEBUG=false`, Supervisor untuk queue, backup harian | DevOps | 24 Okt | Set `upload_max_filesize=8M`, `post_max_size=20M` |
 | 8 | Email sungguhan: SMTP (Brevo/Resend) + domain pengirim (SPF/DKIM) | DevOps | 24 Okt | Uji verifikasi & notifikasi masuk inbox, bukan spam |
-| 9 | Hapus akun mandiri + verifikasi SKK oleh admin | Nakita | 27 Okt | Hapus akun wajib menurut UU PDP |
+| 9 | Hapus akun mandiri (verifikasi SKK admin kemudian dihapus) | Nakita | 27 Okt | Hapus akun wajib menurut UU PDP |
 | 10 | Analitik: Umami + Google Search Console | DevOps | 27 Okt | Tanpa cookie, ramah UU PDP |
 | 11 | QA menyeluruh di HP Android/iPhone + desktop, kedua mode tema | QA | 28-31 Okt | Pakai skenario di README |
 | 12 | Daftarkan PSE Lingkup Privat di Komdigi | Klien | Sebelum launch | Karena memproses data pribadi & pembayaran |

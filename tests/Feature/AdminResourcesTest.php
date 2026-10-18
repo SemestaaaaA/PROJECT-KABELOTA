@@ -226,7 +226,7 @@ class AdminResourcesTest extends TestCase
         $talent = Talent::factory()->create($attrs + ['city' => 'Kota Uji Satu']);
         if ($jenjang) {
             $talent->certifications()->create([
-                'jabatan_kerja' => 'Ahli Geoteknik', 'jenjang' => $jenjang, 'registration_number' => 'UJI-'.$talent->id,
+                'jabatan_kerja' => 'Ahli Geoteknik', 'jenjang' => $jenjang,
                 'issued_at' => today()->subYears(3), 'expires_at' => $expires ?? today()->addYear()->toDateString(),
             ]);
         }
@@ -279,9 +279,9 @@ class AdminResourcesTest extends TestCase
         [$alumni, $students] = $this->numbersIn(TalentStats::class, 'Total talenta');
         [$withCv, $total] = $this->numbersIn(TalentStats::class, 'Punya CV');
 
-        $this->talent(['type' => 'alumni', 'availability' => 'tersedia', 'skk_scan_path' => 'skk/a.pdf'], 7);              // in SKK queue
-        $this->talent(['type' => 'alumni', 'availability' => 'tersedia', 'skk_scan_path' => 'skk/b.pdf', 'skk_verified_at' => now()], 7);
-        $this->talent(['type' => 'alumni', 'availability' => 'tidak_tersedia', 'skk_scan_path' => 'skk/c.pdf', 'skk_review_note' => 'Buram.'], 7);
+        $this->talent(['type' => 'alumni', 'availability' => 'tersedia'], 7);
+        $this->talent(['type' => 'alumni', 'availability' => 'tersedia'], 7);
+        $this->talent(['type' => 'alumni', 'availability' => 'tidak_tersedia'], 7);
         $this->talent(['type' => 'mahasiswa', 'availability' => 'terikat_kontrak', 'cv_path' => 'cv/c.pdf']);
 
         $after = $this->values(TalentStats::class);
@@ -289,7 +289,6 @@ class AdminResourcesTest extends TestCase
         $this->assertSame($before['Total talenta'] + 4, $after['Total talenta']);
         $this->assertSame([$alumni + 3, $students + 1], $this->numbersIn(TalentStats::class, 'Total talenta'));
         $this->assertSame($before['Tersedia'] + 2, $after['Tersedia']);
-        $this->assertSame($before['SKK perlu dicek'] + 1, $after['SKK perlu dicek']);
         $this->assertSame([$withCv + 1, $total + 4], $this->numbersIn(TalentStats::class, 'Punya CV'));
         $this->assertSame(round(($withCv + 1) / ($total + 4) * 100).'%', $after['Punya CV']);
 

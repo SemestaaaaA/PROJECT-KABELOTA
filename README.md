@@ -14,7 +14,7 @@ Diselenggarakan oleh **Himpunan Mahasiswa Teknik Sipil Universitas Tadulako**. P
 | Cari Talenta | `/talenta` | Filter jabatan SKK, jenjang 4-9, pengalaman (1 sampai 15+ tahun), konsentrasi, lokasi (termasuk Luar Sulteng), ketersediaan; tampilan Grid/List; 20 per halaman; mahasiswa ditandai **Intern for Hire** |
 | Profil Talenta | `/talenta/{slug}` | CV digital: SKK dan masa berlaku, riwayat proyek. Nomor HP dan email tidak pernah dikirim ke browser |
 | Ajukan Rekrut | `POST /talenta/{slug}/tawaran` | Khusus HRD; tawaran disimpan berstatus `menunggu` (email belum dikirim) |
-| Buat Profil | `/profil` | Formulir 4 langkah dengan pratinjau kartu langsung dan indikator kelengkapan; foto, CV, scan SKK/transkrip (privat), keahlian software; status Alumni/Mahasiswa dipilih di sini dan bisa diubah dari halaman profil |
+| Buat Profil | `/profil` | Formulir 4 langkah dengan pratinjau kartu langsung dan indikator kelengkapan; foto, CV/transkrip (privat), satu SKK (jabatan kerja, jenjang, masa berlaku; tanpa nomor registrasi dan scan, sesuai UU PDP), keahlian software; status Alumni/Mahasiswa dipilih di sini dan bisa diubah dari halaman profil |
 | Pasang Lowongan | `/lowongan/pasang` | Khusus HRD: detail, pilih paket, transfer dan unggah bukti, status menunggu verifikasi, lalu tayang (persetujuan admin masih disimulasikan) |
 | Lowongan | `/lowongan`, `/lowongan/{id}` | Filter posisi, lokasi, paket; halaman detail; paket Tenaga Ahli tampil paling atas |
 | Halaman perusahaan | `/mitra/{slug}` | Profil publik perusahaan terverifikasi dan lowongan aktifnya |

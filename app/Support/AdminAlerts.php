@@ -18,13 +18,12 @@ class AdminAlerts
         'company_verification' => ['Perusahaan menunggu verifikasi', 'heroicon-o-building-office-2'],
         'payment_proof' => ['Bukti bayar lowongan', 'heroicon-o-banknotes'],
         'tender_submitted' => ['Tender Proyek menunggu verifikasi', 'heroicon-o-clipboard-document-list'],
-        'skk_review' => ['SKK perlu dicek', 'heroicon-o-identification'],
         'contact_message' => ['Pesan kontak', 'heroicon-o-envelope'],
         'job_failed' => ['Job atau email gagal', 'heroicon-o-exclamation-triangle'],
     ];
 
     /** Events that belong to a package feature: outside the package they are never sent nor offered. */
-    private const FEATURE = ['skk_review' => 'skk_verification', 'tender_submitted' => 'war_tender'];
+    private const FEATURE = ['tender_submitted' => 'war_tender'];
 
     /** EVENTS available in this client's package. */
     public static function events(): array

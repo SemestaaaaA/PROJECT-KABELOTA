@@ -8,7 +8,6 @@ use App\Models\JobPosting;
 use App\Models\Talent;
 use App\Models\User;
 use App\Notifications\SkkExpiring;
-use App\Notifications\SkkReviewed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -21,7 +20,7 @@ class AccountAndSkkTest extends TestCase
 
     protected bool $seed = true;
 
-    /** Alumni with one SKK, a photo, a CV and an SKK scan, created through the real profile form. */
+    /** Alumni with one SKK, a photo and a CV, created through the real profile form. */
     private function alumni(array $skk = []): array
     {
         Storage::fake('public');
@@ -32,10 +31,9 @@ class AccountAndSkkTest extends TestCase
             'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
             'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk' => [$skk + ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => 'SKK-001', 'expires_at' => now()->addYears(2)->toDateString()]],
+            'skk' => [$skk + ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'expires_at' => now()->addYears(2)->toDateString()]],
             'photo' => UploadedFile::fake()->image('foto.jpg', 400, 400),
             'cv' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
-            'skk_scan' => UploadedFile::fake()->create('skk.pdf', 100, 'application/pdf'),
         ])->assertSessionHasNoErrors();
 
         return [$user, Talent::where('user_id', $user->id)->firstOrFail()];
@@ -62,7 +60,7 @@ class AccountAndSkkTest extends TestCase
     public function test_talent_can_delete_account_with_all_files(): void
     {
         [$user, $talent] = $this->alumni();
-        $files = [$talent->cv_path, $talent->skk_scan_path];
+        $files = [$talent->cv_path];
         Storage::disk('public')->assertExists($talent->photo_path);
 
         $this->actingAs($user)->delete('/akun', ['current_password' => 'rahasia123', 'confirm' => 'hapus'])
@@ -111,38 +109,6 @@ class AccountAndSkkTest extends TestCase
 
         $this->actingAs($user)->post('/akun/visibilitas', ['is_visible' => 1]);
         $this->assertTrue(Talent::search([])->whereKey($talent->id)->exists());
-    }
-
-    public function test_admin_skk_verification_resets_when_scan_changes(): void
-    {
-        Notification::fake();
-        [$user, $talent] = $this->alumni();
-        $admin = User::where('role', 'admin')->firstOrFail();
-
-        $this->actingAs($admin)->get(route('admin.file', ['skk', $talent->id]))->assertOk();
-        $this->actingAs($admin)->get('/admin/talent')->assertOk()->assertSee('Perlu dicek')->assertSee('Verifikasi SKK');
-        $this->actingAs($user)->get(route('admin.file', ['skk', $talent->id]))->assertForbidden();
-
-        $talent->update(['skk_verified_at' => now()]);
-        $user->notify(new SkkReviewed($talent));
-        Notification::assertSentTo($user, SkkReviewed::class);
-
-        $this->get('/talenta?terverifikasi=1&view=list')->assertOk()->assertSee('Sari Uji');
-        $this->get(route('talents.show', $talent))->assertSee('SKK Terverifikasi');
-
-        // Saving the profile with the same SKK keeps the badge; a new scan clears it.
-        $payload = [
-            'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
-            'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
-            'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => 'SKK-001', 'expires_at' => $talent->certifications->first()->expires_at->toDateString()]],
-        ];
-        $this->actingAs($user)->post('/profil', $payload)->assertSessionHasNoErrors();
-        $this->assertNotNull($talent->fresh()->skk_verified_at);
-
-        $this->actingAs($user)->post('/profil', $payload + ['skk_scan' => UploadedFile::fake()->create('skk-baru.pdf', 100, 'application/pdf')]);
-        $this->assertNull($talent->fresh()->skk_verified_at);
-        $this->get('/talenta?terverifikasi=1&view=list')->assertDontSee('Sari Uji');
     }
 
     public function test_expired_jobs_close_and_company_can_close_early(): void

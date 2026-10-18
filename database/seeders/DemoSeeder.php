@@ -198,17 +198,15 @@ class DemoSeeder extends Seeder
             $years >= 14 => 9, $years >= 8 => 8, $years >= 4 => 7, default => fake()->numberBetween(5, 6)
         };
 
-        if ($years >= 1) {
-            foreach ($jabatan->shuffle()->take(fake()->numberBetween(1, 2)) as $j) {
-                $issued = today()->subMonths(fake()->numberBetween(4, 60));
-                $t->certifications()->create([
-                    'jabatan_kerja' => $j,
-                    'jenjang' => $jenjang,
-                    'registration_number' => $jenjang.'.'.fake()->numerify('#.#.#.##.####'),
-                    'issued_at' => $issued,
-                    'expires_at' => $issued->copy()->addYears(5),
-                ]);
-            }
+        // One self-declared SKK per talent (UU PDP: no registration number, no scan).
+        if ($years >= 1 && $jabatan->isNotEmpty()) {
+            $issued = today()->subMonths(fake()->numberBetween(4, 60));
+            $t->certifications()->create([
+                'jabatan_kerja' => $jabatan->random(),
+                'jenjang' => $jenjang,
+                'issued_at' => $issued,
+                'expires_at' => $issued->copy()->addYears(5),
+            ]);
         }
 
         $t->update(['headline' => $t->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.strtolower($t->concentration)]);

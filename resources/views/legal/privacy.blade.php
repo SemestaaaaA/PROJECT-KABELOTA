@@ -4,7 +4,7 @@
 <h2>Data yang kami kumpulkan</h2>
 <ul>
     <li><b>Akun:</b> nama, email, kata sandi (disimpan dalam bentuk terenkripsi satu arah), dan peran akun.</li>
-    <li><b>Profil talenta:</b> status alumni atau mahasiswa, konsentrasi, IPK, tahun lulus atau semester, domisili, keanggotaan HMTS, keahlian, riwayat proyek, sertifikat SKK, foto, nomor HP, serta dokumen CV, scan SKK, dan transkrip.</li>
+    <li><b>Profil talenta:</b> status alumni atau mahasiswa, konsentrasi, IPK, tahun lulus atau semester, domisili, keanggotaan HMTS, keahlian, riwayat proyek, satu SKK (jabatan kerja, jenjang, dan masa berlaku), foto, nomor HP, serta dokumen CV dan transkrip. Kami tidak mengumpulkan scan SKK maupun nomor registrasi SKK.</li>
     <li><b>Profil perusahaan:</b> nama, NIB, dokumen legalitas, penanggung jawab rekrutmen, nomor HP, logo.</li>
     <li><b>Aktivitas:</b> tawaran rekrut, lamaran, pesan kontak, dan bukti transfer pembayaran lowongan.</li>
     <li><b>Teknis:</b> alamat IP dan data sesi yang diperlukan agar layanan berjalan aman.</li>
@@ -23,7 +23,7 @@
 <h2>Siapa yang bisa melihat data Anda</h2>
 <ul>
     <li><b>Publik:</b> nama, jabatan, konsentrasi, jenjang SKK, pengalaman, domisili, keahlian, dan riwayat proyek talenta.</li>
-    <li><b>Perusahaan terverifikasi:</b> CV, scan SKK, dan transkrip.</li>
+    <li><b>Perusahaan terverifikasi:</b> CV dan transkrip.</li>
     <li><b>Hanya perusahaan yang tawarannya Anda terima, atau yang menerima lamaran Anda:</b> nomor HP dan email.</li>
     <li><b>Admin Kabelota:</b> data yang diperlukan untuk verifikasi dan penanganan masalah.</li>
 </ul>

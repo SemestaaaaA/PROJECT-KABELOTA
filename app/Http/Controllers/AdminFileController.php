@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
-use App\Models\Talent;
 use App\Models\Tender;
 use App\Support\Package;
 use Illuminate\Http\Request;
@@ -22,7 +21,6 @@ class AdminFileController extends Controller
         $path = match ($type) {
             'legalitas' => Company::findOrFail($id)->legal_doc_path,
             'bukti-transfer' => JobPosting::findOrFail($id)->payment_proof_path,
-            'skk' => Talent::findOrFail($id)->skk_scan_path,
             'bukti-kredit' => Package::has('job_bundle') ? JobCreditPurchase::findOrFail($id)->proof_path : abort(404),
             // War Tender files for the verification queue (W2).
             'bukti-tender' => Package::has('war_tender') ? Tender::findOrFail($id)->payment_proof_path : abort(404),

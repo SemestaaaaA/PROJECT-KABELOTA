@@ -22,7 +22,7 @@
         <div><i class="ph ph-seal-check ph-icon" aria-hidden="true"></i><span><x-cms key="companies.points.2.title" tag="b">Masa berlaku SKK terlihat</x-cms><x-cms key="companies.points.2.desc" tag="span">Sertifikat yang kedaluwarsa langsung ditandai, jadi tidak ada kejutan saat evaluasi dokumen.</x-cms></span></div>
         @else
         {{-- Without validity markers: a true point about the same SKK data (the CMS is not in this package either). --}}
-        <div><i class="ph ph-seal-check ph-icon" aria-hidden="true"></i><span><b>Data SKK di tiap profil</b><span>Jabatan kerja, jenjang, dan nomor registrasi SKK tercantum, siap dicek ke sistem LPJK.</span></span></div>
+        <div><i class="ph ph-seal-check ph-icon" aria-hidden="true"></i><span><b>Data SKK di tiap profil</b><span>Jabatan kerja, jenjang, dan masa berlaku SKK diisi sendiri oleh talenta. Minta sertifikat aslinya saat seleksi.</span></span></div>
         @endfeature
         <div><i class="ph ph-lock-key ph-icon" aria-hidden="true"></i><span><x-cms key="companies.points.3.title" tag="b">Kontak lewat persetujuan</x-cms><x-cms key="companies.points.3.desc" tag="span">Tawaran dikirim lewat sistem; kontak terbuka setelah talenta menerima.</x-cms></span></div>
         <div><i class="ph ph-clipboard-text ph-icon" aria-hidden="true"></i><span><x-cms key="companies.points.4.title" tag="b">Riwayat tawaran tercatat</x-cms><x-cms key="companies.points.4.desc" tag="span">Lihat siapa yang sudah dihubungi, menerima, atau belum membalas.</x-cms></span></div>

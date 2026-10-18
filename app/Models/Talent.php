@@ -21,7 +21,7 @@ class Talent extends Model
     protected $guarded = [];
 
     /** Contact data never leaves the server until a talent accepts an offer. */
-    protected $hidden = ['email', 'phone', 'cv_path', 'skk_scan_path', 'transcript_path'];
+    protected $hidden = ['email', 'phone', 'cv_path', 'transcript_path'];
 
     protected function casts(): array
     {
@@ -31,7 +31,6 @@ class Talent extends Model
             'skills' => 'array',
             'gpa' => 'decimal:2',
             'is_visible' => 'boolean',
-            'skk_verified_at' => 'datetime',
             'endorsed_at' => 'datetime',
         ];
     }
@@ -40,11 +39,6 @@ class Talent extends Model
     public function isEndorsed(): bool
     {
         return $this->endorsed_at !== null && Package::has('endorsement');
-    }
-
-    public function isSkkVerified(): bool
-    {
-        return $this->skk_verified_at !== null;
     }
 
     public function getRouteKeyName(): string
@@ -115,7 +109,7 @@ class Talent extends Model
             'Ringkasan singkat' => filled($this->bio),
             'CV (PDF)' => (bool) $this->cv_path,
             'Keahlian software' => count($this->skills ?? []) > 0,
-            $this->isAlumni() ? 'Sertifikat SKK' : 'Transkrip nilai' => $this->isAlumni()
+            $this->isAlumni() ? 'SKK' : 'Transkrip nilai' => $this->isAlumni()
                 ? $this->certifications()->exists()
                 : (bool) $this->transcript_path,
             $this->isAlumni() ? 'Riwayat proyek' : 'Organisasi atau kerja praktik' => $this->projects()->exists(),
@@ -136,7 +130,6 @@ class Talent extends Model
     {
         return $query
             ->where('is_visible', true)
-            ->when($f['terverifikasi'] ?? null, fn ($q) => $q->whereNotNull('skk_verified_at'))
             ->when($f['direkomendasikan'] ?? null, fn ($q) => $q->whereNotNull('endorsed_at'))
             ->when($f['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$term}%")

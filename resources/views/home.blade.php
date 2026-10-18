@@ -129,8 +129,8 @@
             </div>
         </article>
         <article class="tile yellow marks">
-            <x-cms key="home.why.co.2.title" tag="h3">CV dan SKK siap diperiksa</x-cms>
-            <x-cms key="home.why.co.2.desc" tag="p">Dokumen tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</x-cms>
+            <x-cms key="home.why.co.2.title" tag="h3">CV dan data SKK di satu profil</x-cms>
+            <x-cms key="home.why.co.2.desc" tag="p">SKK diisi sendiri oleh talenta. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</x-cms>
         </article>
         <article class="tile">
             <x-cms key="home.why.co.3.title" tag="h3">Riwayat tawaran tercatat</x-cms>

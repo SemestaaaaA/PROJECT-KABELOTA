@@ -6,15 +6,9 @@
     $isPendingCompany = $viewer?->isCompany() && ! $isCompany;
     $isTalentViewer = (bool) $viewer?->isTalent();
     $isOwner = $viewer && $talent->user_id === $viewer->id;
-    $docs = collect(['cv' => ['CV', $talent->cv_path], 'skk' => ['Scan SKK', $talent->skk_scan_path], 'transkrip' => ['Transkrip nilai', $talent->transcript_path]])
-        ->filter(fn ($d, $k) => $talent->isAlumni() ? $k !== 'transkrip' : $k !== 'skk');
-    $skkCheck = \App\Support\Package::has('skk_verification');
+    $docs = collect(['cv' => ['CV', $talent->cv_path], 'transkrip' => ['Transkrip nilai', $talent->transcript_path]])
+        ->filter(fn ($d, $k) => ! $talent->isAlumni() || $k !== 'transkrip');
     $validity = \App\Support\Package::has('profile_completeness');
-    $skkNote = match (true) {
-        ! $skkCheck => 'Cek nomor registrasi di sistem LPJK sebelum merekrut.',
-        $talent->isSkkVerified() => 'Dicocokkan dengan scan SKK oleh admin Kabelota pada '.$talent->skk_verified_at->translatedFormat('j F Y').'.',
-        default => 'Belum diverifikasi admin. Cek nomor registrasi di sistem LPJK sebelum merekrut.',
-    };
     $completeness = $isOwner && $validity ? $talent->completeness() : null;
     $openModal = $errors->offer->any();
 @endphp
@@ -28,9 +22,6 @@
 
     @if ($isOwner && ! $talent->is_visible)
         <div class="locked" role="status" style="margin-bottom:16px"><b>Profil Anda sedang disembunyikan.</b> Perusahaan tidak bisa menemukannya. <a class="textlink" href="{{ route('account') }}">Tampilkan lagi di Pengaturan akun</a></div>
-    @endif
-    @if ($isOwner && $skkCheck && $talent->skk_review_note)
-        <div class="err-box" role="alert" style="margin-bottom:16px"><b>SKK belum bisa diverifikasi.</b> {{ $talent->skk_review_note }} <a class="textlink" href="{{ route('profile.edit') }}">Perbaiki profil</a></div>
     @endif
 
     @if (session('offer_sent'))
@@ -48,7 +39,6 @@
                     <h1>{{ $talent->name }}</h1>
                     <p>{{ $talent->headline }} · {{ $talent->isAlumni() ? 'Alumni' : 'Mahasiswa' }} Teknik Sipil UNTAD</p>
                     <div class="chips" style="margin-top:8px">
-                        @if ($skkCheck && $talent->isSkkVerified())<span class="badge b-verified" title="Scan SKK sudah dicocokkan admin Kabelota"><i class="ph ph-seal-check" aria-hidden="true"></i> SKK Terverifikasi</span>@endif
                         @if ($talent->isEndorsed())<span class="badge b-endorsed" title="Direkomendasikan oleh {{ $talent->endorsed_by }}"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
                         @unless ($talent->isAlumni())<span class="badge b-intern"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless
                         <span @class(['badge', 'b-hmts' => $talent->isHmtsActive(), 'b-off' => ! $talent->isHmtsActive()]) title="Keanggotaan HMTS Universitas Tadulako">HMTS · {{ $talent->hmtsLabel() }}@if ($talent->hmts_position) · {{ $talent->hmts_position }}@endif</span>
@@ -89,18 +79,18 @@
 
             @if ($talent->isAlumni())
             <section class="cv-sec">
-                <h2>Sertifikat SKK Konstruksi</h2>
+                <h2>SKK Konstruksi</h2>
                 @if ($talent->certifications->isNotEmpty())
-                    <p class="demo-note" style="margin-bottom:8px">{{ $skkNote }}</p>
+                    <p class="demo-note" style="margin-bottom:8px">Diisi sendiri oleh talenta dan tidak diperiksa Kabelota. Minta sertifikat aslinya dan cek ke sistem LPJK sebelum merekrut.</p>
                 @endif
                 @forelse ($talent->certifications as $c)
                     <div class="skk">
                         <x-jenjang :level="$c->jenjang" />
-                        <div><b>{{ $c->jabatan_kerja }}</b><div class="mono" style="font-size:13px;color:var(--muted)">No. Reg {{ $c->registration_number }}</div></div>
+                        <div><b>{{ $c->jabatan_kerja }}</b><div style="font-size:13px;color:var(--muted)">Jenjang {{ $c->jenjang }} · {{ $c->jenjangLabel() }}</div></div>
                         @if ($validity)<span @class(['badge', 'b-ok' => $c->isValid(), 'b-off' => ! $c->isValid()])>{{ $c->isValid() ? 'Berlaku s.d. '.$c->expires_at->format('m/Y') : 'Kedaluwarsa' }}</span>@endif
                     </div>
                 @empty
-                    <p style="color:var(--muted)">Belum mengunggah SKK.</p>
+                    <p style="color:var(--muted)">Belum mengisi SKK.</p>
                 @endforelse
             </section>
             @endif
