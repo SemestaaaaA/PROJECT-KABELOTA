@@ -21,6 +21,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
+use App\Http\Controllers\TenderBoardController;
 use App\Http\Controllers\TenderController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,11 @@ Route::get('/talenta', [TalentController::class, 'index'])->name('talents.index'
 Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan)$)[^/]+')->name('talents.show');
 Route::get('/lowongan', [JobPostingController::class, 'index'])->name('jobs.index');
 Route::get('/lowongan/{job}', [JobPostingController::class, 'show'])->whereNumber('job')->name('jobs.show');
+// Tender Proyek (war_tender) for talents and guests: 404 outside the package.
+Route::middleware('feature:war_tender')->group(function () {
+    Route::get('/tender', [TenderBoardController::class, 'index'])->name('tenders.index');
+    Route::get('/tender/{tender}', [TenderBoardController::class, 'show'])->whereNumber('tender')->name('tenders.show');
+});
 Route::get('/mitra/{company}', [JobPostingController::class, 'company'])->name('companies.show');
 Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
 Route::view('/syarat-penggunaan', 'legal.terms')->name('terms');
@@ -94,6 +100,11 @@ Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
 // Tambahkan ke pengalaman (hire_to_experience, standard): outside the package the route is a 404 for everyone,
 // guests included. No 'auth' here on purpose: Laravel sorts 'auth' ahead of any custom middleware, which would
 // send guests to the login page first. role:talenta does the same job (guests go to login, other roles home).
+// Apply to one tender position. Same reason as below for leaving out 'auth': guests get the 404 first.
+Route::post('/tender/{tender}/posisi/{position}/lamar', [TalentInboxController::class, 'applyTender'])
+    ->whereNumber(['tender', 'position'])
+    ->middleware(['feature:war_tender', 'role:talenta', 'verified', 'throttle:20,1,tender-apply'])->name('tenders.apply');
+
 Route::post('/talenta/perusahaan/{type}/{id}/pengalaman', [TalentDashboardController::class, 'addExperience'])
     ->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')
     ->middleware(['feature:hire_to_experience', 'role:talenta', 'verified', 'throttle:20,1'])->name('talent.companies.experience');

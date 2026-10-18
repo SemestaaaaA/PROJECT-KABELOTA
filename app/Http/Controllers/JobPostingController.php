@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\JobPosting;
+use App\Models\Tender;
 use App\Support\JobPrices;
+use App\Support\Package;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -31,7 +33,10 @@ class JobPostingController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        return view('jobs.index', compact('jobs', 'filters'));
+        // Tender Proyek switch above the list (war_tender): only the count of live tenders.
+        $tenderCount = Package::has('war_tender') ? Tender::live()->count() : null;
+
+        return view('jobs.index', compact('jobs', 'filters', 'tenderCount'));
     }
 
     public function show(JobPosting $job): View

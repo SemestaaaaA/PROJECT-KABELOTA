@@ -116,6 +116,27 @@ class Tender extends Model
             ->orderBy('sort_order')->orderBy('id');
     }
 
+    /** Shown to talents: approved, still open today, and the company is verified. */
+    public function scopeLive(Builder $query): Builder
+    {
+        return $query->where('status', 'aktif')->whereDate('closes_at', '>=', today())
+            ->whereHas('company', fn (Builder $c) => $c->where('status', 'terverifikasi'));
+    }
+
+    public function isLive(): bool
+    {
+        return $this->status === 'aktif' && $this->closes_at?->gte(today()) && $this->company?->isVerified();
+    }
+
+    /** Days left to apply (0 on the closing day). */
+    public function daysLeft(): int
+    {
+        return $this->closes_at ? max(0, (int) today()->diffInDays($this->closes_at, false)) : 0;
+    }
+
+    /** A talent may apply to at most this many positions of one tender. */
+    public const MAX_APPLICATIONS = 2;
+
     public function scopeInTab(Builder $query, string $tab): Builder
     {
         return $query->whereIn('status', self::TABS[$tab] ?? []);

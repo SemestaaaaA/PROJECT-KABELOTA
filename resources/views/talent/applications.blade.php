@@ -16,7 +16,13 @@
                     @if ($job->company?->logo_path)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($job->company->logo_path) }}" alt="">@else<i class="ph ph-briefcase"></i>@endif
                 </div>
                 <div>
+                    @if ($job->tender)
+                        <span class="badge b-tender"><i class="ph ph-stack" aria-hidden="true"></i> Tender Proyek</span>
+                    @endif
                     <h2>{{ $job->title }}</h2>
+                    @if ($job->tender)
+                        <p class="demo-note">Posisi di tender <a class="textlink" href="{{ route('tenders.show', $job->tender) }}">{{ $job->tender->title }}</a></p>
+                    @endif
                     <p class="demo-note">{{ $job->company->name }} · {{ $job->location }} · dilamar {{ $app->created_at->diffForHumans() }}</p>
                 </div>
                 <span class="badge {{ $app->badgeClass() }}">{{ $app->statusLabel() }}</span>

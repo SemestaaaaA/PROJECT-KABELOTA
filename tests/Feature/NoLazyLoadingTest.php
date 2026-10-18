@@ -66,6 +66,16 @@ class NoLazyLoadingTest extends TestCase
             $this->actingAs($hrd)->get($url)->assertOk();
         }
 
+        // Tender Proyek, talent side: the public list and detail of a live tender, and Lamaran with a tender application.
+        $sent->update(['status' => 'aktif', 'closes_at' => today()->addDays(30), 'approved_at' => now()]);
+        $sent->positions()->update(['status' => 'aktif', 'closes_at' => today()->addDays(30)]);
+        JobApplication::create(['job_posting_id' => $sent->positions()->value('id'), 'talent_id' => $talent->id, 'status' => 'baru']);
+        foreach (['/tender', '/tender?kelompok=ahli&bidang=Ahli%20Geoteknik&q=Proyek', route('tenders.show', $sent)] as $url) {
+            $this->get($url)->assertOk();
+            $this->actingAs($talentUser)->get($url)->assertOk();
+        }
+        $this->actingAs($talentUser)->get('/lamaran')->assertOk()->assertSee('Tender Proyek');
+
         foreach (['/admin', '/admin/companies', '/admin/job-postings', '/admin/talent', '/admin/job-applications', '/admin/recruitment-offers', '/admin/contact-messages'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }

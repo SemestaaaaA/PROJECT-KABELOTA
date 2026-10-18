@@ -91,6 +91,17 @@ class JobPosting extends Model
         return $this->tender_id !== null;
     }
 
+    /** Places of a tender position not yet filled. */
+    public function remainingSlots(): int
+    {
+        return max(0, (int) $this->quota - (int) $this->filled_count);
+    }
+
+    public function isFull(): bool
+    {
+        return $this->remainingSlots() === 0;
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class);

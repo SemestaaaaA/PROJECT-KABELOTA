@@ -6,11 +6,13 @@ use App\Models\JobApplication;
 use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
+use App\Models\Tender;
 use App\Notifications\ApplicationReceived;
 use App\Notifications\OfferAnswered;
 use App\Services\HiringDecision;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -65,7 +67,7 @@ class TalentInboxController extends Controller
         }
 
         return view('talent.applications', [
-            'applications' => $talent->applications()->with('jobPosting.company')->orderByRaw("status = 'tawaran_kerja' desc")->latest()->get(),
+            'applications' => $talent->applications()->with(['jobPosting.company', 'jobPosting.tender'])->orderByRaw("status = 'tawaran_kerja' desc")->latest()->get(),
             'openProcesses' => HiringDecision::openFor($talent),
         ]);
     }
@@ -79,6 +81,50 @@ class TalentInboxController extends Controller
         abort_unless($job->status === 'aktif' && $job->closes_at->gte(today()), 404);
         abort_unless($job->acceptsTalent($talent), 422, $job->audienceRefusedMessage($talent));
 
+        [$application, $created] = $this->submit($request, $talent, $job);
+
+        return redirect()->route('talent.applications')->with('status', $created
+            ? "Lamaran untuk \"{$job->title}\" terkirim. Profil dan CV Anda bisa dilihat perusahaan."
+            : 'Anda sudah melamar lowongan ini sebelumnya.');
+    }
+
+    /**
+     * Tender Proyek (war_tender): apply to one position of a live tender. Same profile, audience and duplicate
+     * rules as a normal posting, plus: the position has places left and a talent applies to at most
+     * Tender::MAX_APPLICATIONS positions of one tender. The talent row is locked so two parallel requests cannot
+     * both pass the limit.
+     */
+    public function applyTender(Request $request, Tender $tender, int $position): RedirectResponse
+    {
+        $talent = $this->talent($request);
+        if (! $talent) {
+            return redirect()->route('profile.edit')->with('status', 'Buat profil dulu supaya perusahaan bisa menilai lamaran Anda.');
+        }
+        $tender->loadMissing('company');
+        abort_unless($tender->isLive(), 404);
+        $job = $tender->positions()->with('company')->whereKey($position)->where('status', 'aktif')->firstOrFail();
+        abort_unless($job->acceptsTalent($talent), 422, $job->audienceRefusedMessage($talent));
+
+        [, $created] = DB::transaction(function () use ($request, $talent, $tender, $job) {
+            Talent::whereKey($talent->id)->lockForUpdate()->first();
+            if (JobApplication::where('job_posting_id', $job->id)->where('talent_id', $talent->id)->exists()) {
+                return [null, false];
+            }
+            abort_if($job->fresh()->isFull(), 422, 'Posisi ini sudah terisi. Pilih posisi lain yang masih tersedia.');
+            $here = JobApplication::where('talent_id', $talent->id)->whereIn('job_posting_id', $tender->positions()->reorder()->select('id'))->count();
+            abort_if($here >= Tender::MAX_APPLICATIONS, 422, 'Anda sudah melamar '.Tender::MAX_APPLICATIONS.' posisi di tender ini. Satu talenta paling banyak 2 posisi per tender.');
+
+            return $this->submit($request, $talent, $job);
+        });
+
+        return redirect()->route('talent.applications')->with('status', $created
+            ? "Lamaran untuk posisi \"{$job->title}\" di tender \"{$tender->title}\" terkirim. Profil dan CV Anda bisa dilihat perusahaan."
+            : 'Anda sudah melamar posisi ini sebelumnya.');
+    }
+
+    /** @return array{0: JobApplication, 1: bool} the application and whether it was just created */
+    private function submit(Request $request, Talent $talent, JobPosting $job): array
+    {
         $data = $request->validate(['message' => ['nullable', 'string', 'max:600']], [], ['message' => 'pesan']);
 
         $application = JobApplication::firstOrCreate(
@@ -90,9 +136,7 @@ class TalentInboxController extends Controller
             $job->company->user?->notify(new ApplicationReceived($application));
         }
 
-        return redirect()->route('talent.applications')->with('status', $application->wasRecentlyCreated
-            ? "Lamaran untuk \"{$job->title}\" terkirim. Profil dan CV Anda bisa dilihat perusahaan."
-            : 'Anda sudah melamar lowongan ini sebelumnya.');
+        return [$application, $application->wasRecentlyCreated];
     }
 
     public function acceptJob(Request $request, string $type, int $id, HiringDecision $hiring): RedirectResponse
