@@ -81,14 +81,87 @@ class CompanyDashboardController extends Controller
         return 'case status '.collect($statuses)->values()->map(fn (string $s, int $i) => "when '{$s}' then {$i}")->implode(' ').' else '.count($statuses).' end';
     }
 
+    /**
+     * Lowongan Saya tabs => the statuses shown in each, derived from status + closes_at.
+     * Aktif: still on air or still being processed (tayang, menunggu verifikasi pembayaran).
+     * Riwayat: finished for good: ditutup early by the company, kedaluwarsa (status aktif but closes_at passed),
+     * and ditolak (payment rejected by the admin; final, there is no re-upload path, the company posts again).
+     */
+    public const JOB_TABS = [
+        'aktif' => ['tayang' => 'Tayang', 'menunggu_verifikasi' => 'Menunggu verifikasi'],
+        'riwayat' => ['ditutup' => 'Ditutup', 'kedaluwarsa' => 'Masa tayang habis', 'ditolak' => 'Pembayaran ditolak'],
+    ];
+
+    /** Sorts of Lowongan Saya => default direction. */
+    public const JOB_SORTS = ['dibuat' => 'desc', 'tayang_sampai' => 'asc', 'pelamar' => 'desc', 'pelamar_baru' => 'desc'];
+
+    public const JOB_SORT_LABELS = ['dibuat' => 'Tanggal dibuat', 'tayang_sampai' => 'Tayang sampai', 'pelamar' => 'Jumlah pelamar', 'pelamar_baru' => 'Pelamar baru'];
+
     public function jobs(Request $request): View
     {
-        return view('company.jobs', [
-            'jobs' => $request->user()->company->jobPostings()->withCount([
-                'applications',
-                'applications as new_applications_count' => fn ($q) => $q->where('status', 'baru'),
-            ])->latest()->get(),
+        $company = $request->user()->company;
+        $list = new ListQuery($request);
+        $tab = $list->choice('tab', self::JOB_TABS, 'aktif');
+        $sort = $list->choice('urut', self::JOB_SORTS, 'dibuat');
+        $dir = $list->direction(self::JOB_SORTS[$sort]);
+        $filters = [
+            'status' => $list->choice('status', self::JOB_TABS[$tab]),
+            'paket' => $list->choice('paket', config('kabelota.packages')),
+            'q' => $list->search(),
+        ];
+
+        // Search and package narrow both tabs (so the counts show where matches are); status belongs to one tab.
+        $base = fn () => JobPosting::query()->where('company_id', $company->id)
+            ->when($filters['paket'], fn (Builder $q, string $package) => $q->where('package', $package))
+            ->when($filters['q'], fn (Builder $q, string $term) => $q->where('title', 'like', "%{$term}%"));
+        $inTab = fn (Builder $q, string $key, ?string $status = null) => $q->where(function (Builder $w) use ($key, $status) {
+            foreach ($status ? [$status] : array_keys(self::JOB_TABS[$key]) as $s) {
+                $w->orWhere(fn (Builder $one) => self::jobStatus($one, $s));
+            }
+        });
+
+        $query = $inTab($base(), $tab, $filters['status'])->withCount([
+            'applications',
+            'applications as new_applications_count' => fn ($q) => $q->where('status', 'baru'),
         ]);
+        match ($sort) {
+            'dibuat' => $query->orderBy('created_at', $dir),
+            'tayang_sampai' => $query->orderBy('closes_at', $dir),
+            'pelamar' => $query->orderBy('applications_count', $dir),
+            'pelamar_baru' => $query->orderBy('new_applications_count', $dir),
+        };
+
+        $keep = array_filter([
+            'q' => $filters['q'] ?: null,
+            'paket' => $filters['paket'],
+            'urut' => $sort !== 'dibuat' || $dir !== 'desc' ? $sort : null,
+            'arah' => $sort !== 'dibuat' || $dir !== 'desc' ? $dir : null,
+        ]);
+
+        return view('company.jobs', [
+            'jobs' => $query->orderByDesc('id')->paginate(config('kabelota.per_page'))->withQueryString(),
+            'tab' => $tab,
+            'tabs' => collect(self::JOB_TABS)->map(fn ($statuses, string $key) => [
+                'label' => $key === 'aktif' ? 'Aktif' : 'Riwayat',
+                'count' => $inTab($base(), $key)->count(),
+                'url' => route('company.jobs', ($key === 'aktif' ? [] : ['tab' => $key]) + $keep),
+            ]),
+            'sort' => $sort,
+            'dir' => $dir,
+            'filters' => $filters,
+            'filtered' => collect($filters)->filter()->isNotEmpty(),
+            'hasAny' => $company->jobPostings()->exists(),
+        ]);
+    }
+
+    /** One derived status of a posting (see JOB_TABS). */
+    private static function jobStatus(Builder $q, string $status): void
+    {
+        match ($status) {
+            'tayang' => $q->where('status', 'aktif')->whereDate('closes_at', '>=', today()),
+            'kedaluwarsa' => $q->where('status', 'aktif')->whereDate('closes_at', '<', today()),
+            default => $q->where('status', $status),
+        };
     }
 
     public function closeJob(Request $request, JobPosting $job): RedirectResponse
