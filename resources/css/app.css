@@ -24,7 +24,7 @@
     --ink: var(--color-ink); --ink-2: var(--color-ink-2); --paper: var(--color-paper); --surface: var(--color-surface);
     --line: var(--color-line); --line-strong: var(--color-line-strong); --muted: var(--color-muted);
     --yellow: var(--color-kuning); --yellow-soft: var(--color-kuning-soft); --orange: #FF7A1A; --orange-soft: #FFE9D6; --on-ink: #F7F7F5;
-    --ok: #1F7A4D; --ok-soft: #E3F3EA; --warn: #8A5A00; --warn-soft: #FDF0D5; --bad: #B3261E; --bad-soft: #FBE7E5; --mark: #E0A800;
+    --ok: #1F7A4D; --ok-soft: #E3F3EA; --warn: #8A5A00; --warn-soft: #FDF0D5; --bad: #B3261E; --bad-soft: #FBE7E5; --on-bad: #FFFFFF; --mark: #E0A800;
     --f-display: var(--font-display); --f-body: var(--font-sans); --f-label: var(--font-label); --f-mono: var(--font-mono);
     --r: 4px; --r-lg: 6px; --cut: 22px;
     color-scheme: light;
@@ -33,14 +33,14 @@
     :root:not([data-theme="light"]) {
         --color-ink: #F2F2EF; --color-ink-2: #D5D5D0; --color-paper: #121214; --color-surface: #1B1B1E;
         --color-line: #2E2E33; --color-line-strong: #44444A; --color-muted: #A1A1A8; --color-kuning-soft: #3A2F0A; --orange-soft: #3A1F0C;
-        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --mark: #F5B800;
+        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --on-bad: #111113; --mark: #F5B800;
         color-scheme: dark;
     }
 }
 :root[data-theme="dark"] {
         --color-ink: #F2F2EF; --color-ink-2: #D5D5D0; --color-paper: #121214; --color-surface: #1B1B1E;
         --color-line: #2E2E33; --color-line-strong: #44444A; --color-muted: #A1A1A8; --color-kuning-soft: #3A2F0A; --orange-soft: #3A1F0C;
-        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --mark: #F5B800;
+        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --on-bad: #111113; --mark: #F5B800;
         color-scheme: dark;
 }
 [x-cloak] { display: none !important; }
@@ -729,7 +729,8 @@ html.no-scroll { overflow: hidden; }
 .acct-form > .btn { justify-self: start; }
 .acct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .acct-danger { border-color: var(--bad); }
-.btn-danger { background: var(--bad); color: #fff; }
+/* Red for reject and delete. Light: white on #B3261E (7:1). Dark: near-black on #F2877F (7.7:1). */
+.btn-danger { background: var(--bad); color: var(--on-bad); border-color: var(--bad); }
 .btn-danger:hover { filter: brightness(1.08); }
 
 /* SKK verified */

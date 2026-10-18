@@ -1,7 +1,7 @@
 @props(['application'])
 @php($key = 'rj-'.$application->id)
 <div x-data="{ open: @js(old('reject_key') === $key && $errors->any()), reason: @js(old('reject_key') === $key ? (string) old('reason') : '') }" style="display:contents">
-    <button type="button" class="btn btn-line btn-sm" aria-haspopup="dialog" aria-label="Tolak lamaran {{ \Illuminate\Support\Str::before($application->talent->name, ',') }}" @click="open = true"><i class="ph ph-x-circle" aria-hidden="true"></i> Tolak</button>
+    <button type="button" class="btn btn-danger btn-sm" aria-haspopup="dialog" aria-label="Tolak lamaran {{ \Illuminate\Support\Str::before($application->talent->name, ',') }}" @click="open = true"><i class="ph ph-x-circle" aria-hidden="true"></i> Tolak</button>
     <div class="modal-bg" x-show="open" x-cloak x-transition.opacity @click.self="open = false" @keydown.escape.window="open = false">
         <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="{{ $key }}-h" method="post" action="{{ route('company.applications.update', $application) }}" x-trap.noscroll="open">@csrf
             <input type="hidden" name="status" value="ditolak">
@@ -26,7 +26,7 @@
             </div>
             <footer>
                 <button type="button" class="btn btn-line" @click="open = false">Batal</button>
-                <button class="btn btn-ink" type="submit">Ya, tolak pelamar</button>
+                <button class="btn btn-danger" type="submit">Ya, tolak pelamar</button>
             </footer>
         </form>
     </div>

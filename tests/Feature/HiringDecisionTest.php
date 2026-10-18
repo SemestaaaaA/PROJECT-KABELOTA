@@ -188,6 +188,27 @@ class HiringDecisionTest extends TestCase
         $this->get(route('company.applicants', $job))->assertSee('081299990000')->assertSee('rahasia@contoh.id');
     }
 
+    public function test_reject_buttons_use_the_danger_style(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        $job = $hrd->company->jobPostings()->open()->firstOrFail();
+        JobApplication::create(['job_posting_id' => $job->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $this->interestedOffer($talent, status: 'menunggu');
+        $this->offerJob($this->interestedOffer($talent));
+
+        $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()
+            ->assertSee('class="btn btn-danger btn-sm" aria-haspopup="dialog" aria-label="Tolak lamaran', false)
+            ->assertSee('<button class="btn btn-danger" type="submit">Ya, tolak pelamar</button>', false);
+
+        $this->actingAs($user)->get(route('talent.offers'))->assertOk()
+            ->assertSee('class="btn btn-danger" @click="reject = ', false)
+            ->assertSee('<button class="btn btn-danger btn-sm" type="submit">Kirim Penolakan</button>', false)
+            ->assertSee('class="btn btn-danger" @click="decline = ! decline">Tolak</button>', false)
+            ->assertSee('<button class="btn btn-danger btn-sm" type="submit">Tolak Tawaran Kerja</button>', false);
+    }
+
     public function test_taking_one_job_offer_closes_every_other_process(): void
     {
         Notification::fake();

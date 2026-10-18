@@ -17,13 +17,13 @@
     @else
     <div class="inbox-actions">
         <button type="button" class="btn btn-accent" @click="take = true"><i class="ph ph-check" aria-hidden="true"></i> Ambil</button>
-        <button type="button" class="btn btn-line" @click="decline = ! decline">Tolak</button>
+        <button type="button" class="btn btn-danger" @click="decline = ! decline">Tolak</button>
     </div>
 
     <form x-show="decline" x-cloak class="reject-box" method="post" action="{{ route('talent.job-offer.decline', [$record->typeKey(), $record->id]) }}">@csrf
         <div class="fld"><label for="jd-{{ $key }}">Alasan <span class="demo-note">(opsional, dikirim ke perusahaan)</span></label>
             <input class="box" id="jd-{{ $key }}" name="note" maxlength="300" placeholder="mis. Lokasi terlalu jauh"></div>
-        <div style="display:flex;gap:8px"><button class="btn btn-ink btn-sm" type="submit">Tolak Tawaran Kerja</button><button type="button" class="btn btn-line btn-sm" @click="decline = false">Batal</button></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-danger btn-sm" type="submit">Tolak Tawaran Kerja</button><button type="button" class="btn btn-line btn-sm" @click="decline = false">Batal</button></div>
     </form>
 
     <div class="modal-bg" x-show="take" x-cloak x-transition.opacity @click.self="take = false" @keydown.escape.window="take = false">
