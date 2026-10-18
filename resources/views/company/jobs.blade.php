@@ -26,10 +26,39 @@
                     <a class="btn btn-ink btn-sm" href="{{ route('company.applicants', $job) }}"><i class="ph ph-users" aria-hidden="true"></i> {{ $job->applications_count }} pelamar</a>
                     @if ($job->new_applications_count)<span class="badge b-new">{{ $job->new_applications_count }} baru</span>@endif
                     @if ($live)
-                        <form method="post" action="{{ route('company.jobs.close', $job) }}" style="margin-left:auto" onsubmit="return confirm('Tutup lowongan ini sekarang? Lowongan tidak tampil lagi dan talenta tidak bisa melamar. Sisa masa tayang tidak dikembalikan.')">
-                            @csrf
-                            <button class="btn btn-line btn-sm" type="submit"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup lowongan</button>
-                        </form>
+                        @php($daysLeft = (int) today()->diffInDays($job->closes_at))
+                        <div x-data="{ confirmClose: false }" style="margin-left:auto">
+                            <button class="btn btn-line btn-sm" type="button" aria-haspopup="dialog" @click="confirmClose = true"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup lowongan</button>
+                            <div class="modal-bg" x-show="confirmClose" x-cloak x-transition.opacity @click.self="confirmClose = false" @keydown.escape.window="confirmClose = false">
+                                <form class="sheet close-sheet" role="alertdialog" aria-modal="true" aria-labelledby="cj-{{ $job->id }}" aria-describedby="cjd-{{ $job->id }}"
+                                    method="post" action="{{ route('company.jobs.close', $job) }}" x-trap.noscroll="confirmClose">@csrf
+                                    <header>
+                                        <span class="lbl take-kicker"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup lowongan</span>
+                                        <h2 id="cj-{{ $job->id }}">Tutup lowongan ini?</h2>
+                                    </header>
+                                    <div class="content">
+                                        <div class="close-sum">
+                                            <b>{{ $job->title }}</b>
+                                            <span class="demo-note">{{ $job->packageLabel() }} · {{ $job->location }} · tayang sampai {{ $job->closes_at->translatedFormat('j M Y') }}</span>
+                                            <p class="close-stats">
+                                                <span><b class="mono">{{ $job->applications_count }}</b> pelamar</span>
+                                                <span><b class="mono">{{ $job->new_applications_count }}</b> belum ditinjau</span>
+                                            </p>
+                                        </div>
+                                        <ul class="close-effects" id="cjd-{{ $job->id }}">
+                                            <li><i class="ph ph-eye-slash" aria-hidden="true"></i> Lowongan tidak tampil lagi di daftar lowongan dan halaman perusahaan.</li>
+                                            <li><i class="ph ph-prohibit" aria-hidden="true"></i> Talenta tidak bisa melamar lagi.</li>
+                                            <li><i class="ph ph-calendar-x" aria-hidden="true"></i> {{ $daysLeft ? "Sisa masa tayang {$daysLeft} hari" : "Sisa masa tayang hari ini" }} tidak dikembalikan.</li>
+                                            <li class="keep"><i class="ph ph-users" aria-hidden="true"></i> Pelamar yang sudah masuk tetap bisa Anda tinjau.</li>
+                                        </ul>
+                                    </div>
+                                    <footer>
+                                        <button type="button" class="btn btn-line" @click="confirmClose = false" autofocus>Batal</button>
+                                        <button class="btn btn-danger" type="submit"><i class="ph ph-lock-simple" aria-hidden="true"></i> Ya, tutup lowongan</button>
+                                    </footer>
+                                </form>
+                            </div>
+                        </div>
                     @endif
                 @endif
             </div>
