@@ -117,6 +117,7 @@
                     </button>
                     <div class="acct-menu" role="menu" x-show="open" x-cloak x-transition.opacity>
                         @if ($me->isTalent())
+                            <a role="menuitem" href="{{ route('talent.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dasbor</a>
                             <a role="menuitem" href="{{ $me->talent ? route('talents.show', $me->talent) : route('profile.edit') }}"><i class="ph ph-user" aria-hidden="true"></i> Profil saya</a>
                             <a role="menuitem" href="{{ route('talent.offers') }}"><i class="ph ph-tray" aria-hidden="true"></i> Tawaran masuk @if ($me->pendingOfferCount())<span class="count">{{ $me->pendingOfferCount() }}</span>@endif</a>
                             <a role="menuitem" href="{{ route('talent.applications') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Lamaran saya @if ($me->pendingApplicationOfferCount())<span class="count">{{ $me->pendingApplicationOfferCount() }}</span>@endif</a>
@@ -171,6 +172,7 @@
                 <div class="mnav-links mnav-acct">
                     <span class="lbl">Akun saya</span>
                     @if ($me->isTalent())
+                        <a href="{{ route('talent.dashboard') }}" @if (request()->routeIs('talent.dashboard')) aria-current="page" @endif><i class="ph ph-squares-four" aria-hidden="true"></i> Dasbor</a>
                         <a href="{{ $me->talent ? route('talents.show', $me->talent) : route('profile.edit') }}"><i class="ph ph-user" aria-hidden="true"></i> Profil saya</a>
                         <a href="{{ route('talent.offers') }}"><i class="ph ph-tray" aria-hidden="true"></i> Tawaran masuk @if ($me->pendingOfferCount())<span class="count">{{ $me->pendingOfferCount() }}</span>@endif</a>
                         <a href="{{ route('talent.applications') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Lamaran saya @if ($me->pendingApplicationOfferCount())<span class="count">{{ $me->pendingApplicationOfferCount() }}</span>@endif</a>

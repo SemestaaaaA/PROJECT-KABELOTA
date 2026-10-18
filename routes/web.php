@@ -19,6 +19,7 @@ use App\Http\Controllers\QuickLoginController;
 use App\Http\Controllers\RecruitmentOfferController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TalentController;
+use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,7 +31,8 @@ Route::view('/untuk-talenta', 'for-talents')->name('for-talents');
 Route::get('/kontak', [ContactController::class, 'show'])->name('contact');
 Route::post('/kontak', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/talenta', [TalentController::class, 'index'])->name('talents.index');
-Route::get('/talenta/{talent}', [TalentController::class, 'show'])->name('talents.show');
+// Talent account pages live under /talenta too: those words are never a profile slug (slugs end in -xxxx).
+Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan)$)[^/]+')->name('talents.show');
 Route::get('/lowongan', [JobPostingController::class, 'index'])->name('jobs.index');
 Route::get('/lowongan/{job}', [JobPostingController::class, 'show'])->whereNumber('job')->name('jobs.show');
 Route::get('/mitra/{company}', [JobPostingController::class, 'company'])->name('companies.show');
@@ -75,6 +77,7 @@ Route::middleware('auth')->group(function () {
 
 // Talenta
 Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
+    Route::get('/talenta/dasbor', [TalentDashboardController::class, 'dashboard'])->name('talent.dashboard');
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profil', [ProfileController::class, 'store'])->middleware('throttle:20,1')->name('profile.store');
     Route::post('/profil/status', [ProfileController::class, 'updateStatus'])->middleware('throttle:20,1')->name('profile.status');

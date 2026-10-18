@@ -1270,3 +1270,24 @@ html.cms-editing .cms-toggle { display: none; }
 @media (prefers-reduced-motion: reduce) {
     .toast.kb-toast, .toast.kb-toast.is-out { transform: none; transition: opacity .15s linear; }
 }
+
+/* ===================== Dasbor talenta (talent/dashboard) =====================
+   Same bento as the company dashboard: job offers 2x2 on the left, then small cards; spans reset on phones. */
+.bento-card.tspan { grid-column: span 2; }
+.bento-card.tfull { grid-column: 1 / -1; }
+.bento-num.is-zero { color: var(--muted); }
+.bento-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+.tlink { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; }
+.tdeadline { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.tdeadline .ph { font-size: 20px; color: var(--orange); flex: none; margin-top: 1px; }
+.tstat { margin: 4px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tstat > div { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); min-width: 0; }
+.tstat dt { font: 600 11.5px/1.2 var(--f-label); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tstat dd { margin: 0; font-size: 24px; font-weight: 600; color: var(--ink); }
+.tstat .is-zero dd { color: var(--muted); }
+.quick-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.quick-links a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r); text-decoration: none; font-weight: 600; font-size: 15px; background: var(--surface); }
+.quick-links a .ph { font-size: 20px; color: var(--orange); flex: none; }
+.quick-links a:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+@media (hover: hover) { .quick-links a { transition: border-color .15s; } .quick-links a:hover { border-color: var(--ink); } }
+@media (max-width: 560px) { .bento-card.tspan, .bento-card.tfull { grid-column: auto; } .tstat { grid-template-columns: repeat(2, 1fr); } }

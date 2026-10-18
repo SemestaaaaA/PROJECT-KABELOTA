@@ -4,7 +4,7 @@
         <h1>Lamaran saya</h1>
         <p>Status diperbarui oleh perusahaan. Kalau perusahaan mengirim tawaran kerja, Anda yang memutuskan: ambil atau tolak.</p>
     </div>
-    <x-page-tabs :items="[['Tawaran', 'talent.offers', auth()->user()->pendingOfferCount()], ['Lamaran Saya', 'talent.applications', auth()->user()->pendingApplicationOfferCount()], ['Profil', 'profile.edit']]" />
+    <x-talent-tabs />
 
     @forelse ($applications as $app)
         @php

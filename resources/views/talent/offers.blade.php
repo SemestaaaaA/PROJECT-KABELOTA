@@ -4,7 +4,7 @@
         <h1>Tawaran masuk</h1>
         <p>Perusahaan yang ingin merekrut Anda. Tekan Tertarik untuk membuka nomor HP dan email ke perusahaan itu saja. Tawaran kerja final muncul di bagian atas.</p>
     </div>
-    <x-page-tabs :items="[['Tawaran', 'talent.offers', auth()->user()->pendingOfferCount()], ['Lamaran Saya', 'talent.applications', auth()->user()->pendingApplicationOfferCount()], ['Profil', 'profile.edit']]" />
+    <x-talent-tabs />
 
     @forelse ($offers as $offer)
         <article @class(['inbox-card', 'is-new' => $offer->status === 'menunggu', 'is-offer' => $offer->isJobOffer(), 'is-past' => in_array($offer->status, ['ditutup', 'kedaluwarsa'], true)])>
