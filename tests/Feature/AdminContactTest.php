@@ -37,7 +37,8 @@ class AdminContactTest extends TestCase
         // Footer on every page.
         $this->get('/')->assertOk()
             ->assertSee('href="mailto:kabelotaprojects@gmail.com"', false)
-            ->assertSee('href="https://wa.me/62895402450029"', false);
+            ->assertSee('href="https://wa.me/62895402450029"', false)
+            ->assertDontSee('Unsplash');
     }
 
     private function admin(): User

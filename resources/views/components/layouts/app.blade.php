@@ -253,7 +253,7 @@
                 </div>
             </div>
         </div>
-        <div class="wrap base"><span>© {{ date('Y') }} Kabelota · Palu, Sulawesi Tengah</span><span>Foto sementara dari Unsplash</span></div>
+        <div class="wrap base"><span>© {{ date('Y') }} Kabelota · Palu, Sulawesi Tengah</span></div>
     </footer>
 
     @if ($me?->isAdmin() && \App\Support\Package::has('cms'))
