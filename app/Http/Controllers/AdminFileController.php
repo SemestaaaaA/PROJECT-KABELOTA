@@ -10,6 +10,7 @@ use App\Models\Tender;
 use App\Support\Package;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Private files the admin reviews from Filament (legal docs, transfer proofs, tender documents). */
 class AdminFileController extends Controller
@@ -36,7 +37,8 @@ class AdminFileController extends Controller
         $headers = ['X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'private, no-store'];
 
         return in_array($mime, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true)
-            ? response()->file($disk->path($path), $headers + ['Content-Type' => $mime])
+            // Not public: a BinaryFileResponse is otherwise marked cacheable by shared caches.
+            ? new BinaryFileResponse($disk->path($path), 200, $headers + ['Content-Type' => $mime], public: false)
             : $disk->download($path, basename($path), $headers);
     }
 }
