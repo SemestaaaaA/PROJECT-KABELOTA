@@ -21,6 +21,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
+use App\Http\Controllers\TenderController;
 use Illuminate\Support\Facades\Route;
 
 // Public
@@ -119,4 +120,19 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::get('/perusahaan/kredit', [CompanyCreditController::class, 'show'])->middleware('feature:job_bundle')->name('company.credits');
     Route::post('/perusahaan/kredit', [CompanyCreditController::class, 'store'])->middleware(['feature:job_bundle', 'throttle:10,1'])->name('company.credits.store');
     Route::post('/perusahaan/{type}/{id}/tawarkan-kerja', [CompanyDashboardController::class, 'offerJob'])->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')->middleware('throttle:30,1')->name('company.job-offer.store');
+});
+
+// War Tender (war_tender): Tender Saya for companies. Outside the package every route is a 404, guests included;
+// no 'auth' for the same reason as the experience route above (role:perusahaan sends guests to the login page).
+// Throttles carry their own prefix: without one Laravel counts every throttled route of a user in one bucket.
+Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified'])->prefix('perusahaan/tender')->name('company.tenders.')->whereNumber('tender')->group(function () {
+    Route::get('/', [TenderController::class, 'index'])->name('index');
+    Route::get('/buat', [TenderController::class, 'create'])->name('create');
+    Route::post('/', [TenderController::class, 'store'])->middleware('throttle:20,1,tender')->name('store');
+    Route::get('/{tender}', [TenderController::class, 'show'])->name('show');
+    Route::get('/{tender}/ubah', [TenderController::class, 'edit'])->name('edit');
+    Route::put('/{tender}', [TenderController::class, 'update'])->middleware('throttle:20,1,tender')->name('update');
+    Route::post('/{tender}/kirim', [TenderController::class, 'submit'])->middleware('throttle:6,1,tender-submit')->name('submit');
+    Route::post('/{tender}/batalkan', [TenderController::class, 'cancel'])->middleware('throttle:10,1,tender')->name('cancel');
+    Route::get('/{tender}/dokumen', [TenderController::class, 'document'])->middleware('throttle:30,1,tender-file')->name('document');
 });

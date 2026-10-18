@@ -1362,3 +1362,98 @@ html.cms-editing .cms-toggle { display: none; }
     .lf-box .list-filters { margin-top: 8px; }
     .list-filters.is-collapsed { display: none; }
 }
+
+/* ===================== War Tender (company/tenders) ===================== */
+.back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 16px; color: var(--muted); font-weight: 600; font-size: 14.5px; text-decoration: none; }
+.back-link:hover { color: var(--ink); }
+.tender-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px 28px; align-items: start; margin-top: 24px; }
+.tender-main { display: grid; gap: 18px; min-width: 0; }
+.tender-aside { position: sticky; top: 92px; display: grid; gap: 14px; grid-row: span 2; }
+.tender-card { border-color: var(--line-strong); }
+.tender-sec-h { font: 700 20px/1.2 var(--f-body); }
+.tender-pos-h { display: grid; gap: 4px; margin-top: 6px; }
+.tender-group { display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 18px; }
+.tender-group-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tender-group-h h3 { font: 700 17px/1.25 var(--f-body); margin-right: auto; }
+.tg-count { white-space: nowrap; }
+.tp-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tp-row fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 14px; margin: 0; background: var(--paper); min-width: 0; }
+.tp-legend { padding: 0 6px; margin-left: -6px; }
+.tp-num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 99px; background: var(--ink); color: var(--on-ink); font-size: 12.5px; font-weight: 600; }
+.tp-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.6fr) 96px 88px auto; gap: 10px; align-items: end; }
+.tp-grid .fld { gap: 4px; min-width: 0; }
+.tp-grid .fld > label { font: 600 12.5px var(--f-body); color: var(--muted); }
+.tp-grid .box { min-height: 44px; }
+.tp-grid .box:disabled { background: var(--paper); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.tp-remove { min-height: 44px; min-width: 44px; padding: 10px 12px; color: var(--bad); }
+.tp-remove:hover { border-color: var(--bad); }
+.tp-add { justify-self: start; min-height: 44px; }
+.tender-note { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; border: 1px solid var(--line-strong); background: var(--surface); padding: 14px 16px; border-radius: var(--r); margin-top: 20px; }
+.tender-note > .ph { font-size: 24px; color: var(--muted); }
+.tender-note p { margin-top: 2px; color: var(--ink-2); font-size: 14.5px; }
+.tender-note.is-warn { border-color: var(--warn); background: var(--warn-soft); }
+.tender-note.is-warn > .ph { color: var(--warn); }
+.tender-note.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+.tender-note.is-bad > .ph { color: var(--bad); }
+.tender-note.is-ok { border-color: var(--ok); background: var(--ok-soft); }
+.tender-note.is-ok > .ph { color: var(--ok); }
+.tender-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.tender-facts li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; }
+.tender-facts .ph { font-size: 18px; color: var(--ink); }
+.tender-actions { grid-column: 1; align-items: center; margin-top: 0; }
+.tender-actions .btn { min-height: 44px; }
+.tender-actions-sum { display: none; }
+.tender-queue { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; border: 1px solid var(--ink); background: var(--surface); padding: 16px 18px; border-radius: var(--r-lg); margin-top: 20px; box-shadow: 4px 4px 0 #F5B800; }
+.tender-queue .num { grid-row: span 2; font: 700 44px/1 var(--f-mono); }
+.tender-queue p { color: var(--muted); font-size: 14.5px; }
+.tp-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.tp-table th { font: 600 11.5px var(--f-label); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-strong); }
+.tp-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.tp-table td.num, .tp-table th.num { text-align: right; white-space: nowrap; }
+.tp-table tr:last-child td { border-bottom: 0; }
+.tender-show { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px 28px; align-items: start; margin-top: 24px; }
+.tender-show .tender-aside { grid-row: auto; }
+.tender-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--muted); font-size: 15px; }
+.tender-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.tender-desc { white-space: pre-line; color: var(--ink-2); max-width: 70ch; }
+.tender-side-actions { display: grid; gap: 8px; }
+.tender-side-actions .btn { width: 100%; min-height: 44px; }
+.tender-card-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 14px; margin-top: 4px; }
+.tender-card-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.inbox-actions .btn-sm.tender-btn { min-height: 44px; }
+@media (max-width: 1100px) {
+    .tp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .tp-title { grid-column: span 3; }
+    .tp-edu { grid-column: span 3; }
+    .tp-level { grid-column: span 2; }
+    .tp-skk { grid-column: span 4; }
+    .tp-exp, .tp-quota { grid-column: span 2; }
+    .tp-remove { grid-column: span 2; }
+}
+@media (max-width: 960px) {
+    .tender-layout, .tender-show { grid-template-columns: 1fr; }
+    .tender-aside { position: static; grid-row: auto; }
+}
+@media (max-width: 640px) {
+    .tender-group { padding: 14px; }
+    .tp-row fieldset { padding: 10px 12px 12px; }
+    .tp-grid { grid-template-columns: 1fr 1fr; }
+    .tp-title, .tp-edu, .tp-skk { grid-column: 1 / -1; }
+    .tp-level { grid-column: 1 / -1; }
+    .tp-exp, .tp-quota { grid-column: span 1; }
+    .tp-remove { grid-column: 1 / -1; justify-self: stretch; }
+    .tp-add { justify-self: stretch; }
+    .tender-actions { position: sticky; bottom: 0; z-index: 5; margin: 0 -20px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); flex-wrap: nowrap; }
+    .tender-actions > a.btn { display: none; }
+    .tender-actions-sum { display: grid; line-height: 1.15; }
+    .tender-actions-sum b { font-size: 17px; }
+    .tender-actions .btn-accent { flex: 1; }
+    .tp-table thead { display: none; }
+    .tp-table, .tp-table tbody, .tp-table tr, .tp-table td { display: block; width: 100%; }
+    .tp-table tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .tp-table td { border: 0; padding: 2px 0; display: grid; grid-template-columns: 110px 1fr; gap: 8px; }
+    .tp-table td::before { content: attr(data-label); font: 600 11.5px var(--f-label); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+    .tp-table td.num { text-align: left; }
+    .tp-table td.tp-cell-title { font-weight: 700; display: block; }
+    .tp-table td.tp-cell-title::before { display: none; }
+}
