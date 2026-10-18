@@ -30,12 +30,16 @@ class TalentController extends Controller
             'status.*' => [Rule::enum(Availability::class)],
             'view' => ['nullable', Rule::in(['grid', 'list'])],
             'terverifikasi' => ['nullable', 'boolean'],
+            'direkomendasikan' => ['nullable', 'boolean'],
             'urut' => ['nullable', Rule::in(['relevan', 'jenjang', 'pengalaman', 'terbaru'])],
         ]);
 
         // "Only verified SKK" belongs to the SKK verification feature; outside the package the query is ignored.
         if (! Package::has('skk_verification')) {
             unset($filters['terverifikasi']);
+        }
+        if (! Package::has('endorsement')) {
+            unset($filters['direkomendasikan']);
         }
 
         $topLevel = Certification::select('jenjang')

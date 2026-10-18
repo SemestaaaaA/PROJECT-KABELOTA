@@ -73,6 +73,11 @@ class TalentResource extends Resource
                     })
                     ->color(fn ($state) => ['Terverifikasi' => 'success', 'Ditolak' => 'danger', 'Perlu dicek' => 'warning'][$state] ?? 'gray')
                     ->visible(fn () => Package::has('skk_verification')),
+                TextColumn::make('endorsed_at')->label('Rekomendasi')->badge()->color('info')
+                    ->formatStateUsing(fn () => 'Direkomendasikan')->placeholder('-')
+                    ->tooltip(fn (Talent $r) => $r->endorsed_by ? 'Oleh '.$r->endorsed_by : null)
+                    ->toggleable()
+                    ->visible(fn () => Package::has('endorsement')),
                 TextColumn::make('hmts_status')->label('HMTS')->formatStateUsing(fn ($state) => config("kabelota.hmts_statuses.$state"))->toggleable(),
                 TextColumn::make('created_at')->label('Daftar')->since()->sortable(),
             ])
@@ -96,6 +101,9 @@ class TalentResource extends Resource
                     ->options(fn () => Talent::query()->distinct()->whereNotNull('city')->orderBy('city')->pluck('city', 'city')->all()),
                 Filter::make('skk_expired')->label('SKK kedaluwarsa')
                     ->query(fn (Builder $query) => $query->whereHas('certifications', fn ($c) => $c->whereDate('expires_at', '<', today()))),
+                TernaryFilter::make('endorsed')->label('Direkomendasikan')->attribute('endorsed_at')->nullable()
+                    ->trueLabel('Direkomendasikan')->falseLabel('Belum direkomendasikan')
+                    ->visible(fn () => Package::has('endorsement')),
                 TernaryFilter::make('is_visible')->label('Profil tampil di pencarian')
                     ->trueLabel('Tampil')->falseLabel('Disembunyikan'),
                 TernaryFilter::make('has_cv')->label('CV')->attribute('cv_path')->nullable()
@@ -125,6 +133,30 @@ class TalentResource extends Resource
                         AdminActivity::record('skk_rejected', $r, AdminActivity::withReason($r->name, $data['note']));
                         $r->user?->notify(new SkkReviewed($r));
                         Notification::make()->title("SKK {$r->name} ditolak")->warning()->send();
+                    }),
+                Action::make('rekomendasi')->label(fn (Talent $r) => $r->endorsed_at ? 'Ubah rekomendasi' : 'Beri rekomendasi')
+                    ->icon(Heroicon::OutlinedHandThumbUp)->color('info')
+                    ->modalHeading(fn (Talent $r) => 'Rekomendasi untuk '.$r->name)
+                    ->modalDescription('Tampil di kartu dan profil talenta sebagai "Direkomendasikan HMTS". Kutipan terlihat publik, jangan isi data pribadi.')
+                    ->fillForm(fn (Talent $r) => ['endorsed_by' => $r->endorsed_by ?? 'HMTS Teknik Sipil UNTAD', 'endorsement_note' => $r->endorsement_note])
+                    ->schema([
+                        TextInput::make('endorsed_by')->label('Direkomendasikan oleh')->required()->maxLength(120),
+                        Textarea::make('endorsement_note')->label('Kutipan singkat (publik)')->required()->maxLength(300)->rows(3),
+                    ])
+                    ->visible(fn () => Package::has('endorsement'))
+                    ->action(function (Talent $r, array $data) {
+                        $r->update(['endorsed_by' => trim($data['endorsed_by']), 'endorsement_note' => trim($data['endorsement_note']), 'endorsed_at' => now()]);
+                        AdminActivity::record('talent_endorsed', $r, "{$r->name} oleh {$r->endorsed_by}");
+                        Notification::make()->title("{$r->name} direkomendasikan")->success()->send();
+                    }),
+                Action::make('cabut_rekomendasi')->label('Cabut rekomendasi')->icon(Heroicon::OutlinedXMark)->color('gray')
+                    ->requiresConfirmation()->modalDescription('Lencana dan kutipan rekomendasi hilang dari profil talenta.')
+                    ->visible(fn (Talent $r) => Package::has('endorsement') && $r->endorsed_at !== null)
+                    ->action(function (Talent $r) {
+                        $by = $r->endorsed_by;
+                        $r->update(['endorsed_by' => null, 'endorsement_note' => null, 'endorsed_at' => null]);
+                        AdminActivity::record('talent_endorsement_removed', $r, $r->name.($by ? " (sebelumnya oleh {$by})" : ''));
+                        Notification::make()->title('Rekomendasi dicabut')->send();
                     }),
                 EditAction::make(),
             ]);

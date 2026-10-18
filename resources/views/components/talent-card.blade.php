@@ -7,6 +7,10 @@
             <h3><a class="card-link" href="{{ route('talents.show', $talent) }}">{{ $talent->name }}</a>
                 @if ($talent->isSkkVerified() && \App\Support\Package::has('skk_verification'))<i class="ph ph-seal-check verified-mark" role="img" aria-label="SKK terverifikasi" title="SKK terverifikasi admin Kabelota"></i>@endif</h3>
             <p class="role">{{ $talent->headline }}</p>
+            @if ($talent->isEndorsed())
+                <p class="endorse-mini"><span class="badge b-endorsed"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>
+                    @if ($talent->endorsement_note)<q>{{ \Illuminate\Support\Str::limit($talent->endorsement_note, 90) }}</q>@endif</p>
+            @endif
             @php($skills = array_slice($talent->skills ?? [], 0, 2))
             @php($expired = $cert && ! $cert->isValid() && \App\Support\Package::has('profile_completeness'))
             @if ($skills || $expired)

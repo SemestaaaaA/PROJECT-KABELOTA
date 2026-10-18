@@ -1,5 +1,6 @@
 @php
     $skkCheck = \App\Support\Package::has('skk_verification');
+    $endorsements = \App\Support\Package::has('endorsement');
     $active = collect([
         'q' => $filters['q'] ?? null,
         'tipe' => isset($filters['tipe']) ? ucfirst($filters['tipe']) : null,
@@ -8,6 +9,7 @@
         'pengalaman' => isset($filters['pengalaman']) ? 'Min. '.$filters['pengalaman'].' thn' : null,
         'lokasi' => $filters['lokasi'] ?? null,
         'terverifikasi' => $skkCheck && ! empty($filters['terverifikasi']) ? 'SKK terverifikasi' : null,
+        'direkomendasikan' => $endorsements && ! empty($filters['direkomendasikan']) ? 'Direkomendasikan' : null,
     ])->filter();
     $levels = array_map('intval', $filters['jenjang'] ?? []);
     $statuses = $filters['status'] ?? [];
@@ -91,6 +93,7 @@
                 </div>
             </fieldset>
             @if ($skkCheck)<label class="check-line"><input type="checkbox" name="terverifikasi" value="1" @checked(! empty($filters['terverifikasi']))> <i class="ph ph-seal-check" aria-hidden="true"></i> Hanya SKK terverifikasi</label>@endif
+            @if ($endorsements)<label class="check-line"><input type="checkbox" name="direkomendasikan" value="1" @checked(! empty($filters['direkomendasikan']))> <i class="ph ph-hand-heart" aria-hidden="true"></i> Hanya yang direkomendasikan HMTS</label>@endif
             <noscript><button class="btn btn-ink btn-sm" type="submit">Terapkan</button></noscript>
             @if ($activeCount)<a class="textlink" href="{{ route('talents.index', ['view' => $view]) }}" style="font-size:14px">Hapus semua filter</a>@endif
             </div>
@@ -107,6 +110,7 @@
                     ['Ahli Muda ke atas', 'ph-medal', $ahli, request()->fullUrlWithQuery(['jenjang' => $ahli ? array_values(array_diff($levels, [7, 8, 9])) : array_values(array_unique([...$levels, 7, 8, 9])), 'page' => null])],
                     ['Intern for Hire', 'ph-student', ($filters['tipe'] ?? null) === 'mahasiswa', $toggle('tipe', ($filters['tipe'] ?? null) === 'mahasiswa', 'mahasiswa')],
                     $skkCheck ? ['SKK terverifikasi', 'ph-seal-check', ! empty($filters['terverifikasi']), $toggle('terverifikasi', ! empty($filters['terverifikasi']), 1)] : null,
+                    $endorsements ? ['Direkomendasikan', 'ph-hand-heart', ! empty($filters['direkomendasikan']), $toggle('direkomendasikan', ! empty($filters['direkomendasikan']), 1)] : null,
                     ['Domisili Palu', 'ph-map-pin', ($filters['lokasi'] ?? null) === 'Palu', $toggle('lokasi', ($filters['lokasi'] ?? null) === 'Palu', 'Palu')],
                 ];
                 $quick = array_filter($quick);

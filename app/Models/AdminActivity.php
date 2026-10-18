@@ -22,6 +22,8 @@ class AdminActivity extends Model
         'text_edited' => 'Teks situs diubah',
         'text_restored' => 'Teks situs dikembalikan',
         'price_changed' => 'Harga lowongan diubah',
+        'talent_endorsed' => 'Talenta direkomendasikan',
+        'talent_endorsement_removed' => 'Rekomendasi talenta dicabut',
     ];
 
     protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'description'];

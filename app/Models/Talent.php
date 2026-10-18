@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\Availability;
+use App\Support\Package;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 class Talent extends Model
 {
@@ -29,7 +32,14 @@ class Talent extends Model
             'gpa' => 'decimal:2',
             'is_visible' => 'boolean',
             'skk_verified_at' => 'datetime',
+            'endorsed_at' => 'datetime',
         ];
+    }
+
+    /** "Direkomendasikan HMTS" (endorsement). False outside a package with the feature; the data stays. */
+    public function isEndorsed(): bool
+    {
+        return $this->endorsed_at !== null && Package::has('endorsement');
     }
 
     public function isSkkVerified(): bool
@@ -42,7 +52,7 @@ class Talent extends Model
         return 'slug';
     }
 
-    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
@@ -94,7 +104,7 @@ class Talent extends Model
 
     public function photoUrl(): ?string
     {
-        return $this->photo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo_path) : null;
+        return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null;
     }
 
     /** Checklist used by the profile builder and the "Ini profil Anda" card. */
@@ -127,6 +137,7 @@ class Talent extends Model
         return $query
             ->where('is_visible', true)
             ->when($f['terverifikasi'] ?? null, fn ($q) => $q->whereNotNull('skk_verified_at'))
+            ->when($f['direkomendasikan'] ?? null, fn ($q) => $q->whereNotNull('endorsed_at'))
             ->when($f['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('headline', 'like', "%{$term}%")

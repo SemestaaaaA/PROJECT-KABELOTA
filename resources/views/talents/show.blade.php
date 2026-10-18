@@ -49,6 +49,7 @@
                     <p>{{ $talent->headline }} · {{ $talent->isAlumni() ? 'Alumni' : 'Mahasiswa' }} Teknik Sipil UNTAD</p>
                     <div class="chips" style="margin-top:8px">
                         @if ($skkCheck && $talent->isSkkVerified())<span class="badge b-verified" title="Scan SKK sudah dicocokkan admin Kabelota"><i class="ph ph-seal-check" aria-hidden="true"></i> SKK Terverifikasi</span>@endif
+                        @if ($talent->isEndorsed())<span class="badge b-endorsed" title="Direkomendasikan oleh {{ $talent->endorsed_by }}"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
                         @unless ($talent->isAlumni())<span class="badge b-intern"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless
                         <span @class(['badge', 'b-hmts' => $talent->isHmtsActive(), 'b-off' => ! $talent->isHmtsActive()]) title="Keanggotaan HMTS Universitas Tadulako">HMTS · {{ $talent->hmtsLabel() }}@if ($talent->hmts_position) · {{ $talent->hmts_position }}@endif</span>
                     </div>
@@ -74,6 +75,16 @@
 
             @if ($talent->bio)
             <section class="cv-sec"><h2>Tentang</h2><p>{{ $talent->bio }}</p></section>
+            @endif
+
+            @if ($talent->isEndorsed() && $talent->endorsement_note)
+            <section class="cv-sec">
+                <h2>Rekomendasi</h2>
+                <figure class="endorse">
+                    <blockquote>{{ $talent->endorsement_note }}</blockquote>
+                    <figcaption>{{ $talent->endorsed_by }} · {{ $talent->endorsed_at->translatedFormat('F Y') }}</figcaption>
+                </figure>
+            </section>
             @endif
 
             @if ($talent->isAlumni())
