@@ -11,6 +11,7 @@ use App\Models\AdminActivity;
 use App\Models\JobPosting;
 use App\Notifications\JobPostingApproved;
 use App\Support\JobPrices;
+use App\Support\Package;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -18,13 +19,16 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -64,6 +68,8 @@ class JobPostingResource extends Resource
             Select::make('location')->label('Lokasi')->options(array_combine(config('kabelota.locations'), config('kabelota.locations')))->required(),
             TextInput::make('duration_months')->label('Durasi (bulan)')->numeric()->required(),
             DatePicker::make('closes_at')->label('Tutup')->required(),
+            Toggle::make('is_featured')->label('Disorot')->helperText('Tampil paling atas di daftar lowongan selama tayang.')
+                ->visible(fn () => Package::has('featured_listing')),
             TextInput::make('days')->label('Lama tayang (hari)')->numeric()->integer()->minValue(1)->maxValue(365)
                 ->helperText('Hari tayang yang dibayar. Dipakai saat lowongan disetujui.'),
             Textarea::make('description')->label('Deskripsi')->rows(5)->columnSpanFull(),
@@ -82,6 +88,10 @@ class JobPostingResource extends Resource
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
                 TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => JobPrices::rupiah($r->paidPrice()))->sortable(),
                 TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(),
+                IconColumn::make('is_featured')->label('Disorot')->boolean()
+                    ->trueIcon(Heroicon::OutlinedStar)->falseIcon(null)->trueColor('warning')
+                    ->tooltip(fn (JobPosting $r) => $r->is_featured && $r->featured_until ? 'Disorot sampai '.$r->featured_until->translatedFormat('j M Y') : null)
+                    ->visible(fn () => Package::has('featured_listing')),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => self::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => ['menunggu_verifikasi' => 'warning', 'aktif' => 'success', 'ditolak' => 'danger'][$state] ?? 'gray'),
@@ -95,6 +105,9 @@ class JobPostingResource extends Resource
                     ->options(array_combine(config('kabelota.concentrations'), config('kabelota.concentrations'))),
                 SelectFilter::make('location')->label('Lokasi')
                     ->options(fn () => JobPosting::query()->distinct()->orderBy('location')->pluck('location', 'location')->all()),
+                TernaryFilter::make('is_featured')->label('Disorot')
+                    ->trueLabel('Hanya Disorot')->falseLabel('Tanpa Disorot')
+                    ->visible(fn () => Package::has('featured_listing')),
                 Filter::make('live')->label('Sedang tayang')
                     ->query(fn (Builder $query) => $query->open()),
                 Filter::make('payment_pending')->label('Bukti bayar menunggu cek')

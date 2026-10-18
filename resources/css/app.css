@@ -735,6 +735,9 @@ html.no-scroll { overflow: hidden; }
 .verified-mark { color: #C99500; font-size: .9em; vertical-align: -1px; margin-left: 2px; }
 :root[data-theme="dark"] .verified-mark { color: var(--yellow); }
 .b-verified { background: #111113; color: #F5B800; }
+.b-featured { background: var(--orange-soft); color: #9A3D00; }
+:root[data-theme="dark"] .b-featured { color: #FFB27A; }
+.job.is-featured { box-shadow: inset 0 0 0 2px var(--orange, #FF7A1A); }
 :root[data-theme="dark"] .b-verified { background: #F5B800; color: #111113; }
 .check-line { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
 

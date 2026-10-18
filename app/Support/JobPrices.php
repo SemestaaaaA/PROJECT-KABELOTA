@@ -86,18 +86,20 @@ class JobPrices
     /**
      * Price of one posting. $days above the package's base days cost the per-day rate each (custom_duration);
      * fewer days are never cheaper. Without custom_duration in the package the base days always apply.
+     * $featured adds the Disorot price (featured_listing), and is ignored outside that package.
      *
      * @return array{package: int, days: int, extra_days: int, extra: int, featured: int, total: int}
      */
-    public static function quote(string $package, ?int $days = null): array
+    public static function quote(string $package, ?int $days = null, bool $featured = false): array
     {
         $base = self::days($package);
         $days = Package::has('custom_duration') && $days !== null ? min(max($days, $base), self::maxDays()) : $base;
         $extraDays = $days - $base;
         $price = self::package($package);
         $extra = $extraDays * self::extraDay();
+        $highlight = $featured && Package::has('featured_listing') ? self::featured() : 0;
 
-        return ['package' => $price, 'days' => $days, 'extra_days' => $extraDays, 'extra' => $extra, 'featured' => 0, 'total' => $price + $extra];
+        return ['package' => $price, 'days' => $days, 'extra_days' => $extraDays, 'extra' => $extra, 'featured' => $highlight, 'total' => $price + $extra + $highlight];
     }
 
     public static function extraDay(): int

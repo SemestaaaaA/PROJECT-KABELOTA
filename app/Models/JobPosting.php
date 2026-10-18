@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\JobPrices;
+use App\Support\Package;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer'];
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date'];
     }
 
     protected static function booted(): void
@@ -23,6 +24,13 @@ class JobPosting extends Model
         static::creating(function (JobPosting $job) {
             $job->price ??= JobPrices::package((string) $job->package);
             $job->days ??= JobPrices::days((string) $job->package);
+        });
+
+        // A Disorot posting stays on top for its whole period on air: featured_until follows closes_at.
+        static::saving(function (JobPosting $job) {
+            if ($job->isDirty(['is_featured', 'closes_at'])) {
+                $job->featured_until = $job->is_featured ? $job->closes_at : null;
+            }
         });
     }
 
@@ -41,11 +49,21 @@ class JobPosting extends Model
         return $query->where('status', 'aktif')->whereDate('closes_at', '>=', today());
     }
 
-    /** Tenaga Ahli first, then soonest closing. */
+    /** Disorot postings still in their period first (featured_listing), then Tenaga Ahli, then soonest closing. */
     public function scopeFeaturedOrder(Builder $query): Builder
     {
+        if (Package::has('featured_listing')) {
+            $query->orderByRaw('case when is_featured = ? and featured_until >= ? then 0 else 1 end', [true, today()->toDateString()]);
+        }
+
         return $query->orderByRaw("case package when 'tenaga_ahli' then 0 when 'reguler' then 1 else 2 end")
             ->orderBy('closes_at');
+    }
+
+    /** Live, paid "Disorot" highlight. False outside a package with featured_listing (the data stays). */
+    public function isFeatured(): bool
+    {
+        return $this->is_featured && $this->featured_until?->gte(today()) && $this->status === 'aktif' && Package::has('featured_listing');
     }
 
     /** What the company paid (stored when the posting was created). */

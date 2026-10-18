@@ -45,6 +45,7 @@ class JobPostingFlowController extends Controller
 
         $package = (string) $request->input('package');
         $custom = Package::has('custom_duration') && array_key_exists($package, JobPrices::packages());
+        $featurable = Package::has('featured_listing');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:140'],
             'concentration' => ['nullable', Rule::in(config('kabelota.concentrations'))],
@@ -57,9 +58,12 @@ class JobPostingFlowController extends Controller
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             // custom_duration: from the base days of the package up to max_days. Outside the package it is ignored.
             'days' => $custom ? ['nullable', 'integer', 'between:'.JobPrices::days($package).','.JobPrices::maxDays()] : ['exclude'],
+            // featured_listing: an extra fee on the same transfer. Outside the package it is ignored.
+            'featured' => $featurable ? ['nullable', 'boolean'] : ['exclude'],
         ], [
             'payment_proof.required' => 'Unggah bukti transfer supaya admin bisa memverifikasi.',
             'days.integer' => 'Isi lama tayang dengan angka hari.',
+            'featured.boolean' => 'Pilihan Disorot tidak valid.',
         ] + ($custom ? ['days.between' => 'Lama tayang paket '.JobPrices::label($package).' antara '.JobPrices::days($package).' dan '.JobPrices::maxDays().' hari.'] : []), [
             'days' => 'lama tayang',
             'title' => 'judul posisi', 'duration_months' => 'durasi', 'location' => 'lokasi',
@@ -67,8 +71,10 @@ class JobPostingFlowController extends Controller
         ]);
 
         // The price is computed here from the stored price list, never taken from the form.
-        $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null);
-        $job = $this->company($request)->jobPostings()->create(collect($data)->except(['payment_proof', 'days'])->all() + [
+        $featured = (bool) ($data['featured'] ?? false);
+        $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null, $featured);
+        $job = $this->company($request)->jobPostings()->create(collect($data)->except(['payment_proof', 'days', 'featured'])->all() + [
+            'is_featured' => $quote['featured'] > 0,
             'status' => 'menunggu_verifikasi',
             'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
             'price' => $quote['total'],

@@ -44,6 +44,7 @@
                 <div class="av co-logo" style="width:72px;height:72px" aria-hidden="true">@if ($c->logoUrl())<img src="{{ $c->logoUrl() }}" alt="">@else<i class="ph ph-buildings"></i>@endif</div>
                 <div>
                     <span @class(['badge', 'b-avail' => $job->isHighlighted(), 'b-plain' => ! $job->isHighlighted()])>{{ $job->isHighlighted() ? 'Tenaga Ahli / Tender' : $job->packageLabel() }}</span>
+                    @if ($job->isFeatured())<span class="badge b-featured"><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>@endif
                     <h1 style="margin-top:8px">{{ $job->title }}</h1>
                     <p><a class="textlink" href="{{ route('companies.show', $c) }}">{{ $c->name }}</a> · {{ $job->location }}</p>
                 </div>

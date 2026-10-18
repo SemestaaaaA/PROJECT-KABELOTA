@@ -1,7 +1,8 @@
 @php
     $pkgs = \App\Support\JobPrices::packages();
     $customDays = \App\Support\Package::has('custom_duration');
-    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days'], 3 => ['payment_proof']])
+    $featurable = \App\Support\Package::has('featured_listing');
+    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days', 'featured'], 3 => ['payment_proof']])
         ->search(fn ($keys) => collect($errors->keys())->intersect($keys)->isNotEmpty());
 @endphp
 <x-layouts.app title="Pasang Lowongan · Kabelota">
@@ -14,12 +15,14 @@
         days: @js($customDays ? (string) old('days', '') : ''),
         dayRate: @js($customDays ? \App\Support\JobPrices::extraDay() : 0),
         maxDays: @js(\App\Support\JobPrices::maxDays()),
+        featured: @js($featurable && old('featured')),
+        featuredPrice: @js($featurable ? \App\Support\JobPrices::featured() : 0),
         go(n) { this.step = n; window.scrollTo({ top: 0, behavior: 'smooth' }) },
         rupiah(n) { return 'Rp' + Number(n).toLocaleString('id-ID') },
         // Same rule as JobPrices::quote on the server (which decides the real price): never below the base days.
         onAir() { const base = this.pkgs[this.pkg].days, d = parseInt(this.days, 10); return this.dayRate && d > base ? Math.min(d, this.maxDays) : base },
         extraDays() { return this.onAir() - this.pkgs[this.pkg].days },
-        total() { return this.pkgs[this.pkg].price + this.extraDays() * this.dayRate },
+        total() { return this.pkgs[this.pkg].price + this.extraDays() * this.dayRate + (this.featured ? this.featuredPrice : 0) },
     }">
     <div class="page-h">
         <h1>Pasang lowongan</h1>
@@ -88,6 +91,15 @@
                         <span class="demo-note" id="j-days-hint" x-text="'Minimal ' + pkgs[pkg].days + ' hari, maksimal ' + maxDays + ' hari. Tiap hari tambahan ' + rupiah(dayRate) + '.'"></span>
                         @error('days')<span class="err">{{ $message }}</span>@enderror</div>
                 @endif
+                @if ($featurable)
+                    <label class="pkg" :class="featured && 'on'" for="j-featured">
+                        <input type="checkbox" id="j-featured" name="featured" value="1" x-model="featured">
+                        <span><b><i class="ph ph-star" aria-hidden="true"></i> Sorot lowongan ini</b>
+                            <small>Tampil paling atas di daftar lowongan dengan tanda Disorot selama masa tayang.</small></span>
+                        <span class="mono amt">+{{ \App\Support\JobPrices::rupiah(\App\Support\JobPrices::featured()) }}</span>
+                    </label>
+                    @error('featured')<span class="err">{{ $message }}</span>@enderror
+                @endif
             </div>
 
             <div x-show="step === 3" x-cloak class="stack" style="gap:20px">
@@ -104,6 +116,9 @@
                         <div><dt x-text="'Paket ' + pkgs[pkg].label + ' (' + pkgs[pkg].days + ' hari)'"></dt><dd class="mono" x-text="rupiah(pkgs[pkg].price)"></dd></div>
                         @if ($customDays)
                             <div x-show="extraDays() > 0"><dt x-text="'Tambahan hari: ' + extraDays() + ' x ' + rupiah(dayRate)"></dt><dd class="mono" x-text="rupiah(extraDays() * dayRate)"></dd></div>
+                        @endif
+                        @if ($featurable)
+                            <div x-show="featured"><dt>Lowongan Disorot</dt><dd class="mono" x-text="rupiah(featuredPrice)"></dd></div>
                         @endif
                         <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="rupiah(total())"></dd></div>
                     </dl>
@@ -128,6 +143,7 @@
                 <div class="body">
                     <div style="display:flex;justify-content:space-between;gap:10px">
                         <span class="badge b-avail" x-show="pkg === 'tenaga_ahli'">Tenaga Ahli</span>
+                        @if ($featurable)<span class="badge b-featured" x-show="featured" x-cloak><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>@endif
                         <span class="lbl" x-show="pkg !== 'tenaga_ahli'" x-text="pkgs[pkg].label"></span>
                         <span class="lbl" x-text="'Tayang ' + onAir() + ' hari'"></span>
                     </div>
