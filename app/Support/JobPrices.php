@@ -39,7 +39,7 @@ class JobPrices
             'packages' => collect(config('kabelota.packages'))->map(fn (array $p) => (int) $p['price'])->all(),
             'extra_day' => (int) config('kabelota.job_prices.extra_day', 10000),
             'featured' => (int) config('kabelota.job_prices.featured', 100000),
-            'bundle_discount' => collect(config('kabelota.job_prices.bundle_discount', [5 => 10, 10 => 20]))->map(fn ($pct) => (int) $pct)->all(),
+            'bundle_discount' => collect(config('kabelota.job_prices.bundle_discount', [5 => 20, 10 => 30]))->map(fn ($pct) => (int) $pct)->all(),
         ];
     }
 
