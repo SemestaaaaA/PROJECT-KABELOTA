@@ -19,7 +19,7 @@ class AdminContactTest extends TestCase
     {
         $this->assertSame('kabelotaprojects@gmail.com', config('kabelota.admin_email'));
         $this->assertSame('kabelotaprojects@gmail.com', config('kabelota.ops_email'));
-        $this->assertSame('kabelotaprojects@gmail.com', config('kabelota.contact.email'));
+        $this->assertSame('kabelota.treasure@gmail.com', config('kabelota.contact.email'));
         $this->assertSame('kabelotaprojects@gmail.com', config('backup.notifications.mail.to'));
         $this->assertSame('kabelotaprojects@gmail.com', config('mail.from.address'));
         $this->assertSame('0895-4024-50029', config('kabelota.contact.whatsapp'));
@@ -29,14 +29,14 @@ class AdminContactTest extends TestCase
     public function test_contact_page_and_footer_show_admin_email_and_whatsapp(): void
     {
         $this->get('/kontak')->assertOk()
-            ->assertSee('href="mailto:kabelotaprojects@gmail.com"', false)
+            ->assertSee('href="mailto:kabelota.treasure@gmail.com"', false)
             ->assertSee('href="https://wa.me/62895402450029"', false)
             ->assertSee('0895-4024-50029')
             ->assertDontSee('(placeholder)');
 
         // Footer on every page.
         $this->get('/')->assertOk()
-            ->assertSee('href="mailto:kabelotaprojects@gmail.com"', false)
+            ->assertSee('href="mailto:kabelota.treasure@gmail.com"', false)
             ->assertSee('href="https://wa.me/62895402450029"', false)
             ->assertDontSee('Unsplash');
     }

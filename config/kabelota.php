@@ -193,7 +193,7 @@ return [
     'contact' => [
         'instagram' => 'https://www.instagram.com/hmts.tadulako/',
         'instagram_handle' => '@hmts.tadulako',
-        'email' => env('KABELOTA_CONTACT_EMAIL') ?: 'kabelotaprojects@gmail.com',
+        'email' => env('KABELOTA_CONTACT_EMAIL') ?: 'kabelota.treasure@gmail.com',
         'whatsapp' => $whatsapp,
         'whatsapp_url' => 'https://wa.me/'.(str_starts_with($whatsappDigits, '0') ? '62'.substr($whatsappDigits, 1) : $whatsappDigits),
     ],

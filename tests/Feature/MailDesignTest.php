@@ -60,7 +60,7 @@ class MailDesignTest extends TestCase
         $this->assertStringContainsString("font-family: 'Barlow', -apple-system", $html);
 
         // Footer with the admin contact.
-        $this->assertStringContainsString('mailto:kabelotaprojects@gmail.com', $html);
+        $this->assertStringContainsString('mailto:kabelota.treasure@gmail.com', $html);
         $this->assertStringContainsString('https://wa.me/62895402450029', $html);
         $this->assertStringContainsString('0895-4024-50029', $html);
     }
@@ -78,7 +78,7 @@ class MailDesignTest extends TestCase
         $this->assertStringNotContainsString('<table', $text);
         $this->assertStringContainsString('Posisi: Site Engineer Jembatan', $text);
         $this->assertStringContainsString('Mulai kerja: 2 November 2026', $text);
-        $this->assertStringContainsString('kabelotaprojects@gmail.com', $text);
+        $this->assertStringContainsString('kabelota.treasure@gmail.com', $text);
         $this->assertStringContainsString('0895-4024-50029', $text);
         $this->assertStringContainsString('Jawab Tawaran Kerja', $text);
     }
@@ -116,6 +116,6 @@ class MailDesignTest extends TestCase
         $html = (string) (new MailMessage)->line('Uji.')->action('Buka', 'https://kabelota.test')->render();
 
         $this->assertStringContainsString('kabelota-mail-putih.png', $html);
-        $this->assertStringContainsString('kabelotaprojects@gmail.com', $html);
+        $this->assertStringContainsString('kabelota.treasure@gmail.com', $html);
     }
 }
