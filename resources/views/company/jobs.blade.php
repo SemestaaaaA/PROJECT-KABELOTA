@@ -37,7 +37,8 @@
     @empty
         <div class="empty" style="margin-top:20px">
             <b style="display:block;color:var(--ink);font-size:17px;margin-bottom:6px">Belum ada lowongan</b>
-            Pasang lowongan pertama Anda. Mulai Rp50.000 untuk posisi magang.
+            @php($cheapest = collect(\App\Support\JobPrices::packages())->sortBy('price')->first())
+            Pasang lowongan pertama Anda. Mulai {{ \App\Support\JobPrices::rupiah($cheapest['price']) }} untuk paket {{ $cheapest['label'] }}.
         </div>
     @endforelse
 </div>

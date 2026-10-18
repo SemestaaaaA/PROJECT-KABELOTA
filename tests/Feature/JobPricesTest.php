@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\JobPriceSettings;
 use App\Filament\Resources\JobPostings\Widgets\JobPostingStats;
 use App\Models\AdminActivity;
+use App\Models\AppSetting;
 use App\Models\JobPosting;
 use App\Models\User;
 use App\Support\JobPrices;
@@ -160,6 +161,43 @@ class JobPricesTest extends TestCase
 
         $this->expectException(ValidationException::class);
         JobPrices::save(['packages' => ['reguler' => -1]], $this->admin());
+    }
+
+    public function test_limits_keep_every_total_within_the_price_column(): void
+    {
+        $admin = $this->admin();
+        $this->assertSame(1_000_000, JobPrices::max('extra_day'));
+        try {
+            JobPrices::save(['extra_day' => 1_000_001], $admin);
+            $this->fail('extra_day above its maximum must be refused.');
+        } catch (ValidationException) {
+        }
+
+        // Every price at its maximum, longest duration, Disorot: still fits an unsigned INT price column.
+        JobPrices::save([
+            'packages' => ['tenaga_ahli' => JobPrices::max('packages.tenaga_ahli')],
+            'extra_day' => JobPrices::max('extra_day'), 'featured' => JobPrices::max('featured'),
+        ], $admin);
+        $this->assertLessThan(4_294_967_295, JobPrices::quote('tenaga_ahli', JobPrices::maxDays(), featured: true)['total']);
+        $this->assertLessThan(4_294_967_295, JobPrices::bundle(10)['price']);
+
+        // The page never steps past the per-price maximum.
+        $this->actingAs($admin);
+        $page = Livewire::test(JobPriceSettings::class)->set('values.extra_day', 950000);
+        foreach (range(1, 3) as $i) {
+            $page->call('step', 'extra_day', 100000);
+        }
+        $page->assertSet('values.extra_day', 1_000_000);
+    }
+
+    public function test_first_save_works_when_the_settings_row_already_exists(): void
+    {
+        // Another request created the row first (empty value): saving must update it, not fail on the unique key.
+        AppSetting::create(['key' => JobPrices::SETTING, 'value' => []]);
+        JobPrices::save(['packages' => ['magang' => 60000]], $this->admin());
+
+        $this->assertSame(1, AppSetting::where('key', JobPrices::SETTING)->count());
+        $this->assertSame(60000, JobPrices::package('magang'));
     }
 
     public function test_price_change_does_not_touch_existing_postings_or_revenue(): void

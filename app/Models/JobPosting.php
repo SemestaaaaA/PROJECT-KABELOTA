@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,7 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean'];
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean', 'credit_refunded_at' => 'datetime'];
     }
 
     protected static function booted(): void
@@ -24,6 +25,19 @@ class JobPosting extends Model
         static::creating(function (JobPosting $job) {
             $job->price ??= JobPrices::package((string) $job->package);
             $job->days ??= JobPrices::days((string) $job->package);
+        });
+
+        // A waiting credit-paid posting that is rejected or deleted gives its credit back, through any path
+        // (Tolak action, edit form, delete). JobCredits::refundPosting makes sure it happens at most once.
+        static::updated(function (JobPosting $job) {
+            if ($job->wasChanged('status') && $job->status === 'ditolak' && $job->getOriginal('status') === 'menunggu_verifikasi') {
+                JobCredits::refundPosting($job);
+            }
+        });
+        static::deleting(function (JobPosting $job) {
+            if ($job->status === 'menunggu_verifikasi') {
+                JobCredits::refundPosting($job);
+            }
         });
 
         // A Disorot posting stays on top for its whole period on air: featured_until follows closes_at.
@@ -42,6 +56,13 @@ class JobPosting extends Model
     public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class);
+    }
+
+    /** Waiting for the admin's payment check: a transfer proof, or a prepaid credit. */
+    public function scopeAwaitingPaymentCheck(Builder $query): Builder
+    {
+        return $query->where('status', 'menunggu_verifikasi')
+            ->where(fn (Builder $q) => $q->whereNotNull('payment_proof_path')->orWhere('paid_with_credit', true));
     }
 
     public function scopeOpen(Builder $query): Builder

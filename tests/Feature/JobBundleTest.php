@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\JobPriceSettings;
 use App\Filament\Resources\JobCreditPurchases\Pages\ListJobCreditPurchases;
+use App\Filament\Resources\JobPostings\Pages\EditJobPosting;
 use App\Filament\Resources\JobPostings\Pages\ListJobPostings;
 use App\Filament\Resources\JobPostings\Widgets\JobPostingStats;
 use App\Models\AdminActivity;
@@ -13,6 +14,8 @@ use App\Models\JobPosting;
 use App\Models\User;
 use App\Support\JobCredits;
 use App\Support\JobPrices;
+use App\Support\JobReview;
+use Filament\Actions\DeleteAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -258,6 +261,101 @@ class JobBundleTest extends TestCase
         Livewire::test(ListJobPostings::class)->callTableAction('tolak', $job);
         $this->assertSame('ditolak', $job->fresh()->status);
         $this->assertSame(1, $this->company()->job_credits);
+    }
+
+    /** A waiting credit-paid posting, with the credit already spent. */
+    private function creditPosting(string $title = 'Lowongan Kredit Uji'): JobPosting
+    {
+        $this->giveCredits(1);
+        $this->postJob(['use_credit' => '1', 'title' => $title])->assertSessionHasNoErrors();
+        $this->assertSame(0, $this->company()->job_credits);
+
+        return JobPosting::where('title', $title)->sole();
+    }
+
+    public function test_every_admin_path_refunds_a_credit_exactly_once(): void
+    {
+        // 1. Tolak action, then a second edit to the same status and a delete: still one credit back.
+        $job = $this->creditPosting('Kredit Tolak');
+        $this->actingAs($this->admin());
+        Livewire::test(ListJobPostings::class)->callTableAction('tolak', $job);
+        $this->assertSame(1, $this->company()->job_credits);
+        $job->refresh()->update(['status' => 'ditolak', 'title' => 'Kredit Tolak lagi']);
+        $job->delete();
+        $this->assertSame(1, $this->company()->job_credits);
+
+        // 2. Edit form: status changed to ditolak.
+        $job = $this->creditPosting('Kredit Edit');
+        $this->actingAs($this->admin());
+        Livewire::test(EditJobPosting::class, ['record' => $job->getKey()])
+            ->fillForm(['status' => 'ditolak'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('ditolak', $job->fresh()->status);
+        $this->assertSame(1, $this->company()->job_credits);
+        // Back to waiting and rejected again: the credit was already returned.
+        $job->refresh()->update(['status' => 'menunggu_verifikasi']);
+        $job->refresh()->update(['status' => 'ditolak']);
+        $this->assertSame(1, $this->company()->job_credits);
+
+        // 3. Delete from the edit page.
+        $job = $this->creditPosting('Kredit Hapus');
+        $this->actingAs($this->admin());
+        Livewire::test(EditJobPosting::class, ['record' => $job->getKey()])->callAction(DeleteAction::class);
+        $this->assertModelMissing($job);
+        $this->assertSame(1, $this->company()->job_credits);
+
+        // An approved credit posting used its credit: deleting it later refunds nothing.
+        $job = $this->creditPosting('Kredit Tayang');
+        $this->actingAs($this->admin());
+        Livewire::test(ListJobPostings::class)->callTableAction('setujui', $job);
+        $job->fresh()->delete();
+        $this->assertSame(0, $this->company()->job_credits);
+
+        // A posting paid by transfer never adds credits.
+        $paid = JobPosting::where('paid_with_credit', false)->where('status', 'menunggu_verifikasi')->first()
+            ?? JobPosting::where('paid_with_credit', false)->firstOrFail();
+        $paid->update(['status' => 'menunggu_verifikasi']);
+        $paid->update(['status' => 'ditolak']);
+        $this->assertSame(0, $this->company()->job_credits);
+    }
+
+    public function test_approve_and_reject_act_only_on_a_waiting_posting(): void
+    {
+        $job = $this->creditPosting();
+        $this->actingAs($this->admin());
+
+        // Someone else rejected it in the meantime (the action was already open): nothing changes, nothing is logged.
+        JobPosting::whereKey($job->getKey())->update(['status' => 'ditolak']);
+        $this->assertFalse(JobReview::approve($job));
+        $this->assertSame('ditolak', $job->fresh()->status);
+        $this->assertNull($job->fresh()->approved_at);
+        $this->assertSame(0, AdminActivity::where('action', 'job_approved')->count());
+
+        $this->assertFalse(JobReview::reject($job));
+        $this->assertSame(0, AdminActivity::where('action', 'job_rejected')->count());
+
+        // A waiting one goes through exactly once.
+        JobPosting::whereKey($job->getKey())->update(['status' => 'menunggu_verifikasi']);
+        $this->assertTrue(JobReview::approve($job));
+        $this->assertFalse(JobReview::approve($job));
+        $this->assertSame(1, AdminActivity::where('action', 'job_approved')->count());
+        $this->assertSame('aktif', $job->fresh()->status);
+    }
+
+    public function test_credit_postings_wait_in_the_payment_queue(): void
+    {
+        $job = $this->creditPosting();
+        $expected = JobPosting::where('status', 'menunggu_verifikasi')->where(fn ($q) => $q->whereNotNull('payment_proof_path')->orWhere('paid_with_credit', true))->count();
+        $this->actingAs($this->admin());
+
+        preg_match('/Menunggu cek bayar\s*(\d+)/', preg_replace('/\s+/', ' ', strip_tags(Livewire::test(JobPostingStats::class)->html())), $m);
+        $this->assertSame($expected, (int) $m[1]);
+        Livewire::test(ListJobPostings::class)->filterTable('payment_pending', true)->assertCanSeeTableRecords([$job]);
+    }
+
+    public function test_an_invalid_old_quantity_falls_back_to_a_bundle_on_sale(): void
+    {
+        $page = $this->actingAs($this->hrd())->withSession(['_old_input' => ['quantity' => '7']])->get('/perusahaan/kredit')->assertOk();
+        $page->assertSee('qty: 5', false)->assertSee('>Rp450.000</b>', false);
     }
 
     public function test_bundle_discounts_are_set_on_the_price_page(): void

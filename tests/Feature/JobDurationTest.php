@@ -95,6 +95,13 @@ class JobDurationTest extends TestCase
         $this->assertSame(30, $this->job()->days);
     }
 
+    public function test_array_inputs_fail_validation_instead_of_crashing(): void
+    {
+        $this->postJob(['package' => ['reguler']])->assertSessionHasErrors('package');
+        $this->postJob(['days' => ['45']])->assertSessionHasErrors('days');
+        $this->assertSame(0, JobPosting::where('title', 'Lowongan Durasi Uji')->count());
+    }
+
     public function test_price_uses_the_current_per_day_rate_and_is_kept_afterwards(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();

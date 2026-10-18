@@ -79,7 +79,7 @@ class JobPriceSettings extends Page
             return;
         }
 
-        $max = JobPrices::isPercent($key) ? JobPrices::MAX_PERCENT : JobPrices::MAX;
+        $max = JobPrices::max($key);
         $current = (int) data_get($this->values, $key, 0);
         data_set($this->values, $key, max(0, min($max, $current + $amount)));
     }
@@ -98,7 +98,7 @@ class JobPriceSettings extends Page
     protected function rules(): array
     {
         return collect($this->fields())
-            ->mapWithKeys(fn ($field, string $key) => ["values.$key" => ['required', 'integer', 'min:0', 'max:'.(JobPrices::isPercent($key) ? JobPrices::MAX_PERCENT : JobPrices::MAX)]])
+            ->mapWithKeys(fn ($field, string $key) => ["values.$key" => ['required', 'integer', 'min:0', 'max:'.JobPrices::max($key)]])
             ->all();
     }
 

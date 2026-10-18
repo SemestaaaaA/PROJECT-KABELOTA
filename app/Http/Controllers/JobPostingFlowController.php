@@ -46,7 +46,8 @@ class JobPostingFlowController extends Controller
             return $redirect;
         }
 
-        $package = (string) $request->input('package');
+        // A crafted array must fail validation like any other wrong value, never reach a string cast.
+        $package = is_string($request->input('package')) ? $request->input('package') : '';
         $custom = Package::has('custom_duration') && array_key_exists($package, JobPrices::packages());
         $featurable = Package::has('featured_listing');
         // job_bundle: one prepaid credit replaces the transfer proof. Outside the package the request is ignored.
@@ -80,7 +81,8 @@ class JobPostingFlowController extends Controller
         $featured = (bool) ($data['featured'] ?? false);
         $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null, $featured);
         $fields = collect($data)->except(['payment_proof', 'days', 'featured'])->all() + [
-            'is_featured' => $quote['featured'] > 0,
+            // The checkbox decides, not the fee: a Disorot price of Rp0 still features the posting.
+            'is_featured' => $featured && $featurable,
             'status' => 'menunggu_verifikasi',
             'days' => $quote['days'],
             'closes_at' => today()->addDays($quote['days']),

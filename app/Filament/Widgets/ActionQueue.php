@@ -41,7 +41,7 @@ class ActionQueue extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        return array_values(array_filter([
+        $stats = array_values(array_filter([
             $this->queue('Verifikasi perusahaan', Company::where('status', 'menunggu'), Heroicon::OutlinedBuildingOffice2,
                 CompanyResource::getUrl('index', ['filters' => ['status' => ['value' => 'menunggu']]])),
             $this->queue('Bukti transfer lowongan', JobPosting::where('status', 'menunggu_verifikasi'), Heroicon::OutlinedBanknotes,
@@ -51,6 +51,13 @@ class ActionQueue extends StatsOverviewWidget
             $this->queue('Pesan kontak 7 hari', ContactMessage::where('created_at', '>=', now()->subWeek()), Heroicon::OutlinedChatBubbleLeftRight,
                 ContactMessageResource::getUrl('index'), warn: false),
         ]));
+
+        // 2x2 tile: when a card is left out (e.g. no SKK verification in the package), the last one fills its row.
+        if (count($stats) % 2 === 1) {
+            $stats[array_key_last($stats)]->extraAttributes(['style' => 'grid-column: 1 / -1']);
+        }
+
+        return $stats;
     }
 
     private function queue(string $label, Builder $query, Heroicon $icon, string $url, bool $warn = true): Stat

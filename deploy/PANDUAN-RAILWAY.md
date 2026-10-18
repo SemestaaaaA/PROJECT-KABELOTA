@@ -50,7 +50,7 @@ Service → **Variables** → **Raw Editor**. Tempel isi [railway/variables.qa.e
 - `APP_KEY` = hasil langkah 1;
 - `KABELOTA_ADMIN_PASSWORD` = sandi baru, minimal 12 karakter (bukan sandi pribadimu);
 - `KABELOTA_OPS_EMAIL` = emailmu;
-- `KABELOTA_PACKAGE` = paket klien (`basic`, `standard`, atau `pro`). Fitur di luar paket tidak tampil sama sekali, datanya tetap tersimpan.
+- `KABELOTA_PACKAGE` = paket klien (`basic`, `standard`, atau `pro`). Wajib diisi: kalau kosong, server memakai `basic` dan `php artisan kabelota:preflight` gagal. Fitur di luar paket tidak tampil sama sekali, datanya tetap tersimpan.
 
 Klik **Update Variables**.
 

@@ -73,7 +73,7 @@ Satu repo, tiga branch. Link demo yang sudah disebar tidak ikut berubah saat pen
 - Backup harian (database + unggahan) ke `storage/app/backups`, simpan 14 hari. `BACKUP_DISK` bisa diarahkan ke S3/R2.
 - Email: `MAIL_MAILER=brevo` + `BREVO_API_KEY` (HTTPS, aman untuk Railway), atau SMTP biasa di VPS.
 - Alert ke `KABELOTA_OPS_EMAIL` saat job gagal atau backup bermasalah.
-- Paket klien lewat `KABELOTA_PACKAGE` (`basic` < `standard` < `pro`, bawaan `pro`). Fitur di luar paket tidak tampil: menu hilang, rute 404, markup tidak dirender. Cek di kode dengan `App\Support\Package::has('kunci')`, di Blade dengan `@feature('kunci') ... @endfeature`, di rute dengan middleware `feature:kunci`. Daftar fitur: `features` di `config/kabelota.php`.
+- Paket klien lewat `KABELOTA_PACKAGE` (`basic` < `standard` < `pro`). Tanpa variabel ini aplikasi memakai `pro` hanya di lokal dan tes, di server lain `basic`, dan `kabelota:preflight` gagal di produksi sampai paketnya diisi. Fitur di luar paket tidak tampil: menu hilang, rute 404, markup tidak dirender. Cek di kode dengan `App\Support\Package::has('kunci')`, di Blade dengan `@feature('kunci') ... @endfeature`, di rute dengan middleware `feature:kunci`. Daftar fitur: `features` di `config/kabelota.php`.
 - CI GitHub Actions menjalankan semua tes di SQLite dan MySQL setiap push.
 
 ## Bagikan link demo (Cloudflare Tunnel)

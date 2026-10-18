@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\AdminActivity;
 use App\Models\Company;
 use App\Models\JobCreditPurchase;
+use App\Models\JobPosting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,10 +29,25 @@ class JobCredits
         return $taken;
     }
 
-    public static function refund(Company $company): void
+    /**
+     * Give back the credit of a credit-paid posting. Claimed with a guarded UPDATE on credit_refunded_at, so it
+     * happens at most once whichever path (and however many) calls it. Returns whether a credit was returned.
+     */
+    public static function refundPosting(JobPosting $job): bool
     {
-        Company::whereKey($company->getKey())->increment('job_credits');
-        $company->refresh();
+        if (! $job->paid_with_credit || ! $job->company_id) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($job) {
+            $claimed = JobPosting::whereKey($job->getKey())->where('paid_with_credit', true)->whereNull('credit_refunded_at')
+                ->update(['credit_refunded_at' => now()]) === 1;
+            if ($claimed) {
+                Company::whereKey($job->company_id)->increment('job_credits');
+            }
+
+            return $claimed;
+        });
     }
 
     /** Approve a waiting purchase: credits are added once, in the same transaction as the status change. */

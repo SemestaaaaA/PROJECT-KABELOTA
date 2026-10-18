@@ -129,6 +129,15 @@ class JobFeaturedTest extends TestCase
         $this->assertStringNotContainsString('b-featured', $html);
     }
 
+    public function test_a_free_featured_price_still_features_the_posting(): void
+    {
+        JobPrices::save(['featured' => 0], $this->admin());
+
+        $this->postJob(['featured' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($this->job()->is_featured);
+        $this->assertSame(50000, $this->job()->paidPrice());
+    }
+
     public function test_unchecked_box_is_a_normal_posting(): void
     {
         $this->postJob()->assertSessionHasNoErrors();

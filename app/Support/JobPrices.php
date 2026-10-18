@@ -28,6 +28,8 @@ class JobPrices
 
     public const MAX_PERCENT = 90;
 
+    public const MAX_EXTRA_DAY = 1_000_000;
+
     private const MEMO = 'kabelota.job-prices';
 
     /** @return array{packages: array<string, int>, extra_day: int, featured: int, bundle_discount: array<int, int>} */
@@ -39,6 +41,19 @@ class JobPrices
             'featured' => (int) config('kabelota.job_prices.featured', 100000),
             'bundle_discount' => collect(config('kabelota.job_prices.bundle_discount', [5 => 10, 10 => 20]))->map(fn ($pct) => (int) $pct)->all(),
         ];
+    }
+
+    /**
+     * Highest value a key accepts. Chosen so the largest possible posting (Tenaga Ahli + 76 extra days + Disorot,
+     * about Rp276 juta) and bundle (10 x Reguler) stay far inside the unsigned INT price columns.
+     */
+    public static function max(string $key): int
+    {
+        return match (true) {
+            self::isPercent($key) => self::MAX_PERCENT,
+            $key === 'extra_day' => self::MAX_EXTRA_DAY,
+            default => self::MAX,
+        };
     }
 
     /** Dot keys holding a percentage instead of rupiah. */
@@ -170,13 +185,17 @@ class JobPrices
      */
     public static function save(array $values, User $user): array
     {
+        // Make sure the row exists before locking it: two first saves at once must not both insert (unique key).
+        // firstOrCreate falls back to reading the row when the insert hits the unique index.
+        AppSetting::firstOrCreate(['key' => self::SETTING], ['value' => []]);
+
         $changes = DB::transaction(function () use ($values, $user) {
             $row = AppSetting::where('key', self::SETTING)->lockForUpdate()->first();
             $current = self::merge(self::defaults(), $row?->value ?? []);
             $next = Arr::dot(array_replace_recursive($current, $values));
             $known = Arr::dot($current);
 
-            Validator::make(Arr::undot($next), collect($known)->map(fn ($v, string $key) => ['required', 'integer', 'min:0', 'max:'.(self::isPercent($key) ? self::MAX_PERCENT : self::MAX)])->all(), [
+            Validator::make(Arr::undot($next), collect($known)->map(fn ($v, string $key) => ['required', 'integer', 'min:0', 'max:'.self::max($key)])->all(), [
                 'min' => 'Harga tidak boleh negatif.',
                 'integer' => 'Isi angka rupiah tanpa titik atau koma.',
                 'required' => 'Harga wajib diisi.',

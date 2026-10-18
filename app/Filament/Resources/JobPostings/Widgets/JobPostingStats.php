@@ -18,7 +18,7 @@ class JobPostingStats extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $waiting = JobPosting::where('status', 'menunggu_verifikasi')->whereNotNull('payment_proof_path')->count();
+        $waiting = JobPosting::awaitingPaymentCheck()->count();
 
         // What was paid (stored per posting), so a later price change does not rewrite the month.
         $month = [now()->startOfMonth(), now()->endOfMonth()];
@@ -28,7 +28,7 @@ class JobPostingStats extends StatsOverviewWidget
 
         return [
             Stat::make('Menunggu cek bayar', $waiting)
-                ->description($waiting ? 'bukti transfer perlu dicek' : 'tidak ada antrean')
+                ->description($waiting ? 'bukti transfer atau kredit perlu dicek' : 'tidak ada antrean')
                 ->color($waiting ? 'warning' : 'gray')
                 ->icon(Heroicon::OutlinedBanknotes),
             Stat::make('Tayang', JobPosting::open()->count())->icon(Heroicon::OutlinedBriefcase),

@@ -8,7 +8,10 @@ return [
 
     // Paket yang dibeli klien: basic, standard, atau pro. Fitur di luar paket tidak tampil sama sekali (menu,
     // tombol, dan rute hilang), datanya tetap tersimpan. Nilai kosong atau tidak dikenal dianggap basic.
-    'package' => env('KABELOTA_PACKAGE', 'pro'),
+    // Tidak diisi: pro hanya di lokal dan tes, di server lain basic (kabelota:preflight gagal di produksi).
+    'package' => env('KABELOTA_PACKAGE', in_array(env('APP_ENV'), ['local', 'testing'], true) ? 'pro' : 'basic'),
+    // Dihitung saat config dibaca (ikut config:cache), supaya preflight bisa membedakan "tidak diisi" dari "pro".
+    'package_set' => filled(env('KABELOTA_PACKAGE')),
 
     // Fitur => paket minimal (urutan basic < standard < pro). Dicek lewat App\Support\Package::has().
     'features' => [

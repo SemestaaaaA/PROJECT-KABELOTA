@@ -9,10 +9,12 @@ use App\Filament\Resources\Talent\Widgets\TalentStats;
 use App\Filament\Widgets;
 use App\Models\AdminActivity;
 use App\Models\Certification;
+use App\Models\JobApplication;
 use App\Models\Talent;
 use App\Models\User;
 use App\Notifications\SkkExpiring;
 use App\Support\AdminAlerts;
+use App\Support\JobPrices;
 use App\Support\Package;
 use App\Support\SiteText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -330,5 +332,87 @@ class PackageTest extends TestCase
         $this->app['env'] = 'production';
         $this->use('');
         $this->artisan('kabelota:preflight')->expectsOutputToContain('KABELOTA_PACKAGE kosong')->assertFailed();
+    }
+
+    public function test_preflight_fails_in_production_when_the_package_was_never_set(): void
+    {
+        // The config default gave "basic" or "pro", but nobody chose it: launch must not pass silently.
+        config(['kabelota.package' => 'pro', 'kabelota.package_set' => false]);
+        $this->app['env'] = 'production';
+        $this->artisan('kabelota:preflight')->expectsOutputToContain('KABELOTA_PACKAGE belum diisi')->assertFailed();
+
+        config(['kabelota.package_set' => true]);
+        $this->artisan('kabelota:preflight')->expectsOutputToContain('Paket: Pro')->doesntExpectOutputToContain('KABELOTA_PACKAGE belum diisi');
+    }
+
+    public function test_unset_package_defaults_to_pro_only_for_local_and_testing(): void
+    {
+        $read = function (?string $appEnv, ?string $package): array {
+            $saved = [getenv('APP_ENV'), getenv('KABELOTA_PACKAGE'), $_ENV, $_SERVER];
+            foreach (['APP_ENV' => $appEnv, 'KABELOTA_PACKAGE' => $package] as $key => $value) {
+                if ($value === null) {
+                    putenv($key);
+                    unset($_ENV[$key], $_SERVER[$key]);
+                } else {
+                    putenv("$key=$value");
+                    $_ENV[$key] = $_SERVER[$key] = $value;
+                }
+            }
+            try {
+                $config = require config_path('kabelota.php');
+            } finally {
+                [$env, $pkg, $_ENV, $_SERVER] = $saved;
+                putenv($env === false ? 'APP_ENV' : "APP_ENV=$env");
+                putenv($pkg === false ? 'KABELOTA_PACKAGE' : "KABELOTA_PACKAGE=$pkg");
+            }
+
+            return [$config['package'], $config['package_set']];
+        };
+
+        $this->assertSame(['basic', false], $read('production', null));
+        $this->assertSame(['basic', false], $read('staging', null));
+        $this->assertSame(['pro', false], $read('local', null));
+        $this->assertSame(['pro', false], $read('testing', null));
+        $this->assertSame(['pro', true], $read('production', 'pro'));
+        $this->assertSame(['standard', true], $read('production', 'standard'));
+        $this->assertSame('pro', env('KABELOTA_PACKAGE'));
+    }
+
+    #[DataProvider('packages')]
+    public function test_marketing_and_company_pages_do_not_promise_locked_features(string $package): void
+    {
+        $this->use($package);
+        $on = $this->on($package, 'profile_completeness');
+
+        $companies = $this->get('/untuk-perusahaan')->assertOk();
+        $talents = $this->get('/untuk-talenta')->assertOk();
+        $on ? $companies->assertSee('Masa berlaku SKK terlihat') : $companies->assertDontSee('Masa berlaku SKK terlihat');
+        $on ? $talents->assertSee('Pengingat SKK') : $talents->assertDontSee('Pengingat SKK');
+        $on ? $talents->assertSee('Kami mengirim email sebelum sertifikat SKK') : $talents->assertDontSee('Kami mengirim email sebelum sertifikat SKK');
+
+        // Applicants page: the expired-SKK tag is a validity marker.
+        $hrd = User::where('email', 'hrd@demo.kabelota.test')->firstOrFail();
+        $job = $hrd->company->jobPostings()->firstOrFail();
+        $talent = $this->talent();
+        JobApplication::create(['job_posting_id' => $job->id, 'talent_id' => $talent->id, 'status' => 'baru']);
+        $applicants = $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()->assertSee('Talenta Uji Paket');
+        $on ? $applicants->assertSee('SKK kedaluwarsa') : $applicants->assertDontSee('SKK kedaluwarsa');
+
+        // The empty "Lowongan saya" hint quotes the cheapest current price.
+        JobPrices::save(['packages' => ['magang' => 65000]], $this->admin());
+        JobPrices::flush();
+        $hrd->company->jobPostings()->delete();
+        $this->get(route('company.jobs'))->assertOk()->assertSee($on ? 'Mulai Rp65.000' : 'Mulai Rp50.000')->assertDontSee($on ? 'Rp50.000' : 'Rp65.000');
+    }
+
+    #[DataProvider('packages')]
+    public function test_action_queue_last_card_fills_the_row_when_one_is_hidden(string $package): void
+    {
+        $this->use($package);
+        $this->actingAs($this->admin());
+        $on = $this->on($package, 'skk_verification');
+
+        $html = Livewire::test(Widgets\ActionQueue::class)->html();
+        $on ? $this->assertStringNotContainsString('grid-column: 1 / -1', $html) : $this->assertSame(1, substr_count($html, 'grid-column: 1 / -1'));
     }
 }

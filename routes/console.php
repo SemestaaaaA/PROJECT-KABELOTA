@@ -88,9 +88,10 @@ Artisan::command('kabelota:preflight', function () {
     str_starts_with((string) config('app.url'), 'https://') ? $add('ok', 'APP_URL memakai https') : $add('fail', 'APP_URL bukan https: '.config('app.url'), 'Isi domain asli, mis. https://kabelota.id');
     $package = trim((string) config('kabelota.package'));
     match (true) {
-        Package::valid() => $add('ok', 'Paket: '.Package::label()),
-        $package === '' => $add('fail', 'KABELOTA_PACKAGE kosong, semua fitur paket mati (dianggap basic)', 'Isi basic, standard, atau pro sesuai kontrak'),
-        default => $add('fail', "KABELOTA_PACKAGE tidak dikenal: $package (dianggap basic)", 'Isi basic, standard, atau pro sesuai kontrak'),
+        ! Package::valid() && $package === '' => $add('fail', 'KABELOTA_PACKAGE kosong, semua fitur paket mati (dianggap basic)', 'Isi basic, standard, atau pro sesuai kontrak'),
+        ! Package::valid() => $add('fail', "KABELOTA_PACKAGE tidak dikenal: $package (dianggap basic)", 'Isi basic, standard, atau pro sesuai kontrak'),
+        ! config('kabelota.package_set', true) => $add(app()->isProduction() ? 'fail' : 'warn', 'KABELOTA_PACKAGE belum diisi, memakai bawaan '.Package::label(), 'Isi basic, standard, atau pro sesuai kontrak'),
+        default => $add('ok', 'Paket: '.Package::label()),
     };
     config('kabelota.quick_login') ? $add('fail', 'Masuk cepat (HRD/Talenta tanpa akun) menyala', 'Set KABELOTA_QUICK_LOGIN=false') : $add('ok', 'Masuk cepat mati');
     config('session.secure') ? $add('ok', 'Cookie sesi hanya lewat https') : $add('warn', 'SESSION_SECURE_COOKIE belum true');

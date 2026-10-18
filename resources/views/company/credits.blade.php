@@ -1,5 +1,7 @@
 @php
-    $selected = (int) old('quantity', $bundles[0]['quantity'] ?? 5);
+    // Only a bundle on sale: a stale or crafted old('quantity') must not break the total below.
+    $sizes = array_column($bundles, 'quantity');
+    $selected = in_array((int) old('quantity'), $sizes, true) ? (int) old('quantity') : ($sizes[0] ?? 5);
     $rupiah = fn (int $n) => \App\Support\JobPrices::rupiah($n);
 @endphp
 <x-layouts.app title="Kredit Lowongan · Kabelota">
