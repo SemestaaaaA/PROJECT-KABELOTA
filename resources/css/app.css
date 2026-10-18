@@ -1291,3 +1291,20 @@ html.cms-editing .cms-toggle { display: none; }
 .quick-links a:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 @media (hover: hover) { .quick-links a { transition: border-color .15s; } .quick-links a:hover { border-color: var(--ink); } }
 @media (max-width: 560px) { .bento-card.tspan, .bento-card.tfull { grid-column: auto; } .tstat { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===================== List tools: filters and sortable headers (company/offers, jobs, hired) ===================== */
+.list-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto; gap: 10px 12px; align-items: end; margin-top: 20px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); }
+.list-filters .fld { gap: 4px; min-width: 0; }
+.list-filters .fld > label { font: 600 12.5px var(--f-body); color: var(--muted); }
+.list-filters .box { min-height: 44px; }
+.lf-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lf-actions .btn { min-height: 44px; }
+.lf-count { margin: 10px 2px 0; }
+.th-sort { padding: 0 !important; }
+.th-sort a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 10px; color: inherit; text-decoration: none; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.th-sort a:hover { color: var(--ink); }
+.th-sort .ph { font-size: 13px; opacity: .55; }
+.th-sort.is-active { color: var(--ink); }
+.th-sort.is-active .ph { opacity: 1; color: var(--orange); }
+@media (max-width: 900px) { .list-filters { grid-template-columns: 1fr 1fr; } .lf-q, .lf-actions { grid-column: 1 / -1; } }
+@media (max-width: 420px) { .list-filters { grid-template-columns: 1fr; } .lf-actions .btn { flex: 1; } }

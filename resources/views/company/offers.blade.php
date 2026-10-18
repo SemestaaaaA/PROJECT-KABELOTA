@@ -6,15 +6,50 @@
     </div>
     <x-company-tabs />
 
-    @if ($offers->isEmpty())
+    @if ($offers->isNotEmpty() || $filtered)
+        <form class="list-filters" method="get" action="{{ route('company.offers') }}" role="search" aria-label="Saring tawaran">
+            <input type="hidden" name="urut" value="{{ $sort }}"><input type="hidden" name="arah" value="{{ $dir }}">
+            <div class="fld lf-q"><label for="of-q">Cari</label>
+                <div class="box-icon"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input class="box" type="search" id="of-q" name="q" value="{{ $filters['q'] }}" maxlength="100" placeholder="Nama talenta atau posisi"></div></div>
+            <div class="fld"><label for="of-status">Status</label>
+                <select class="box" id="of-status" name="status">
+                    <option value="">Semua status</option>
+                    @foreach (\App\Models\RecruitmentOffer::STATUSES as $value => $label)
+                        <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
+                    @endforeach
+                </select></div>
+            <div class="fld"><label for="of-from">Dikirim dari</label><input class="box" type="date" id="of-from" name="dari" value="{{ $filters['dari']?->toDateString() }}"></div>
+            <div class="fld"><label for="of-to">Sampai</label><input class="box" type="date" id="of-to" name="sampai" value="{{ $filters['sampai']?->toDateString() }}"></div>
+            <div class="lf-actions">
+                <button class="btn btn-ink" type="submit"><i class="ph ph-funnel" aria-hidden="true"></i> Terapkan</button>
+                @if ($filtered)<a class="btn btn-line" href="{{ route('company.offers', ['urut' => $sort, 'arah' => $dir]) }}">Hapus filter</a>@endif
+            </div>
+        </form>
+        <p class="lf-count demo-note" role="status">{{ $offers->total() }} tawaran{{ $filtered ? ' cocok dengan filter' : '' }}</p>
+    @endif
+
+    @if ($offers->isEmpty() && $filtered)
+        <div class="empty empty-rich" style="margin-top:16px">
+            <i class="ph ph-funnel-x" aria-hidden="true"></i>
+            <b>Tidak ada tawaran yang cocok</b>
+            <p>Coba kata kunci lain, pilih status lain, atau perlebar rentang tanggal.</p>
+            <div class="empty-actions"><a class="btn btn-line" href="{{ route('company.offers') }}">Hapus filter</a></div>
+        </div>
+    @elseif ($offers->isEmpty())
         <div class="empty" style="margin-top:20px">
             <b style="display:block;color:var(--ink);font-size:17px;margin-bottom:6px">Belum ada tawaran</b>
             Cari talenta lalu tekan Ajukan Rekrut di profilnya. <a class="textlink" href="{{ route('talents.index') }}">Cari talenta</a>
         </div>
     @else
-        <div class="tlist-wrap" style="margin-top:20px">
+        <div class="tlist-wrap" style="margin-top:12px">
             <table class="tlist">
-                <thead><tr><th>Talenta</th><th>Posisi</th><th>Status</th><th>Kontak</th><th>Dikirim</th></tr></thead>
+                <thead><tr>
+                    <x-sort-th key="talenta" label="Talenta" :sort="$sort" :dir="$dir" />
+                    <x-sort-th key="posisi" label="Posisi" :sort="$sort" :dir="$dir" />
+                    <x-sort-th key="status" label="Status" :sort="$sort" :dir="$dir" />
+                    <th>Kontak</th>
+                    <x-sort-th key="dikirim" label="Dikirim" :sort="$sort" :dir="$dir" first="desc" />
+                </tr></thead>
                 <tbody>
                 @foreach ($offers as $offer)
                     <tr>
@@ -43,6 +78,7 @@
                 </tbody>
             </table>
         </div>
+        {{ $offers->links('pagination::kabelota') }}
     @endif
 </div>
 </x-layouts.app>

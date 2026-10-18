@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\JobApplication;
 use App\Models\JobPosting;
+use App\Models\RecruitmentOffer;
+use App\Models\Talent;
 use App\Notifications\ApplicationStatusChanged;
 use App\Services\HiringDecision;
 use App\Support\CompanyDashboardData;
+use App\Support\ListQuery;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,11 +28,57 @@ class CompanyDashboardController extends Controller
         return view('company.dashboard', ['company' => $company, 'd' => new CompanyDashboardData($company)]);
     }
 
+    /** Sortable columns of Tawaran Terkirim => direction of the first click. */
+    public const OFFER_SORTS = ['talenta' => 'asc', 'posisi' => 'asc', 'status' => 'asc', 'dikirim' => 'desc'];
+
+    /** Sorting by status follows the process: still open first, then the outcomes. */
+    private const OFFER_STATUS_ORDER = ['menunggu', 'diterima', 'tawaran_kerja', 'diambil', 'ditolak', 'kedaluwarsa', 'ditutup'];
+
     public function offers(Request $request): View
     {
+        $list = new ListQuery($request);
+        $sort = $list->choice('urut', self::OFFER_SORTS, 'dikirim');
+        $dir = $list->direction(self::OFFER_SORTS[$sort]);
+        $filters = [
+            'status' => $list->choice('status', RecruitmentOffer::STATUSES),
+            'q' => $list->search(),
+            'dari' => $list->date('dari'),
+            'sampai' => $list->date('sampai'),
+        ];
+        if ($filters['dari'] && $filters['sampai'] && $filters['dari']->gt($filters['sampai'])) {
+            [$filters['dari'], $filters['sampai']] = [$filters['sampai'], $filters['dari']];
+        }
+
+        $query = $request->user()->company->offers()->with('talent')
+            ->when($filters['status'], fn (Builder $q, string $status) => $q->where('status', $status))
+            ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => $w
+                ->where('position', 'like', "%{$term}%")
+                ->orWhere('job_offer_position', 'like', "%{$term}%")
+                ->orWhereHas('talent', fn (Builder $t) => $t->where('name', 'like', "%{$term}%"))))
+            ->when($filters['dari'], fn (Builder $q, $from) => $q->whereDate('created_at', '>=', $from->toDateString()))
+            ->when($filters['sampai'], fn (Builder $q, $to) => $q->whereDate('created_at', '<=', $to->toDateString()));
+
+        // $sort and $dir come from the whitelists above, never straight from the request.
+        match ($sort) {
+            'talenta' => $query->orderBy(Talent::select('name')->whereColumn('talents.id', 'recruitment_offers.talent_id'), $dir),
+            'posisi' => $query->orderBy('position', $dir),
+            'status' => $query->orderByRaw(self::statusOrder(self::OFFER_STATUS_ORDER).' '.$dir),
+            'dikirim' => $query->orderBy('created_at', $dir),
+        };
+
         return view('company.offers', [
-            'offers' => $request->user()->company->offers()->with('talent')->latest()->get(),
+            'offers' => $query->orderBy('id', $dir)->paginate(config('kabelota.per_page'))->withQueryString(),
+            'sort' => $sort,
+            'dir' => $dir,
+            'filters' => $filters,
+            'filtered' => collect($filters)->filter()->isNotEmpty(),
         ]);
+    }
+
+    /** "case status when 'a' then 0 ... end": sort by process order. Values come from model constants only. */
+    private static function statusOrder(array $statuses): string
+    {
+        return 'case status '.collect($statuses)->values()->map(fn (string $s, int $i) => "when '{$s}' then {$i}")->implode(' ').' else '.count($statuses).' end';
     }
 
     public function jobs(Request $request): View
