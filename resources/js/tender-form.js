@@ -4,13 +4,21 @@
 // Rows stay sorted by kelompok in one flat list, so the input names positions[i][...] follow the order on screen
 // and validation errors (positions.i.field) come back to the row that caused them.
 
-const FIELDS = { title: '', education: '', skk_field: '', skk_level: '', experience_years: '', quota: 1 };
+const FIELDS = {
+    title: '', title_other: '', education: '', education_other: '', skk_field: '', skk_field_other: '',
+    skk_level: '', experience_years: '', experience_years_other: '', quota: 1,
+};
 
 export default function tenderForm(cfg) {
     let uid = 0;
     const order = Object.keys(cfg.groups);
     const rank = (group) => order.indexOf(group);
-    const make = (row, orig = null) => ({ ...FIELDS, ...row, uid: ++uid, orig, skk_level: row.skk_level == null ? '' : String(row.skk_level) });
+    const make = (row, orig = null) => {
+        const made = { ...FIELDS, ...row, uid: ++uid, orig, skk_level: row.skk_level == null ? '' : String(row.skk_level) };
+        // Non SKK: the disabled bidang select shows Non SKK (it is not posted).
+        if (made.skk_level === '' && cfg.nonSkk) made.skk_field = cfg.nonSkk;
+        return made;
+    };
 
     return {
         rows: cfg.rows.map((row, i) => make(row, i)).sort((a, b) => rank(a.group) - rank(b.group)),
@@ -49,9 +57,29 @@ export default function tenderForm(cfg) {
         over() {
             return this.headcount() > cfg.limit;
         },
+        // "Lainnya (isi sendiri)": move focus to the text input that appears; a known option clears the error.
+        picked(row, field) {
+            this.clear(row, field);
+            if (field === 'skk_field' && cfg.nonSkk && row.skk_field === cfg.nonSkk) {
+                row.skk_level = '';
+            }
+            if (row[field] === cfg.other) {
+                this.$nextTick(() => document.getElementById(`tp-${field}-o-${row.uid}`)?.focus());
+            }
+        },
+        // Jenjang Non SKK means bidang Non SKK too (the bidang select is disabled then); a jenjang needs a bidang.
+        levelPicked(row) {
+            this.clear(row, 'skk_field');
+            if (row.skk_level === '') {
+                row.skk_field = cfg.nonSkk;
+                row.skk_field_other = '';
+            } else if (row.skk_field === cfg.nonSkk) {
+                row.skk_field = '';
+            }
+        },
         add(group) {
             if (this.full()) return;
-            const row = make({ group, skk_level: '' });
+            const row = make({ group, skk_level: '', skk_field: cfg.nonSkk });
             // Insert after the last row of this kelompok (or of an earlier one).
             let at = 0;
             this.rows.forEach((r, i) => { if (rank(r.group) <= rank(group)) at = i + 1; });

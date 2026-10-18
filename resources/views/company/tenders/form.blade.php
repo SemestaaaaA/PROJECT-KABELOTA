@@ -9,17 +9,20 @@
     $limit = $revision && $tender->paid_positions ? min(Tender::MAX_POSITIONS, $tender->paid_positions) : Tender::MAX_POSITIONS;
     $field = fn (string $key, $fallback = '') => old($key, $editing ? $tender->{$key} : $fallback);
 
-    // Rows: the posted ones after a validation error (plain strings only), else the stored ones, else one empty row.
-    $clean = fn ($row) => is_array($row) ? collect(TenderPositions::FIELDS)->mapWithKeys(fn ($f) => [$f => is_scalar($row[$f] ?? null) ? (string) $row[$f] : ''])->all() : null;
+    // Rows in the posted shape (select value plus {field}_other): the posted ones after a validation error (plain
+    // strings only), else the stored ones turned into select state, else one empty row.
+    $clean = fn ($row) => is_array($row) ? collect(TenderPositions::formFields())->mapWithKeys(fn ($f) => [$f => is_scalar($row[$f] ?? null) ? (string) $row[$f] : ''])->all() : null;
     $posted = old('positions');
     $rows = is_array($posted)
         ? array_values(array_filter(array_map($clean, $posted)))
-        : ($editing ? $tender->positions->map(fn ($p) => $p->only(TenderPositions::FIELDS))->all() : [['group' => 'ahli', 'quota' => 1]]);
+        : ($editing ? $tender->positions->map(fn ($p) => TenderPositions::toForm($p->only(TenderPositions::FIELDS)))->all() : [TenderPositions::toForm(['group' => 'ahli', 'quota' => 1, 'skk_level' => null, 'skk_field' => null])]);
     $rows = array_values(array_filter($rows, fn ($r) => array_key_exists($r['group'] ?? '', Tender::GROUPS)));
 
     $audience = ['ahli' => ['ph-graduation-cap', 'Hanya alumni'], 'sub_ahli' => ['ph-graduation-cap', 'Hanya alumni'], 'pendukung' => ['ph-users-three', 'Alumni dan mahasiswa']];
     $config = [
         'rows' => $rows,
+        'other' => TenderPositions::OTHER,
+        'nonSkk' => in_array(TenderPositions::NON_SKK, TenderPositions::options('skk_field'), true) ? TenderPositions::NON_SKK : '',
         'groups' => Tender::GROUPS,
         'days' => $customDays ? (string) $field('days', '') : '',
         'errors' => collect($errors->getMessages())->filter(fn ($m, $k) => str_starts_with($k, 'positions.'))->all(),
@@ -91,7 +94,7 @@
 
             <div class="tender-pos-h">
                 <h2 class="tender-sec-h">Posisi yang dicari</h2>
-                <p class="demo-note">Satu baris per posisi. Kuota adalah jumlah orang untuk posisi itu. Total <b class="mono" x-text="headcount()">{{ TenderPositions::headcount($rows) }}</b> dari {{ $limit }} posisi.</p>
+                <p class="demo-note">Satu baris per posisi. Kuota adalah jumlah orang untuk posisi itu. Total <b class="mono" x-text="headcount()">{{ TenderPositions::headcount(array_map(fn ($r) => ['quota' => (int) ($r['quota'] ?? 1) ?: 1], $rows)) }}</b> dari {{ $limit }} posisi.</p>
                 <p class="err" role="alert" x-show="over()" x-cloak>Total kuota melebihi {{ $limit }} posisi. Kurangi kuota atau hapus posisi.</p>
             </div>
 
@@ -109,30 +112,17 @@
                                     <legend class="tp-legend"><span class="tp-num mono" x-text="n + 1" aria-hidden="true"></span><span class="sr-only" x-text="'Posisi ' + (n + 1) + ', {{ $glabel }}'"></span></legend>
                                     <input type="hidden" :name="name(row, 'group')" :value="row.group">
                                     <div class="tp-grid">
-                                        <div class="fld tp-title"><label :for="'tp-title-' + row.uid">Posisi</label>
-                                            <input class="box" :id="'tp-title-' + row.uid" :name="name(row, 'title')" x-model="row.title" maxlength="140" required
-                                                :class="err(row, 'title') && 'is-err'" @input="clear(row, 'title')" :aria-invalid="err(row, 'title') ? 'true' : null" :aria-describedby="err(row, 'title') ? 'tp-title-e-' + row.uid : null">
-                                            <span class="err" :id="'tp-title-e-' + row.uid" x-show="err(row, 'title')" x-text="err(row, 'title')"></span></div>
-                                        <div class="fld tp-edu"><label :for="'tp-edu-' + row.uid">Pendidikan</label>
-                                            <input class="box" :id="'tp-edu-' + row.uid" :name="name(row, 'education')" x-model="row.education" maxlength="120" list="tp-edu-list"
-                                                :class="err(row, 'education') && 'is-err'" :aria-describedby="err(row, 'education') ? 'tp-edu-e-' + row.uid : null">
-                                            <span class="err" :id="'tp-edu-e-' + row.uid" x-show="err(row, 'education')" x-text="err(row, 'education')"></span></div>
+                                        @include('company.tenders._choice', ['field' => 'title', 'cls' => 'title', 'label' => 'Posisi', 'options' => TenderPositions::options('title'), 'empty' => 'Pilih posisi', 'otherLabel' => 'Tulis nama posisi'])
+                                        @include('company.tenders._choice', ['field' => 'education', 'cls' => 'edu', 'label' => 'Pendidikan', 'options' => TenderPositions::options('education'), 'empty' => 'Tidak disyaratkan', 'otherLabel' => 'Tulis pendidikan'])
                                         <div class="fld tp-level"><label :for="'tp-level-' + row.uid">Jenjang SKK</label>
-                                            <select class="box" :id="'tp-level-' + row.uid" :name="name(row, 'skk_level')" x-model="row.skk_level" @change="clear(row, 'skk_field')"
+                                            <select class="box" :id="'tp-level-' + row.uid" :name="name(row, 'skk_level')" x-model="row.skk_level" @change="levelPicked(row)"
                                                 :class="err(row, 'skk_level') && 'is-err'" :aria-describedby="err(row, 'skk_level') ? 'tp-level-e-' + row.uid : null">
                                                 <option value="">Non SKK</option>
                                                 @foreach (Tender::SKK_LEVELS as $level => $levelLabel)<option value="{{ $level }}">{{ $levelLabel }} (jenjang {{ $level }})</option>@endforeach
                                             </select>
                                             <span class="err" :id="'tp-level-e-' + row.uid" x-show="err(row, 'skk_level')" x-text="err(row, 'skk_level')"></span></div>
-                                        <div class="fld tp-skk"><label :for="'tp-skk-' + row.uid">Bidang SKK</label>
-                                            <input class="box" :id="'tp-skk-' + row.uid" :name="name(row, 'skk_field')" x-model="row.skk_field" maxlength="160" list="tp-skk-list"
-                                                :disabled="row.skk_level === ''" :placeholder="row.skk_level === '' ? 'Tidak disyaratkan' : 'mis. Ahli Teknik Jalan'"
-                                                :class="err(row, 'skk_field') && 'is-err'" @input="clear(row, 'skk_field')" :aria-describedby="err(row, 'skk_field') ? 'tp-skk-e-' + row.uid : null">
-                                            <span class="err" :id="'tp-skk-e-' + row.uid" x-show="err(row, 'skk_field')" x-text="err(row, 'skk_field')"></span></div>
-                                        <div class="fld tp-exp"><label :for="'tp-exp-' + row.uid">Pengalaman (tahun)</label>
-                                            <input class="box" type="number" inputmode="numeric" min="0" max="40" :id="'tp-exp-' + row.uid" :name="name(row, 'experience_years')" x-model="row.experience_years"
-                                                :class="err(row, 'experience_years') && 'is-err'" :aria-describedby="err(row, 'experience_years') ? 'tp-exp-e-' + row.uid : null">
-                                            <span class="err" :id="'tp-exp-e-' + row.uid" x-show="err(row, 'experience_years')" x-text="err(row, 'experience_years')"></span></div>
+                                        @include('company.tenders._choice', ['field' => 'skk_field', 'cls' => 'skk', 'label' => 'Bidang SKK', 'options' => TenderPositions::options('skk_field'), 'empty' => 'Pilih bidang SKK', 'otherLabel' => 'Tulis bidang SKK', 'disabledWhen' => "row.skk_level === ''"])
+                                        @include('company.tenders._choice', ['field' => 'experience_years', 'cls' => 'exp', 'label' => 'Pengalaman', 'options' => TenderPositions::options('experience_years'), 'suffix' => ' tahun', 'empty' => 'Tidak disyaratkan', 'otherLabel' => 'Jumlah tahun (0 sampai 40)', 'number' => true])
                                         <div class="fld tp-quota"><label :for="'tp-quota-' + row.uid">Kuota (orang)</label>
                                             <input class="box" type="number" inputmode="numeric" min="1" max="{{ $limit }}" required :id="'tp-quota-' + row.uid" :name="name(row, 'quota')" x-model="row.quota"
                                                 :class="err(row, 'quota') && 'is-err'" @input="clear(row, 'quota')" :aria-describedby="err(row, 'quota') ? 'tp-quota-e-' + row.uid : null">
@@ -150,8 +140,6 @@
                 </section>
             @endforeach
             <p class="sr-only" aria-live="polite" x-text="announce"></p>
-            <datalist id="tp-edu-list">@foreach (TenderPositions::EDUCATION as $e)<option value="{{ $e }}"></option>@endforeach</datalist>
-            <datalist id="tp-skk-list">@foreach (array_keys(config('kabelota.jabatan_kerja')) as $j)<option value="{{ $j }}"></option>@endforeach</datalist>
             <noscript><p class="err-box">Formulir posisi butuh JavaScript. Aktifkan JavaScript di peramban Anda.</p></noscript>
         </div>
 
@@ -159,7 +147,7 @@
             <div class="price-lines">
                 <b id="tf-sum-h">Ringkasan</b>
                 <dl>
-                    <div><dt>Posisi</dt><dd><span class="mono" x-text="headcount()">{{ TenderPositions::headcount($rows) }}</span> orang</dd></div>
+                    <div><dt>Posisi</dt><dd><span class="mono" x-text="headcount()">{{ TenderPositions::headcount(array_map(fn ($r) => ['quota' => (int) ($r['quota'] ?? 1) ?: 1], $rows)) }}</span> orang</dd></div>
                     @if ($revision)
                         <div><dt>Dibayar</dt><dd class="mono">{{ JobPrices::rupiah($tender->price) }}</dd></div>
                         <div><dt>Mencakup</dt><dd>{{ $limit }} posisi, {{ $tender->days }} hari</dd></div>

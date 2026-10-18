@@ -85,6 +85,55 @@ return [
 
     'experience_options' => [1, 2, 3, 4, 5, 10, 15],
 
+    // Pilihan dropdown di formulir Tender Proyek (war_tender). Setiap daftar punya opsi terakhir
+    // "Lainnya (isi sendiri)", jadi perusahaan tetap bisa menulis nilai yang belum ada di sini.
+    // Tambahkan nilai baru cukup di daftar ini. Jenjang SKK tetap Muda/Madya/Utama/Non SKK (App\Models\Tender).
+    'tender_options' => [
+        'positions' => [
+            'Tim Leader MK',
+            'Ahli Arsitek Bangunan Gedung',
+            'Ahli Struktur Bangunan Gedung',
+            'Ahli Geoteknik',
+            'Ahli Mekanikal Elektrikal dan Plumbing',
+            'Quality Engineer (Ahli Arsitek Bangunan Gedung)',
+            'Quality Engineer (Ahli Struktur Bangunan Gedung)',
+            'Quality Engineer (Ahli Geoteknik)',
+            'Quality Engineer (Ahli Bahan Bangunan/Konstruksi)',
+            'Quality Engineer (Ahli MEP)',
+            'Quantity Engineer',
+            'Health Safety Engineer (HSE)',
+            'Inspector Engineer',
+            'Operator Komputer',
+            'Site Engineer',
+            'Pelaksana Lapangan',
+            'Surveyor',
+            'Drafter',
+            'Administrator Proyek',
+            'Logistik',
+        ],
+        'education' => [
+            'S1 Teknik Sipil',
+            'S1 Teknik Arsitektur',
+            'S1 Teknik Sipil/Arsitektur',
+            'S1 Teknik Mesin/S1 Teknik Elektro',
+            'D3 Teknik Sipil',
+            'STM/SMK/SMA',
+        ],
+        // "Non SKK" di sini sama dengan jenjang Non SKK: posisi tanpa syarat SKK.
+        'skk_fields' => [
+            'Ahli Manajemen Konstruksi',
+            'Ahli Arsitek',
+            'Ahli Teknik Bangunan Gedung',
+            'Ahli Geoteknik',
+            'Ahli Teknik Mekanikal/Plumbing/Tenaga Listrik',
+            'Ahli Quantity Surveyor',
+            'Ahli K3 Konstruksi',
+            'Non SKK',
+        ],
+        // Pengalaman minimal (tahun). "Lainnya" menerima angka 0 sampai 40.
+        'experience' => [1, 2, 3, 5, 7, 10],
+    ],
+
     'outside_region' => 'Luar Sulawesi Tengah',
 
     'locations' => [

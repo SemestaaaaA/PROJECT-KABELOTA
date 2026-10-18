@@ -208,14 +208,14 @@ class WarTenderCompanyTest extends TestCase
 
         $bad([])->assertSessionHasErrors('positions');
         $bad([array_merge($row, ['title' => ''])])->assertSessionHasErrors('positions.0.title');
-        $bad([['group' => 'ahli', 'title' => str_repeat('x', 141), 'quota' => 1]])->assertSessionHasErrors('positions.0.title');
+        $bad([['group' => 'ahli', 'title' => str_repeat('x', 141), 'quota' => 1]])->assertSessionHasErrors('positions.0.title_other');
         $bad([$row, ['group' => 'direksi', 'title' => 'Bos', 'quota' => 1]])->assertSessionHasErrors('positions.1.group');
         $bad([['group' => 'ahli', 'title' => 'Ahli', 'quota' => 0]])->assertSessionHasErrors('positions.0.quota');
         $bad([['group' => 'ahli', 'title' => 'Ahli', 'quota' => 61]])->assertSessionHasErrors('positions.0.quota');
         $bad([$row + ['skk_level' => 6, 'skk_field' => 'Ahli Teknik Jalan']])->assertSessionHasErrors('positions.0.skk_level');
         $bad([$row + ['skk_level' => 7]])->assertSessionHasErrors('positions.0.skk_field');
-        $bad([$row + ['experience_years' => 41]])->assertSessionHasErrors('positions.0.experience_years');
-        $bad([$row + ['education' => str_repeat('x', 121)]])->assertSessionHasErrors('positions.0.education');
+        $bad([$row + ['experience_years' => 41]])->assertSessionHasErrors('positions.0.experience_years_other');
+        $bad([$row + ['education' => str_repeat('x', 121)]])->assertSessionHasErrors('positions.0.education_other');
 
         // 61 rows, or 61 people in fewer rows.
         $bad(array_fill(0, 61, $row))->assertSessionHasErrors('positions');

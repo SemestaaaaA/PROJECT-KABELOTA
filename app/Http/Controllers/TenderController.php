@@ -292,6 +292,11 @@ class TenderController extends Controller
         $revision = $tender?->isPaid() ?? false;
         $custom = Package::has('custom_duration') && ! $revision;
 
+        // Free texts of "Lainnya (isi sendiri)" are cleaned first, so text that is only control characters is empty.
+        if ($request->has('positions')) {
+            $request->merge(['positions' => TenderPositions::clean($request->input('positions'))]);
+        }
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
             'project_name' => ['required', 'string', 'max:200'],
@@ -306,7 +311,7 @@ class TenderController extends Controller
             'title' => 'judul tender', 'project_name' => 'nama proyek', 'location' => 'lokasi', 'description' => 'deskripsi', 'days' => 'lama tayang',
         ]);
 
-        $rows = array_values($data['positions']);
+        $rows = TenderPositions::resolve($data['positions']);
         $headcount = TenderPositions::headcount($rows);
         $limit = $revision && $tender->paid_positions ? min(Tender::MAX_POSITIONS, $tender->paid_positions) : Tender::MAX_POSITIONS;
         if ($headcount > $limit) {

@@ -63,16 +63,44 @@ trait WarTenderHelpers
         ];
     }
 
-    /** @return array<string, mixed> */
-    protected function tenderPayload(array $overrides = []): array
+    /**
+     * Form post for a tender. Position rows are given as stored values and converted to what the form posts
+     * (a known option, or Lainnya plus the text in {field}_other) unless $raw. Malformed rows pass through as is.
+     *
+     * @return array<string, mixed>
+     */
+    protected function tenderPayload(array $overrides = [], bool $raw = false): array
     {
-        return $overrides + [
+        $payload = $overrides + [
             'title' => 'Konsultan MK Gedung Rawat Inap RSUD Undata',
             'project_name' => 'Pembangunan Gedung Rawat Inap RSUD Undata Tahap II',
             'location' => 'Palu',
             'description' => 'Kebutuhan tenaga ahli dan pendukung untuk paket manajemen konstruksi gedung rawat inap selama masa pelaksanaan.',
             'positions' => self::examplePositions(),
         ];
+        if (! $raw && is_array($payload['positions'])) {
+            $payload['positions'] = array_map(fn ($row) => is_array($row) ? self::formRow($row) : $row, $payload['positions']);
+        }
+
+        return $payload;
+    }
+
+    /** A stored-shape row as the form posts it. Non-string values (tampering tests) are left untouched. */
+    protected static function formRow(array $row): array
+    {
+        foreach (array_keys(TenderPositions::CHOICES) as $field) {
+            $value = $row[$field] ?? null;
+            if ($value === null || $value === '' || ! is_scalar($value)) {
+                continue;
+            }
+            $form = TenderPositions::toForm([$field => $value]);
+            $row[$field] = $form[$field];
+            if ($form[$field.'_other'] !== '') {
+                $row[$field.'_other'] = $form[$field.'_other'];
+            }
+        }
+
+        return $row;
     }
 
     /** A tender made straight in the database (bypassing the form), with the example positions. */

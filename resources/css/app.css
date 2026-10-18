@@ -1385,6 +1385,8 @@ html.cms-editing .cms-toggle { display: none; }
 .tp-grid .fld > label { font: 600 12.5px var(--f-body); color: var(--muted); }
 .tp-grid .box { min-height: 44px; }
 .tp-grid .box:disabled { background: var(--paper); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.tp-other { display: grid; gap: 4px; margin-top: 6px; }
+.tp-grid .fld > .tp-other > .tp-other-l, .tp-other-l { font: 600 12px var(--f-body); color: var(--muted); }
 .tp-remove { min-height: 44px; min-width: 44px; padding: 10px 12px; color: var(--bad); }
 .tp-remove:hover { border-color: var(--bad); }
 .tp-add { justify-self: start; min-height: 44px; }
