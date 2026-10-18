@@ -353,6 +353,32 @@ class HiringDecisionTest extends TestCase
         $this->assertSame('diambil', $offer->fresh()->status);
     }
 
+    public function test_take_job_offer_sheet_shows_summary_closing_rows_and_message_counter(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        [, $otherJob] = $this->otherCompany();
+        $offer = $this->interestedOffer($talent);
+        $this->offerJob($offer);
+        $sameCompanyJob = $hrd->company->jobPostings()->open()->firstOrFail();
+        JobApplication::create(['job_posting_id' => $sameCompanyJob->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $chosen = JobApplication::create(['job_posting_id' => $otherJob->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $this->offerJob($chosen);
+
+        $this->actingAs($user)->get('/tawaran')->assertOk()
+            ->assertSee('class="sheet take-sheet"', false)
+            ->assertSeeInOrder(['Ambil tawaran kerja', 'Site Engineer', $hrd->company->name, 'Mulai kerja', 'Batas jawab'])
+            ->assertSee('Proses yang akan ditutup otomatis')
+            ->assertSeeInOrder([$sameCompanyJob->title, 'Perusahaan yang sama', $otherJob->company->name])
+            ->assertSee('name="farewell"', false)->assertSee('maxlength="500"', false)->assertSee('data-counter', false)
+            ->assertSee('Terikat kontrak')
+            ->assertSeeInOrder(['Batal', 'Ya, ambil tawaran ini'])
+            ->assertDontSee('Nomor HP dan email Anda terbuka untuk');
+
+        $this->get('/lamaran')->assertOk()->assertSee('Nomor HP dan email Anda terbuka untuk '.$otherJob->company->name);
+    }
+
     public function test_job_offer_rules(): void
     {
         Notification::fake();
