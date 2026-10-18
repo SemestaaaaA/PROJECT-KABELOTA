@@ -52,7 +52,8 @@ class TalentDashboardController extends Controller
     public function addExperience(Request $request, string $type, int $id): RedirectResponse
     {
         $record = HiringDecision::find($type, $id);
-        abort_unless($record->talent?->user_id === $request->user()->id, 403);
+        // Another talent's record answers like a missing one, so its existence is not revealed.
+        abort_unless($record->talent?->user_id === $request->user()->id, 404);
         abort_unless($record->status === 'diambil', 422, 'Hanya tawaran kerja yang sudah Anda ambil yang bisa ditambahkan ke pengalaman.');
         abort_if($reason = HireExperience::blockedReason($record), 422, $reason.'.');
 

@@ -27,8 +27,10 @@ Artisan::command('kabelota:make-admin {email}', function (string $email) {
 /*
  * Move the existing admin account to a new email (ProductionSeeder never touches an admin that already exists).
  * Without --password a random 16-character password is generated and printed once. It is never logged.
+ * The email is trimmed and lowercased, and "already used" ignores case.
  */
 Artisan::command('kabelota:admin-email {email} {--password=} {--user=}', function (string $email) {
+    $email = mb_strtolower(trim($email));
     if (Validator::make(['email' => $email], ['email' => ['required', 'email', 'max:120']])->fails()) {
         $this->error("{$email} bukan alamat email yang valid.");
 
@@ -49,7 +51,7 @@ Artisan::command('kabelota:admin-email {email} {--password=} {--user=}', functio
     }
     $admin = $admins->first();
 
-    if (User::where('email', $email)->whereKeyNot($admin->id)->exists()) {
+    if (User::whereRaw('lower(email) = ?', [$email])->whereKeyNot($admin->id)->exists()) {
         $this->error("{$email} sudah dipakai akun lain.");
 
         return 1;

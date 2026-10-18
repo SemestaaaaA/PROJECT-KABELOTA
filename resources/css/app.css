@@ -339,6 +339,7 @@ footer.site .base { border-top: 1px solid #2E2E33; padding-block: 16px 24px; fon
 .b-ok { background: var(--ok-soft); color: var(--ok); }
 .b-bad { background: var(--bad-soft); color: var(--bad); }
 .b-plain { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+.b-new { background: var(--yellow-soft); color: var(--ink); border: 1px solid var(--mark); }
 .nav nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--yellow); text-underline-offset: 8px; }
 .seg a { font: 600 13px var(--f-label); letter-spacing: .03em; background: var(--surface); color: var(--ink); padding: 7px 13px; }
 .seg a + a { border-left: 1px solid var(--line-strong); }

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -34,6 +35,17 @@ class ListQuery
         $value = $this->request->query($key);
 
         return is_string($value) ? mb_substr(trim(preg_replace('/\s+/u', ' ', $value)), 0, $max) : '';
+    }
+
+    /**
+     * "$column contains $term", where % _ and \ in the term match literally instead of acting as wildcards.
+     * '!' is the escape character because ESCAPE '\' is written differently in SQLite and MySQL.
+     */
+    public static function whereContains(Builder $query, string $column, string $term, string $boolean = 'and'): Builder
+    {
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+        return $query->whereRaw($query->getGrammar()->wrap($column)." like ? escape '!'", [$pattern], $boolean);
     }
 
     /** A Y-m-d date, or null. */

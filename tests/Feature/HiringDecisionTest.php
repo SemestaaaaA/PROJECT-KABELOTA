@@ -165,6 +165,39 @@ class HiringDecisionTest extends TestCase
         $this->assertSame('tawaran_kerja', $application->fresh()->status);
     }
 
+    public function test_job_offer_is_refused_when_the_talent_took_another_offer_meanwhile(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $offer = $this->interestedOffer($talent)->load('talent');
+
+        // The talent takes another job after the company loaded this record but before the offer is saved.
+        Talent::whereKey($talent->id)->update(['availability' => Availability::TerikatKontrak->value]);
+
+        $this->assertThrows(fn () => $this->offerJob($offer), HttpException::class);
+        $this->assertSame('diterima', $offer->fresh()->status);
+        $this->assertNull($offer->fresh()->job_offered_at);
+        Notification::assertNotSentTo($user, JobOfferReceived::class);
+    }
+
+    public function test_declined_job_offer_email_escapes_name_and_position(): void
+    {
+        [, $talent] = $this->talent();
+        $talent->update(['name' => '*Budi* [klik](http://evil.test)']);
+        $offer = $this->interestedOffer($talent);
+        $offer->update([
+            'status' => 'ditolak', 'job_offer_position' => '_Site_ [posisi](http://evil.test/p)', 'job_offer_start_date' => today()->addWeek(),
+            'job_offered_at' => now(), 'job_offer_expires_at' => now()->addDays(3), 'closed_note' => 'Sudah dapat kerja',
+        ]);
+
+        $html = (string) (new JobOfferAnswered($offer->fresh()))->toMail(User::factory()->create())->render();
+
+        $this->assertStringNotContainsString('href="http://evil.test', $html);
+        $this->assertStringNotContainsString('<em>Budi</em>', $html);
+        $this->assertStringNotContainsString('<em>Site</em>', $html);
+        $this->assertStringContainsString('menolak tawaran kerja', $html);
+    }
+
     public function test_application_contact_does_not_leak_before_the_talent_takes_the_offer(): void
     {
         Notification::fake();

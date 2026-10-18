@@ -106,6 +106,18 @@ class TalentDashboardTest extends TestCase
             ->assertSee('Belum ada tawaran kerja')->assertSee('Belum ada Ajukan Rekrut baru')->assertSee('Belum ada lamaran');
     }
 
+    public function test_public_profile_link_only_for_a_visible_profile(): void
+    {
+        [$user, $talent] = $this->talent();
+
+        $talent->update(['is_visible' => true]);
+        $this->actingAs($user)->get(route('talent.dashboard'))->assertOk()
+            ->assertSee('Lihat profil publik')->assertSee(route('talents.show', $talent), false);
+
+        $talent->update(['is_visible' => false]);
+        $this->get(route('talent.dashboard'))->assertOk()->assertDontSee('Lihat profil publik');
+    }
+
     public function test_talent_without_profile_sees_a_create_profile_prompt(): void
     {
         $user = User::factory()->create(['role' => 'talenta']);

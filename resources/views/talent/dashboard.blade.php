@@ -24,7 +24,9 @@
     @endphp
     <div class="page-h page-h-split">
         <div><h1>Halo, {{ $firstName }}</h1><p>Ringkasan tawaran dan lamaran Anda hari ini.</p></div>
-        <a class="btn btn-line" href="{{ route('talents.show', $talent) }}"><i class="ph ph-eye" aria-hidden="true"></i> Lihat profil publik</a>
+        @if ($talent->is_visible)
+            <a class="btn btn-line" href="{{ route('talents.show', $talent) }}"><i class="ph ph-eye" aria-hidden="true"></i> Lihat profil publik</a>
+        @endif
     </div>
     <x-talent-tabs />
 

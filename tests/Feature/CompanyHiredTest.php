@@ -109,6 +109,16 @@ class CompanyHiredTest extends TestCase
         $this->get(route('company.hired', ['q' => 'tidak ada']))->assertOk()->assertSee('Tidak ada talenta yang cocok')->assertSee('Hapus filter');
     }
 
+    public function test_search_wildcards_match_literally(): void
+    {
+        $this->seedHires();
+        $this->actingAs($this->hrd());
+
+        foreach (['%', '_', '\\', 'Site_Engineer'] as $q) {
+            $this->assertSame([], $this->names($this->get(route('company.hired', ['q' => $q]))->assertOk()->getContent()), $q);
+        }
+    }
+
     public function test_unknown_or_array_params_fall_back_to_defaults(): void
     {
         $this->seedHires();

@@ -81,6 +81,15 @@ class AdminContactTest extends TestCase
         $this->assertTrue(Hash::check('sandi-yang-cukup-panjang', $admin->password));
     }
 
+    public function test_admin_email_command_trims_and_lowercases_the_email(): void
+    {
+        $admin = $this->admin();
+
+        $this->artisan('kabelota:admin-email', ['email' => '  Admin-Baru@Contoh.ID '])->assertSuccessful();
+
+        $this->assertSame('admin-baru@contoh.id', $admin->fresh()->email);
+    }
+
     public function test_admin_email_command_generates_a_strong_password(): void
     {
         $admin = $this->admin();
@@ -102,6 +111,7 @@ class AdminContactTest extends TestCase
 
         $this->artisan('kabelota:admin-email', ['email' => 'bukan-email'])->assertFailed();
         $this->artisan('kabelota:admin-email', ['email' => $hrd->email])->expectsOutputToContain('sudah dipakai')->assertFailed();
+        $this->artisan('kabelota:admin-email', ['email' => ' '.strtoupper($hrd->email).' '])->expectsOutputToContain('sudah dipakai')->assertFailed();
         $this->artisan('kabelota:admin-email', ['email' => 'admin-baru@contoh.id', '--password' => 'pendek'])->expectsOutputToContain('12')->assertFailed();
         $this->artisan('kabelota:admin-email', ['email' => 'admin-baru@contoh.id', '--user' => $hrd->id])->assertFailed();
 

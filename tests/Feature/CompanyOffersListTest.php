@@ -106,6 +106,20 @@ class CompanyOffersListTest extends TestCase
             ->assertSee('Tidak ada tawaran yang cocok')->assertSee('Hapus filter');
     }
 
+    public function test_search_wildcards_match_literally(): void
+    {
+        $this->seedOffers();
+        $this->offer('Dewi Uji', 'Pengawas 100% lapangan', 'menunggu', '2026-10-02 09:00:00');
+        $this->actingAs($this->hrd());
+        $names = fn (string $q) => $this->names($this->get(route('company.offers', ['q' => $q]))->assertOk()->getContent());
+
+        $this->assertSame(['Dewi'], $names('%'));
+        $this->assertSame(['Dewi'], $names('100%'));
+        $this->assertSame([], $names('_'));
+        $this->assertSame([], $names('\\'));
+        $this->assertSame([], $names('!'));
+    }
+
     public function test_unknown_or_array_params_fall_back_to_defaults(): void
     {
         $this->seedOffers();

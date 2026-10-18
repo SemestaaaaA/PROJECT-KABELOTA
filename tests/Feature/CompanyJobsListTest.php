@@ -126,6 +126,19 @@ class CompanyJobsListTest extends TestCase
         $this->get(route('company.jobs', ['q' => 'tidak ada']))->assertOk()->assertSee('Tidak ada lowongan yang cocok')->assertSee('Hapus filter');
     }
 
+    public function test_search_wildcards_match_literally(): void
+    {
+        $this->seedJobs();
+        $this->job('Drafter_Jalan 50%', 'aktif', 9);
+        $this->actingAs($this->hrd());
+        $titles = fn (string $q) => $this->titles($this->get(route('company.jobs', ['q' => $q]))->assertOk()->getContent());
+
+        $this->assertSame(['Drafter_Jalan 50%'], $titles('%'));
+        $this->assertSame(['Drafter_Jalan 50%'], $titles('_'));
+        $this->assertSame([], $titles('\\'));
+        $this->assertSame([], $titles('Tayang_Satu'));
+    }
+
     public function test_unknown_or_array_params_fall_back_to_defaults(): void
     {
         $this->seedJobs();

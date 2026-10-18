@@ -52,10 +52,9 @@ class CompanyDashboardController extends Controller
 
         $query = $request->user()->company->offers()->with('talent')
             ->when($filters['status'], fn (Builder $q, string $status) => $q->where('status', $status))
-            ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => $w
-                ->where('position', 'like', "%{$term}%")
-                ->orWhere('job_offer_position', 'like', "%{$term}%")
-                ->orWhereHas('talent', fn (Builder $t) => $t->where('name', 'like', "%{$term}%"))))
+            ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => ListQuery::whereContains($w, 'position', $term)
+                ->orWhere(fn (Builder $o) => ListQuery::whereContains($o, 'job_offer_position', $term))
+                ->orWhereHas('talent', fn (Builder $t) => ListQuery::whereContains($t, 'name', $term))))
             ->when($filters['dari'], fn (Builder $q, $from) => $q->whereDate('created_at', '>=', $from->toDateString()))
             ->when($filters['sampai'], fn (Builder $q, $to) => $q->whereDate('created_at', '<=', $to->toDateString()));
 
@@ -114,7 +113,7 @@ class CompanyDashboardController extends Controller
         // Search and package narrow both tabs (so the counts show where matches are); status belongs to one tab.
         $base = fn () => JobPosting::query()->where('company_id', $company->id)
             ->when($filters['paket'], fn (Builder $q, string $package) => $q->where('package', $package))
-            ->when($filters['q'], fn (Builder $q, string $term) => $q->where('title', 'like', "%{$term}%"));
+            ->when($filters['q'], fn (Builder $q, string $term) => ListQuery::whereContains($q, 'title', $term));
         $inTab = fn (Builder $q, string $key, ?string $status = null) => $q->where(function (Builder $w) use ($key, $status) {
             foreach ($status ? [$status] : array_keys(self::JOB_TABS[$key]) as $s) {
                 $w->orWhere(fn (Builder $one) => self::jobStatus($one, $s));
@@ -187,9 +186,8 @@ class CompanyDashboardController extends Controller
         $filters = ['sumber' => $list->choice('sumber', self::HIRED_SOURCES), 'q' => $list->search()];
 
         $match = fn (Builder $query) => $query->where('status', 'diambil')
-            ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => $w
-                ->where('job_offer_position', 'like', "%{$term}%")
-                ->orWhereHas('talent', fn (Builder $t) => $t->where('name', 'like', "%{$term}%"))));
+            ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => ListQuery::whereContains($w, 'job_offer_position', $term)
+                ->orWhereHas('talent', fn (Builder $t) => ListQuery::whereContains($t, 'name', $term))));
 
         $records = collect()
             ->concat($filters['sumber'] === 'lamaran' ? [] : $match(RecruitmentOffer::query()->where('company_id', $company->id))->with('talent')->get())

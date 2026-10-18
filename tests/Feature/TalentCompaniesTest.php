@@ -206,7 +206,10 @@ class TalentCompaniesTest extends TestCase
         $theirs = $this->hiredOffer($other);
         $notTaken = $this->offer($talent, 'ditutup', ['job_offer_position' => 'X', 'job_offer_start_date' => '2026-10-01']);
 
-        $this->actingAs($user)->post(route('talent.companies.experience', ['rekrut', $theirs->id]))->assertForbidden();
+        // Another talent's record answers like a missing one, so its existence is not revealed.
+        $this->actingAs($user)->post(route('talent.companies.experience', ['rekrut', $theirs->id]))->assertNotFound();
+        $this->post(route('talent.companies.experience', ['rekrut', 999999]))->assertNotFound();
+        $this->post(route('talent.companies.experience', ['lamaran', 999999]))->assertNotFound();
         $this->post(route('talent.companies.experience', ['rekrut', $notTaken->id]))->assertStatus(422);
         $this->post('/talenta/perusahaan/kontrak/'.$theirs->id.'/pengalaman')->assertNotFound();
         $this->actingAs(User::where('email', 'hrd@demo.kabelota.test')->firstOrFail())->post(route('talent.companies.experience', ['rekrut', $theirs->id]))->assertRedirect(route('home'));
