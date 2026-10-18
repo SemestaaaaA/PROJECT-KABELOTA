@@ -2,20 +2,20 @@
     use App\Models\Tender;
     use App\Support\JobPrices;
 @endphp
-<x-layouts.app title="Tender Saya · Kabelota">
+<x-layouts.app title="Tender Proyek · Kabelota">
 <div class="wrap" style="max-width:1000px">
     <div class="page-h" style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap">
-        <div><h1>Tender saya</h1><p>Satu tender untuk banyak posisi sekaligus, dibayar sekali dan diverifikasi admin sebelum tayang.</p></div>
-        <a class="btn btn-accent" href="{{ route('company.tenders.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Buat tender</a>
+        <div><h1>Tender Proyek</h1><p>Satu tender untuk banyak posisi sekaligus, dibayar sekali dan diverifikasi admin sebelum tayang.</p></div>
+        <a class="btn btn-accent" href="{{ route('company.tenders.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang Tender Proyek</a>
     </div>
     <x-company-tabs />
 
     @if (! $hasAny)
         <div class="empty empty-rich" style="margin-top:20px">
             <i class="ph ph-stack" aria-hidden="true"></i>
-            <b>Belum ada tender</b>
+            <b>Belum ada Tender Proyek</b>
             <p>Menang proyek dan butuh banyak tenaga sekaligus? Buat satu tender berisi semua posisi. Mulai {{ JobPrices::rupiah(JobPrices::tenderPrice()) }} untuk sampai {{ JobPrices::tenderBlockSize() }} posisi, tayang {{ JobPrices::tenderDays() }} hari.</p>
-            <div class="empty-actions"><a class="btn btn-accent" href="{{ route('company.tenders.create') }}">Buat tender pertama</a></div>
+            <div class="empty-actions"><a class="btn btn-accent" href="{{ route('company.tenders.create') }}">Pasang Tender Proyek pertama</a></div>
         </div>
     @else
         <nav class="seg view-tabs" aria-label="Kelompok tender">

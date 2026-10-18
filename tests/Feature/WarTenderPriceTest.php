@@ -91,8 +91,8 @@ class WarTenderPriceTest extends TestCase
         $this->actingAs($admin);
 
         Livewire::test(JobPriceSettings::class)
-            ->assertSee('Paket War Tender')
-            ->assertSee('Tambahan per 20 posisi tender')
+            ->assertSee('Paket Tender Proyek')
+            ->assertSee('Tambahan per 20 posisi Tender Proyek')
             ->assertSee('Rp750.000')
             ->call('step', 'tender_price', 50000)->assertSet('values.tender_price', 800000)
             ->call('step', 'tender_extra_block_price', -100000)->assertSet('values.tender_extra_block_price', 650000)
@@ -102,7 +102,7 @@ class WarTenderPriceTest extends TestCase
 
         $this->assertSame(800000, JobPrices::tenderPrice());
         $this->assertSame(650000, JobPrices::tenderExtraBlock());
-        $this->assertStringContainsString('Paket War Tender: Rp750.000 → Rp800.000', AdminActivity::where('action', 'price_changed')->sole()->description);
+        $this->assertStringContainsString('Paket Tender Proyek: Rp750.000 → Rp800.000', AdminActivity::where('action', 'price_changed')->sole()->description);
     }
 
     public function test_price_page_validates_the_tender_prices(): void
@@ -122,7 +122,7 @@ class WarTenderPriceTest extends TestCase
         config(['kabelota.features.war_tender' => 'pro', 'kabelota.package' => 'standard']);
         $this->actingAs($this->admin());
 
-        Livewire::test(JobPriceSettings::class)->assertDontSee('Paket War Tender')
+        Livewire::test(JobPriceSettings::class)->assertDontSee('Paket Tender Proyek')
             ->call('step', 'tender_price', 50000)->assertSet('values.tender_price', 750000);
     }
 

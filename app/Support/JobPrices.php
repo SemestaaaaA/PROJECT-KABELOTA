@@ -225,8 +225,8 @@ class JobPrices
             'extra_day' => 'Tarif per tambahan hari',
             'featured' => 'Harga Disorot',
         ] + collect(self::defaults()['bundle_discount'])->mapWithKeys(fn ($pct, $size) => ["bundle_discount.$size" => "Diskon bundel $size kredit"])->all() + [
-            'tender_price' => 'Paket War Tender',
-            'tender_extra_block_price' => 'Tambahan per '.self::tenderBlockSize().' posisi tender',
+            'tender_price' => 'Paket Tender Proyek',
+            'tender_extra_block_price' => 'Tambahan per '.self::tenderBlockSize().' posisi Tender Proyek',
         ];
     }
 

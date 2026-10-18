@@ -34,7 +34,7 @@ class TenderController extends Controller
     /** Only a verified company may use tenders; others finish their profile first (like posting a job). */
     private function notVerified(): RedirectResponse
     {
-        return redirect()->route('company.profile')->with('status', 'Lengkapi profil perusahaan dan tunggu verifikasi admin sebelum membuat tender.');
+        return redirect()->route('company.profile')->with('status', 'Lengkapi profil perusahaan dan tunggu verifikasi admin sebelum memasang Tender Proyek.');
     }
 
     private function ensureOwner(Request $request, Tender $tender): void

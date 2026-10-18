@@ -58,8 +58,8 @@ class WarTenderCompanyTest extends TestCase
     {
         config(['kabelota.package' => $package]);
 
-        $this->actingAs($this->hrd())->get(route('company.tenders.index'))->assertOk()->assertSee('Tender saya');
-        $this->get(route('company.jobs'))->assertOk()->assertSee('Tender Saya')->assertSee(route('company.tenders.index'));
+        $this->actingAs($this->hrd())->get(route('company.tenders.index'))->assertOk()->assertSee('<h1>Tender Proyek</h1>', false)->assertSee('Pasang Tender Proyek');
+        $this->get(route('company.jobs'))->assertOk()->assertSee('Tender Proyek')->assertSee(route('company.tenders.index'));
         $this->get(route('company.tenders.create'))->assertOk();
     }
 
@@ -71,7 +71,7 @@ class WarTenderCompanyTest extends TestCase
         $tender = $this->makeTender();
 
         $this->actingAs($this->hrd())->get(route('company.jobs'))->assertOk();
-        $on ? $this->get(route('company.jobs'))->assertSee('Tender Saya') : $this->get(route('company.jobs'))->assertDontSee('Tender Saya');
+        $on ? $this->get(route('company.jobs'))->assertSee('Tender Proyek') : $this->get(route('company.jobs'))->assertDontSee('Tender Proyek');
         foreach ([route('company.tenders.index'), route('company.tenders.create'), route('company.tenders.show', $tender), route('company.tenders.edit', $tender)] as $url) {
             $this->get($url)->assertStatus($on ? 200 : 404);
         }
@@ -83,6 +83,38 @@ class WarTenderCompanyTest extends TestCase
             auth()->logout();
             $this->get(route('company.tenders.index'))->assertNotFound();
         }
+    }
+
+    #[DataProvider('packages')]
+    public function test_companies_page_offers_tender_proyek_while_the_feature_is_on(string $package): void
+    {
+        config(['kabelota.package' => $package]);
+        $note = 'Satu pembayaran untuk banyak posisi: tenaga ahli, sub professional, dan tenaga pendukung.';
+
+        // Guests get the sign-up popup, like Pasang Lowongan.
+        $this->get('/untuk-perusahaan')->assertOk()
+            ->assertSee('Pasang Tender Proyek')->assertSee($note)->assertSee('memasang Tender Proyek')
+            ->assertSee('Tender Proyek</b>', false)->assertDontSee(route('company.tenders.create'));
+
+        // A company goes straight to the form; a talent gets the popup.
+        $this->actingAs($this->hrd())->get('/untuk-perusahaan')->assertOk()->assertSee('href="'.route('company.tenders.create').'"', false);
+        $talentUser = User::factory()->create(['role' => 'talenta']);
+        $this->actingAs($talentUser)->get('/untuk-perusahaan')->assertOk()->assertSee('Pasang Tender Proyek')->assertDontSee(route('company.tenders.create'));
+    }
+
+    public function test_without_the_feature_there_is_no_tender_markup_anywhere(): void
+    {
+        config(['kabelota.package' => 'basic', 'kabelota.features.war_tender' => 'pro']);
+
+        $this->get('/untuk-perusahaan')->assertOk()->assertDontSee('Tender Proyek')->assertDontSee('Satu pembayaran untuk banyak posisi');
+        $this->actingAs($this->hrd())->get('/untuk-perusahaan')->assertOk()->assertDontSee('Tender Proyek');
+        $this->get(route('company.dashboard'))->assertOk()->assertDontSee('Tender Proyek')->assertDontSee('/perusahaan/tender');
+    }
+
+    public function test_account_menu_links_to_tender_proyek(): void
+    {
+        $this->actingAs($this->hrd())->get(route('company.dashboard'))->assertOk()
+            ->assertSee('href="'.route('company.tenders.index').'"', false);
     }
 
     public function test_company_only_and_verified_only(): void
@@ -416,7 +448,7 @@ class WarTenderCompanyTest extends TestCase
 
     public function test_list_tabs_filters_and_search(): void
     {
-        $this->actingAs($this->hrd())->get(route('company.tenders.index'))->assertOk()->assertSee('Belum ada tender');
+        $this->actingAs($this->hrd())->get(route('company.tenders.index'))->assertOk()->assertSee('Belum ada Tender Proyek');
 
         $this->makeTender(attributes: ['title' => 'Draf Gedung Sekolah']);
         $this->makeTender(attributes: ['title' => 'Menunggu Jembatan', 'status' => 'menunggu', 'queue_number' => 1]);

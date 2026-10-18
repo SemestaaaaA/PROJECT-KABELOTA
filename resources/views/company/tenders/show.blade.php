@@ -13,9 +13,9 @@
         ['Tayang di Kabelota', $tender->closes_at && $live ? 'Sampai '.$tender->closes_at->translatedFormat('j M Y') : 'Talenta melamar per posisi', $live],
     ];
 @endphp
-<x-layouts.app :title="$tender->title.' · Tender · Kabelota'">
+<x-layouts.app :title="$tender->title.' · Tender Proyek · Kabelota'">
 <div class="wrap">
-    <a class="back-link" href="{{ route('company.tenders.index') }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Tender saya</a>
+    <a class="back-link" href="{{ route('company.tenders.index') }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> Tender Proyek</a>
     <div class="page-h">
         <span class="badge {{ $tender->statusBadge() }}">{{ $tender->statusLabel() }}</span>
         <h1 style="margin-top:12px">{{ $tender->title }}</h1>

@@ -31,11 +31,11 @@
             'rate' => JobPrices::extraDay(), 'custom' => $customDays, 'fixedDays' => $revision ? $tender->days : JobPrices::tenderDays(),
         ],
     ];
-    $title = $editing ? 'Ubah tender' : 'Buat tender';
+    $title = $editing ? 'Ubah Tender Proyek' : 'Pasang Tender Proyek';
 @endphp
 <x-layouts.app :title="$title.' · Kabelota'">
 <div class="wrap" x-data="tenderForm(@js($config))">
-    <a class="back-link" href="{{ $editing ? route('company.tenders.show', $tender) : route('company.tenders.index') }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $editing ? 'Kembali ke tender' : 'Tender saya' }}</a>
+    <a class="back-link" href="{{ $editing ? route('company.tenders.show', $tender) : route('company.tenders.index') }}"><i class="ph ph-arrow-left" aria-hidden="true"></i> {{ $editing ? 'Kembali ke tender' : 'Tender Proyek' }}</a>
     <div class="page-h">
         <h1>{{ $title }}</h1>
         <p>Atas nama <b>{{ $company->name }}</b>. Satu tender berisi banyak posisi, dibayar sekali. Simpan sebagai draf dulu; biaya baru dibayar saat dikirim untuk verifikasi.</p>

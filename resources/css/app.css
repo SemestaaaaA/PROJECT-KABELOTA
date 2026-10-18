@@ -1457,3 +1457,5 @@ html.cms-editing .cms-toggle { display: none; }
     .tp-table td.tp-cell-title { font-weight: 700; display: block; }
     .tp-table td.tp-cell-title::before { display: none; }
 }
+.co-tender-note { margin-top: 10px; max-width: 46ch; }
+.price .list .btn + .btn { margin-top: 10px; }
