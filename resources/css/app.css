@@ -430,6 +430,13 @@ footer.site #kontak a { overflow-wrap: anywhere; }
 .box-icon { position: relative; }
 .box-icon .ph { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--muted); pointer-events: none; }
 .box-icon .box { padding-left: 36px; }
+/* x-password-input: the eye button sits inside the field, so the field keeps its size (no layout shift). */
+.pw-field { position: relative; display: block; }
+.pw-field .box { padding-right: 46px; }
+.pw-peek { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 40px; height: 36px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--r); color: var(--muted); cursor: pointer; font-size: 19px; }
+.pw-peek:hover, .pw-peek[aria-pressed="true"] { color: var(--ink); }
+.pw-peek:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.pw-field .box::-ms-reveal { display: none; }
 
 /* ---------- intern (mahasiswa) variant */
 .tcard.intern { border-style: dashed; border-color: var(--ink); background: linear-gradient(var(--surface), var(--surface)) padding-box; }

@@ -321,7 +321,7 @@
                     <input class="box @error('email', 'login') is-err @enderror" id="a-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required>
                     @error('email', 'login')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="a-pass">Kata sandi</label>
-                    <input class="box @error('password', 'login') is-err @enderror" id="a-pass" name="password" type="password" autocomplete="current-password" required>
+                    <x-password-input id="a-pass" name="password" autocomplete="current-password" required :invalid="$errors->login->has('password')" />
                     @error('password', 'login')<span class="err">{{ $message }}</span>@enderror</div>
                 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
                     <label class="consent"><input type="checkbox" name="remember" value="1"> Ingat saya di perangkat ini</label>
@@ -348,7 +348,7 @@
                     <input class="box @error('email', 'register') is-err @enderror" id="r-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email">
                     @error('email', 'register')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="r-pass">Kata sandi</label>
-                    <input class="box @error('password', 'register') is-err @enderror" id="r-pass" name="password" type="password" autocomplete="new-password">
+                    <x-password-input id="r-pass" name="password" autocomplete="new-password" :invalid="$errors->register->has('password')" />
                     <span class="demo-note">Minimal 8 karakter.</span>
                     @error('password', 'register')<span class="err">{{ $message }}</span>@enderror</div>
                 <p class="demo-note" x-show="$store.auth.role !== 'perusahaan'">Status Alumni atau Mahasiswa dipilih saat membuat profil, jadi bisa diubah setelah Anda lulus.</p>

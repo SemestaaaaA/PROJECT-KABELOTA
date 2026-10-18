@@ -11,10 +11,10 @@
             <input class="box @error('email') is-err @enderror" id="r-email" name="email" type="email" value="{{ old('email', $email) }}" autocomplete="email" required>
             @error('email')<span class="err">{{ $message }}</span>@enderror</div>
         <div class="fld"><label for="r-password">Kata sandi baru</label>
-            <input class="box @error('password') is-err @enderror" id="r-password" name="password" type="password" autocomplete="new-password" required>
+            <x-password-input id="r-password" name="password" autocomplete="new-password" required :invalid="$errors->has('password')" />
             @error('password')<span class="err">{{ $message }}</span>@enderror</div>
         <div class="fld"><label for="r-password2">Ulangi kata sandi</label>
-            <input class="box" id="r-password2" name="password_confirmation" type="password" autocomplete="new-password" required></div>
+            <x-password-input id="r-password2" name="password_confirmation" autocomplete="new-password" required /></div>
         <button class="btn btn-accent" type="submit" style="justify-self:start">Simpan Kata Sandi</button>
     </form>
 </div>

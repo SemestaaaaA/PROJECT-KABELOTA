@@ -26,14 +26,14 @@
         <form method="post" action="{{ route('account.password') }}" class="acct-form" novalidate>
             @csrf
             <div class="fld"><label for="a-cur">Kata sandi sekarang</label>
-                <input class="box @error('current_password', 'password') is-err @enderror" id="a-cur" name="current_password" type="password" autocomplete="current-password">
+                <x-password-input id="a-cur" name="current_password" autocomplete="current-password" :invalid="$errors->password->has('current_password')" />
                 @error('current_password', 'password')<span class="err">{{ $message }}</span>@enderror</div>
             <div class="two">
                 <div class="fld"><label for="a-new">Kata sandi baru</label>
-                    <input class="box @error('password', 'password') is-err @enderror" id="a-new" name="password" type="password" autocomplete="new-password" minlength="8">
+                    <x-password-input id="a-new" name="password" autocomplete="new-password" minlength="8" :invalid="$errors->password->has('password')" />
                     @error('password', 'password')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="a-new2">Ulangi kata sandi baru</label>
-                    <input class="box" id="a-new2" name="password_confirmation" type="password" autocomplete="new-password"></div>
+                    <x-password-input id="a-new2" name="password_confirmation" autocomplete="new-password" /></div>
             </div>
             <button class="btn btn-ink" type="submit">Simpan kata sandi</button>
         </form>
@@ -49,7 +49,7 @@
                     <input class="box @error('email', 'email') is-err @enderror" id="a-mail" name="email" type="email" value="{{ old('email', $user->email) }}" autocomplete="email">
                     @error('email', 'email')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="a-mailpass">Kata sandi</label>
-                    <input class="box @error('current_password', 'email') is-err @enderror" id="a-mailpass" name="current_password" type="password" autocomplete="current-password">
+                    <x-password-input id="a-mailpass" name="current_password" autocomplete="current-password" :invalid="$errors->email->has('current_password')" />
                     @error('current_password', 'email')<span class="err">{{ $message }}</span>@enderror</div>
             </div>
             <button class="btn btn-ink" type="submit">Ganti email</button>
@@ -79,7 +79,7 @@
                 @method('delete')
                 <div class="two">
                     <div class="fld"><label for="a-delpass">Kata sandi</label>
-                        <input class="box @error('current_password', 'delete') is-err @enderror" id="a-delpass" name="current_password" type="password" autocomplete="current-password">
+                        <x-password-input id="a-delpass" name="current_password" autocomplete="current-password" :invalid="$errors->delete->has('current_password')" />
                         @error('current_password', 'delete')<span class="err">{{ $message }}</span>@enderror</div>
                     <div class="fld"><label for="a-confirm">Ketik <b>HAPUS</b> untuk konfirmasi</label>
                         <input class="box mono @error('confirm', 'delete') is-err @enderror" id="a-confirm" name="confirm" autocomplete="off">
