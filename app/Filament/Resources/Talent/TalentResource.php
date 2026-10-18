@@ -44,7 +44,9 @@ class TalentResource extends Resource
             TextInput::make('name')->label('Nama')->required(),
             Select::make('type')->label('Status')->options(['alumni' => 'Alumni', 'mahasiswa' => 'Mahasiswa'])->required(),
             TextInput::make('headline')->label('Jabatan utama')->required(),
-            Select::make('concentration')->label('Konsentrasi')->options(array_combine(config('kabelota.concentrations'), config('kabelota.concentrations'))),
+            // A value the talent typed in ("Lainnya") stays selectable so saving never blanks it.
+            Select::make('concentration')->label('Konsentrasi')->options(fn (?Talent $record) => collect(config('kabelota.concentrations'))
+                ->push($record?->concentration)->filter()->unique()->mapWithKeys(fn ($c) => [$c => $c])->all()),
             Select::make('availability')->label('Ketersediaan')->options(collect(Availability::cases())->mapWithKeys(fn ($a) => [$a->value => $a->label()])),
             Select::make('hmts_status')->label('Keanggotaan HMTS')->options(config('kabelota.hmts_statuses')),
             TextInput::make('hmts_position')->label('Jabatan HMTS'),

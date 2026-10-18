@@ -42,7 +42,7 @@ class TenderBoardController extends Controller
         abort_unless($tender->isLive(), 404);
 
         $user = $request->user();
-        $talent = $user?->isTalent() ? Talent::with('certifications')->where('user_id', $user->id)->first() : null;
+        $talent = $user?->isTalent() ? Talent::with(['certifications', 'educations'])->where('user_id', $user->id)->first() : null;
         $applied = $user?->isTalent() ? $user->appliedJobIds() : [];
 
         return view('tenders.show', [

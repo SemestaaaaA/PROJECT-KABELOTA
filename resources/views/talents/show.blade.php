@@ -1,5 +1,6 @@
 @php
     $cert = $talent->certifications->first();
+    $highest = $talent->highestEducation();
     $offerBlocked = $talent->availability->offerBlockedReason();
     $viewer = auth()->user();
     $isCompany = (bool) $viewer?->isVerifiedCompany();
@@ -38,6 +39,7 @@
                 <div>
                     <h1>{{ $talent->name }}</h1>
                     <p>{{ $talent->headline }} · {{ $talent->isAlumni() ? 'Alumni' : 'Mahasiswa' }} Teknik Sipil UNTAD</p>
+                    @if ($highest)<p class="cv-edu"><i class="ph ph-graduation-cap" aria-hidden="true"></i> <span><span class="sr-only">Pendidikan tertinggi: </span>{{ $highest->label() }}</span></p>@endif
                     <div class="chips" style="margin-top:8px">
                         @if ($talent->isEndorsed())<span class="badge b-endorsed" title="Direkomendasikan oleh {{ $talent->endorsed_by }}"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
                         @unless ($talent->isAlumni())<span class="badge b-intern"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless
@@ -60,7 +62,17 @@
 
             <section class="cv-sec">
                 <h2>Akademik</h2>
-                <p>Konsentrasi <b>{{ $talent->concentration }}</b>, Jurusan Teknik Sipil, Universitas Tadulako.</p>
+                @if ($talent->educations->isEmpty())
+                    <p>Konsentrasi <b>{{ $talent->concentration }}</b>, Jurusan Teknik Sipil, Universitas Tadulako.</p>
+                @else
+                    <p>Konsentrasi <b>{{ $talent->concentration }}</b>.</p>
+                    <ul class="edu-list" aria-label="Riwayat pendidikan">
+                        @foreach ($talent->educations->sortByDesc(fn ($e) => $e->rank()) as $e)
+                            <li><span class="lv">{{ $e->level }}</span><div><b>{{ $e->major }}</b>
+                                <span class="meta">{{ collect([$e->institution, $e->graduation_year ? 'Lulus '.$e->graduation_year : 'Sedang menempuh'])->filter()->implode(' · ') }}</span></div></li>
+                        @endforeach
+                    </ul>
+                @endif
             </section>
 
             @if ($talent->bio)

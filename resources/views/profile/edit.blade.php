@@ -1,19 +1,35 @@
 @php
+    use App\Support\ProfileChoices;
+    use App\Models\TalentEducation;
     $t = $talent;
+    $OTHER = ProfileChoices::OTHER;
     $val = fn ($key, $default = '') => old($key, $t?->{$key} ?? $default);
     // One SKK per talent: the highest (or most relevant) one, no registration number and no scan.
     $cert = $t?->certifications->sortByDesc('jenjang')->first();
-    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $cert->jabatan_kerja, 'jenjang' => $cert->jenjang, 'expires_at' => $cert->expires_at->toDateString()] : []))
-        + ['jabatan_kerja' => '', 'jenjang' => '', 'expires_at' => ''];
+    [$jSel, $jOther] = ProfileChoices::toForm('jabatan_kerja', $cert?->jabatan_kerja);
+    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'expires_at' => $cert->expires_at->toDateString()] : []))
+        + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'expires_at' => ''];
+    [$concSel, $concOther] = ProfileChoices::toForm('concentration', $t?->concentration);
+    // Education rows as the form opens them; a typed-in jurusan reopens as Lainnya plus its text.
+    $eduBlank = ['level' => 'S1', 'major' => '', 'major_other' => '', 'institution' => '', 'graduation_year' => ''];
+    $educations = collect(old('educations') ?? $t?->educations->map(function ($e) {
+        [$sel, $other] = ProfileChoices::toForm('major', $e->major);
+
+        return ['level' => $e->level, 'major' => $sel, 'major_other' => $other, 'institution' => (string) $e->institution, 'graduation_year' => (string) $e->graduation_year];
+    })->all() ?? [])->filter(fn ($e) => is_array($e))->take(TalentEducation::MAX)
+        ->map(fn ($e) => array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_intersect_key($e, $eduBlank)) + $eduBlank)->values()->all() ?: [$eduBlank];
+    $fieldErrors = collect($errors->getMessages())->filter(fn ($m, $k) => str_starts_with($k, 'educations.') || in_array($k, ['concentration_other', 'skk.0.jabatan_kerja', 'skk.0.jabatan_kerja_other', 'skills_other', 'skills_custom'], true) || str_starts_with($k, 'skills_custom.'))
+        ->map(fn ($m) => $m[0]);
     $projects = old('projects', $t?->projects->map(fn ($p) => [
         'name' => $p->name, 'position' => $p->position, 'location' => $p->location,
         'year_start' => $p->year_start, 'description' => $p->description,
     ])->all() ?: [['name' => '', 'position' => '', 'location' => '', 'year_start' => '', 'description' => '']]);
     $prefs = old('preferred_locations', $t?->preferred_locations ?? []);
-    $skills = old('skills', $t?->skills ?? []);
+    $skills = old('skills', array_values(array_filter($t?->skills ?? [], fn ($s) => ProfileChoices::isKnown('skills', $s))));
+    $skillsOther = old('skills_other', implode(', ', ProfileChoices::customSkills($t?->skills)));
     $errorStep = collect([
         1 => ['type', 'name', 'phone', 'email', 'city', 'bio', 'photo'],
-        2 => ['concentration', 'gpa', 'graduation_year', 'experience_since', 'semester', 'thesis_topic', 'cv', 'transcript', 'skills'],
+        2 => ['concentration', 'gpa', 'graduation_year', 'educations', 'experience_since', 'semester', 'thesis_topic', 'cv', 'transcript', 'skills'],
         3 => ['skk', 'projects'],
         4 => ['availability', 'preferred_locations', 'consent'],
     ])->search(fn ($keys) => collect($errors->keys())->contains(fn ($e) => collect($keys)->contains(fn ($k) => str_starts_with($e, $k))));
@@ -25,27 +41,59 @@
 <x-layouts.app title="Profil Saya · Kabelota">
 <div class="wrap" @kb-file-invalid="const s = $event.target.closest('[data-step]'); if (s) step = +s.dataset.step" x-data="{
         step: {{ $errorStep ?: $askedStep }},
-        steps: ['Data diri', 'Akademik & dokumen', 'Pengalaman', 'Ketersediaan'],
+        steps: ['Data diri', 'Pendidikan & dokumen', 'Pengalaman', 'Ketersediaan'],
+        OTHER: @js($OTHER),
+        levels: @js(array_keys(config('kabelota.education_levels'))),
+        maxEdu: {{ TalentEducation::MAX }},
         type: @js($val('type', 'alumni')),
         name: @js($val('name')),
         city: @js($val('city')),
         bio: @js($val('bio')),
-        conc: @js($val('concentration')),
-        grad: @js($val('graduation_year')),
+        conc: @js(old('concentration', $concSel)),
+        concOther: @js(old('concentration_other', $concOther)),
+        educations: @js($educations).map((e, i) => ({ ...e, uid: i + 1 })),
+        uid: {{ count($educations) }},
+        errs: @js((object) $fieldErrors->all()),
+        err(k) { return this.errs[k] || '' },
+        clr(k) { delete this.errs[k] },
         since: @js($val('experience_since')),
         sem: @js($val('semester')),
         member: @js((bool) old('hmts_member', $t && $t->hmts_status !== 'pasif')),
         hmts: @js(old('hmts_status', $t && $t->hmts_status !== 'pasif' ? $t->hmts_status : '')),
-        skills: @js(array_values($skills)),
+        skills: @js(array_values((array) $skills)),
+        skillsOther: @js(is_string($skillsOther) ? $skillsOther : ''),
+        skillsOtherOn: @js(filled($skillsOther)),
         skk: @js($skk),
         projects: @js(array_values($projects)),
         photo: @js($t?->photoUrl()),
         files: { cv: @js($hasFile('cv_path')), transcript: @js($hasFile('transcript_path')) },
         go(n) { this.step = n; window.scrollTo({ top: 0, behavior: 'smooth' }) },
         initials() { return (this.name || 'Nama Anda').replace(/^(Muh\.|Moh\.)\s*/, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() },
+        pick(sel, other) { return sel === this.OTHER ? (other || '').trim() : sel },
+        concText() { return this.pick(this.conc, this.concOther) },
+        jabatanText() { return this.pick(this.skk.jabatan_kerja, this.skk.jabatan_kerja_other) },
         headline() {
-            if (this.type === 'alumni') return this.skk.jabatan_kerja ? this.skk.jabatan_kerja : (this.conc ? 'Tenaga ahli ' + this.conc.toLowerCase() : 'Jabatan atau keahlian utama');
-            return this.conc ? 'Mahasiswa Teknik Sipil, konsentrasi ' + this.conc.toLowerCase() : 'Mahasiswa Teknik Sipil';
+            const conc = this.concText();
+            if (this.type === 'alumni') return this.jabatanText() || (conc ? 'Tenaga ahli ' + conc.toLowerCase() : 'Jabatan atau keahlian utama');
+            return conc ? 'Mahasiswa Teknik Sipil, konsentrasi ' + conc.toLowerCase() : 'Mahasiswa Teknik Sipil';
+        },
+        eduFilled() { return this.educations.filter(e => e.level && this.pick(e.major, e.major_other)) },
+        highestEdu() {
+            const e = this.eduFilled().sort((a, b) => this.levels.indexOf(b.level) - this.levels.indexOf(a.level))[0];
+            return e ? e.level + ' ' + this.pick(e.major, e.major_other) + (e.graduation_year ? ', ' + e.graduation_year : ' (sedang menempuh)') : '';
+        },
+        addEdu() {
+            if (this.educations.length >= this.maxEdu) return;
+            const top = Math.max(-1, ...this.educations.map(e => this.levels.indexOf(e.level)));
+            const uid = ++this.uid;
+            this.educations.push({ level: this.levels[Math.min(top + 1, this.levels.length - 1)], major: '', major_other: '', institution: '', graduation_year: '', uid });
+            this.$nextTick(() => document.getElementById('ed-l-' + uid)?.focus());
+        },
+        removeEdu(i) {
+            this.educations.splice(i, 1);
+            // Server messages are keyed by the old row numbers; drop them so none lands on the wrong row.
+            Object.keys(this.errs).filter(k => k.startsWith('educations.')).forEach(k => delete this.errs[k]);
+            this.$nextTick(() => document.getElementById('ed-add')?.focus());
         },
         topJenjang() { return +this.skk.jenjang || null },
         years() { return this.since ? Math.max(0, {{ now()->year }} - +this.since) : null },
@@ -54,9 +102,10 @@
             return [
                 ['Foto profil', !!this.photo],
                 ['Ringkasan singkat', !!this.bio.trim()],
+                ['Riwayat pendidikan', this.eduFilled().length > 0],
                 ['CV (PDF)', this.files.cv],
-                ['Keahlian software', this.skills.length > 0],
-                [alumni ? 'SKK' : 'Transkrip nilai', alumni ? !!this.skk.jabatan_kerja : this.files.transcript],
+                ['Keahlian software', this.skills.length > 0 || (this.skillsOtherOn && !!this.skillsOther.trim())],
+                [alumni ? 'SKK' : 'Transkrip nilai', alumni ? !!this.jabatanText() : this.files.transcript],
                 [alumni ? 'Riwayat proyek' : 'Organisasi atau kerja praktik', this.projects.some(p => p.name)],
             ];
         },
@@ -153,23 +202,27 @@
                 <span class="demo-note"><span x-text="bio.length"></span>/500 karakter. Dua atau tiga kalimat sudah cukup.</span></div>
         </div>
 
-        {{-- 2. Akademik & dokumen --}}
+        {{-- 2. Pendidikan & dokumen --}}
         <div data-step="2" x-show="step === 2" x-cloak class="stack" style="gap:20px">
             <div class="two">
                 <div class="fld"><label for="p-conc">Konsentrasi</label>
                     <select class="box @error('concentration') is-err @enderror" id="p-conc" name="concentration" x-model="conc">
                         <option value="">Pilih konsentrasi</option>
                         @foreach (config('kabelota.concentrations') as $k)<option>{{ $k }}</option>@endforeach
+                        <option value="{{ $OTHER }}">Lainnya (isi sendiri)</option>
                     </select>
-                    @error('concentration')<span class="err">{{ $message }}</span>@enderror</div>
+                    @error('concentration')<span class="err">{{ $message }}</span>@enderror
+                    <div class="fld-other" x-show="conc === OTHER" x-cloak>
+                        <label for="p-conc-o">Tulis konsentrasi</label>
+                        <input class="box" id="p-conc-o" name="concentration_other" x-model="concOther" :disabled="conc !== OTHER" maxlength="{{ ProfileChoices::LIMITS['concentration'] }}" autocomplete="off" placeholder="mis. Teknik Pantai"
+                            @input="clr('concentration_other')" :class="err('concentration_other') && 'is-err'" :aria-invalid="err('concentration_other') ? 'true' : null" aria-describedby="p-conc-oe">
+                        <span class="err" id="p-conc-oe" x-show="err('concentration_other')" x-text="err('concentration_other')"></span>
+                    </div></div>
                 <div class="fld"><label for="p-gpa">IPK <span class="demo-note">(opsional)</span></label>
                     <input class="box @error('gpa') is-err @enderror" id="p-gpa" name="gpa" inputmode="decimal" value="{{ $val('gpa') }}" placeholder="mis. 3.45">
                     @error('gpa')<span class="err">{{ $message }}</span>@enderror</div>
             </div>
             <div class="two" x-show="type === 'alumni'">
-                <div class="fld"><label for="p-grad">Tahun lulus</label>
-                    <input class="box @error('graduation_year') is-err @enderror" id="p-grad" name="graduation_year" inputmode="numeric" x-model="grad" placeholder="mis. 2019">
-                    @error('graduation_year')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="p-since">Mulai bekerja di konstruksi</label>
                     <input class="box @error('experience_since') is-err @enderror" id="p-since" name="experience_since" inputmode="numeric" x-model="since" placeholder="mis. 2020">
                     <span class="demo-note" x-show="years() !== null" x-text="'Terhitung ' + years() + ' tahun pengalaman.'"></span>
@@ -183,12 +236,70 @@
                     <input class="box" id="p-ta" name="thesis_topic" value="{{ $val('thesis_topic') }}"></div>
             </div>
 
+            <fieldset class="edu" style="border:0;padding:0;margin:0">
+                <legend class="fld-legend">Riwayat pendidikan</legend>
+                <p class="demo-note" style="margin:-4px 0 10px">Mulai dari pendidikan yang paling relevan. Perusahaan melihat pendidikan tertinggi di kartu Anda.</p>
+                <div class="stack" style="gap:10px">
+                <template x-for="(e, i) in educations" :key="e.uid">
+                    <fieldset class="rep edu-row">
+                        <legend class="sr-only" x-text="'Pendidikan ' + (i + 1)"></legend>
+                        <div class="edu-grid">
+                            <div class="fld"><label :for="'ed-l-' + e.uid">Jenjang</label>
+                                <select class="box" :id="'ed-l-' + e.uid" :name="'educations[' + i + '][level]'" x-model="e.level" @change="clr('educations.' + i + '.level')"
+                                    :class="err('educations.' + i + '.level') && 'is-err'" :aria-invalid="err('educations.' + i + '.level') ? 'true' : null" :aria-describedby="'ed-le-' + e.uid">
+                                    @foreach (config('kabelota.education_levels') as $lvl => $label)<option value="{{ $lvl }}">{{ $lvl }} · {{ $label }}</option>@endforeach
+                                </select>
+                                <span class="err" :id="'ed-le-' + e.uid" x-show="err('educations.' + i + '.level')" x-text="err('educations.' + i + '.level')"></span></div>
+                            <div class="fld"><label :for="'ed-m-' + e.uid">Jurusan</label>
+                                <select class="box" :id="'ed-m-' + e.uid" :name="'educations[' + i + '][major]'" x-model="e.major" @change="clr('educations.' + i + '.major')"
+                                    :class="err('educations.' + i + '.major') && 'is-err'" :aria-invalid="err('educations.' + i + '.major') ? 'true' : null" :aria-describedby="'ed-me-' + e.uid">
+                                    <option value="">Pilih jurusan</option>
+                                    @foreach (config('kabelota.majors') as $m)<option>{{ $m }}</option>@endforeach
+                                    <option value="{{ $OTHER }}">Lainnya (isi sendiri)</option>
+                                </select>
+                                <span class="err" :id="'ed-me-' + e.uid" x-show="err('educations.' + i + '.major')" x-text="err('educations.' + i + '.major')"></span>
+                                <div class="fld-other" x-show="e.major === OTHER" x-cloak>
+                                    <label :for="'ed-mo-' + e.uid">Tulis nama jurusan</label>
+                                    <input class="box" :id="'ed-mo-' + e.uid" :name="'educations[' + i + '][major_other]'" x-model="e.major_other" :disabled="e.major !== OTHER"
+                                        maxlength="{{ ProfileChoices::LIMITS['major'] }}" autocomplete="off" placeholder="mis. Teknik Kelautan" @input="clr('educations.' + i + '.major_other')"
+                                        :class="err('educations.' + i + '.major_other') && 'is-err'" :aria-invalid="err('educations.' + i + '.major_other') ? 'true' : null" :aria-describedby="'ed-moe-' + e.uid">
+                                    <span class="err" :id="'ed-moe-' + e.uid" x-show="err('educations.' + i + '.major_other')" x-text="err('educations.' + i + '.major_other')"></span>
+                                </div></div>
+                        </div>
+                        <div class="two">
+                            <div class="fld"><label :for="'ed-u-' + e.uid">Universitas atau kampus <span class="demo-note">(opsional)</span></label>
+                                <input class="box" :id="'ed-u-' + e.uid" :name="'educations[' + i + '][institution]'" x-model="e.institution" maxlength="{{ ProfileChoices::LIMITS['institution'] }}" autocomplete="off" placeholder="mis. Universitas Tadulako"
+                                    @input="clr('educations.' + i + '.institution')" :class="err('educations.' + i + '.institution') && 'is-err'" :aria-describedby="'ed-ue-' + e.uid">
+                                <span class="err" :id="'ed-ue-' + e.uid" x-show="err('educations.' + i + '.institution')" x-text="err('educations.' + i + '.institution')"></span></div>
+                            <div class="fld"><label :for="'ed-y-' + e.uid">Tahun lulus <span class="demo-note" x-show="type === 'mahasiswa'">(kosongkan kalau sedang menempuh)</span></label>
+                                <input class="box" :id="'ed-y-' + e.uid" :name="'educations[' + i + '][graduation_year]'" x-model="e.graduation_year" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="mis. 2021"
+                                    @input="clr('educations.' + i + '.graduation_year')" :class="err('educations.' + i + '.graduation_year') && 'is-err'" :aria-invalid="err('educations.' + i + '.graduation_year') ? 'true' : null" :aria-describedby="'ed-ye-' + e.uid">
+                                <span class="err" :id="'ed-ye-' + e.uid" x-show="err('educations.' + i + '.graduation_year')" x-text="err('educations.' + i + '.graduation_year')"></span></div>
+                        </div>
+                        <button type="button" class="linkbtn edu-del" x-show="educations.length > 1" @click="removeEdu(i)" :aria-label="'Hapus pendidikan ' + (i + 1)"><i class="ph ph-trash" aria-hidden="true"></i> Hapus</button>
+                    </fieldset>
+                </template>
+                </div>
+                @foreach (array_unique(array_merge($errors->get('educations'), $errors->get('graduation_year'))) as $msg)<span class="err" style="display:block;margin-top:8px">{{ $msg }}</span>@endforeach
+                <button type="button" id="ed-add" class="btn btn-line btn-sm" style="margin-top:10px" x-show="educations.length < maxEdu" @click="addEdu()"><i class="ph ph-plus" aria-hidden="true"></i> Tambah pendidikan</button>
+                <p class="demo-note" x-show="educations.length >= maxEdu" x-cloak style="margin-top:10px">Sudah {{ TalentEducation::MAX }} pendidikan, batas maksimal.</p>
+            </fieldset>
+
             <fieldset style="border:0;padding:0;margin:0">
                 <legend class="fld-legend">Keahlian software dan alat</legend>
                 <div class="chip-picks">
                     @foreach (config('kabelota.skills') as $skill)
                         <label :class="skills.includes(@js($skill)) && 'on'"><input type="checkbox" name="skills[]" value="{{ $skill }}" x-model="skills"> {{ $skill }}</label>
                     @endforeach
+                    <label :class="skillsOtherOn && 'on'"><input type="checkbox" x-model="skillsOtherOn" aria-controls="p-skills-o" @change="skillsOtherOn && $nextTick(() => $refs.skillsOther.focus())"> Lainnya</label>
+                </div>
+                <div class="fld fld-other" x-show="skillsOtherOn" x-cloak>
+                    <label for="p-skills-o">Keahlian lain</label>
+                    <input class="box" id="p-skills-o" x-ref="skillsOther" name="skills_other" x-model="skillsOther" :disabled="!skillsOtherOn" maxlength="300" autocomplete="off" placeholder="mis. Plaxis, GeoStudio"
+                        @input="clr('skills_other'); clr('skills_custom')" :class="(err('skills_other') || err('skills_custom')) && 'is-err'" :aria-invalid="(err('skills_other') || err('skills_custom')) ? 'true' : null" aria-describedby="p-skills-oh p-skills-oe">
+                    <span class="demo-note" id="p-skills-oh">Pisahkan dengan koma, paling banyak {{ ProfileChoices::MAX_CUSTOM_SKILLS }} item.</span>
+                    <span class="err" id="p-skills-oe" x-show="err('skills_other') || err('skills_custom') || Object.keys(errs).some(k => k.startsWith('skills_custom.'))"
+                        x-text="err('skills_other') || err('skills_custom') || errs[Object.keys(errs).find(k => k.startsWith('skills_custom.'))]"></span>
                 </div>
             </fieldset>
 
@@ -208,10 +319,16 @@
                 <div class="rep">
                     <div class="two">
                         <div class="fld"><label for="skk-j">Jabatan kerja</label>
-                            <select class="box" id="skk-j" name="skk[0][jabatan_kerja]" x-model="skk.jabatan_kerja">
+                            <select class="box" id="skk-j" name="skk[0][jabatan_kerja]" x-model="skk.jabatan_kerja" @change="clr('skk.0.jabatan_kerja')" :class="err('skk.0.jabatan_kerja') && 'is-err'">
                                 <option value="">Pilih jabatan kerja</option>
                                 @foreach (array_keys(config('kabelota.jabatan_kerja')) as $j)<option>{{ $j }}</option>@endforeach
-                            </select></div>
+                                <option value="{{ $OTHER }}">Lainnya (isi sendiri)</option>
+                            </select>
+                            <div class="fld-other" x-show="skk.jabatan_kerja === OTHER" x-cloak>
+                                <label for="skk-jo">Tulis jabatan kerja</label>
+                                <input class="box" id="skk-jo" name="skk[0][jabatan_kerja_other]" x-model="skk.jabatan_kerja_other" :disabled="skk.jabatan_kerja !== OTHER" maxlength="{{ ProfileChoices::LIMITS['jabatan_kerja'] }}" autocomplete="off" placeholder="mis. Ahli Teknik Lingkungan"
+                                    @input="clr('skk.0.jabatan_kerja_other')" :class="err('skk.0.jabatan_kerja_other') && 'is-err'" :aria-invalid="err('skk.0.jabatan_kerja_other') ? 'true' : null">
+                            </div></div>
                         <div class="fld"><label for="skk-l">Jenjang</label>
                             <select class="box" id="skk-l" name="skk[0][jenjang]" x-model="skk.jenjang">
                                 <option value="">Pilih jenjang</option>
@@ -281,7 +398,8 @@
                     <template x-if="photo"><img :src="photo" alt=""></template>
                     <template x-if="!photo"><span x-text="initials()"></span></template>
                 </div>
-                <div><h3 x-text="name || 'Nama Anda'"></h3><p class="role" x-text="headline()"></p></div>
+                <div><h3 x-text="name || 'Nama Anda'"></h3><p class="role" x-text="headline()"></p>
+                    <p class="edu-line" x-show="highestEdu()"><i class="ph ph-graduation-cap" aria-hidden="true"></i> <span x-text="highestEdu()"></span></p></div>
             </div>
             <div class="tblock">
                 <template x-if="type === 'alumni'"><div><span class="lbl">Jenjang</span><span class="v" x-text="topJenjang() || '-'"></span></div></template>

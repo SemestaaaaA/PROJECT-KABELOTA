@@ -35,11 +35,17 @@ class ConcentrationChart extends ChartWidget
     {
         $names = config('kabelota.concentrations');
         $counts = Talent::query()->selectRaw('concentration, count(*) as total')->groupBy('concentration')->pluck('total', 'concentration');
+        // Typed-in concentrations ("Lainnya") share one slice.
+        $other = (int) $counts->except($names)->sum();
+        if ($other > 0) {
+            $names[] = 'Lainnya';
+            $counts['Lainnya'] = $other;
+        }
 
         return [
             'datasets' => [[
                 'data' => collect($names)->map(fn ($n) => (int) ($counts[$n] ?? 0))->all(),
-                'backgroundColor' => array_slice(Chart::PALETTE, 0, count($names)),
+                'backgroundColor' => array_slice([...Chart::PALETTE, '#8a8a8a'], 0, count($names)),
                 'borderWidth' => 2,
                 'hoverOffset' => 6,
             ]],
