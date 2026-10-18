@@ -6,6 +6,28 @@ return [
     // Tombol "coba tanpa akun sebagai HRD / Talenta" di popup Masuk. Nyalakan untuk demo dan QA, matikan saat launch.
     'quick_login' => (bool) env('KABELOTA_QUICK_LOGIN', false),
 
+    // Paket yang dibeli klien: basic, standard, atau pro. Fitur di luar paket tidak tampil sama sekali (menu,
+    // tombol, dan rute hilang), datanya tetap tersimpan. Nilai kosong atau tidak dikenal dianggap basic.
+    // Tidak diisi: pro hanya di lokal dan tes, di server lain basic (kabelota:preflight gagal di produksi).
+    'package' => env('KABELOTA_PACKAGE', in_array(env('APP_ENV'), ['local', 'testing'], true) ? 'pro' : 'basic'),
+    // Dihitung saat config dibaca (ikut config:cache), supaya preflight bisa membedakan "tidak diisi" dari "pro".
+    'package_set' => filled(env('KABELOTA_PACKAGE')),
+
+    // Fitur => paket minimal (urutan basic < standard < pro). Dicek lewat App\Support\Package::has().
+    'features' => [
+        'cms' => 'standard',                  // Mode edit teks halaman marketing
+        'skk_verification' => 'standard',     // Antrean dan aksi verifikasi SKK admin, tanda "SKK Terverifikasi"
+        'profile_completeness' => 'standard', // Indikator kelengkapan profil, tanda dan pengingat masa berlaku SKK
+        'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
+        'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
+        // Disiapkan untuk fitur berikutnya (belum dibangun).
+        'price_settings' => 'standard',
+        'custom_duration' => 'standard',
+        'featured_listing' => 'standard',
+        'endorsement' => 'standard',
+        'job_bundle' => 'pro',
+    ],
+
     // Server QA (APP_ENV=staging): pita "Versi QA" + tautan Google Form untuk melapor masalah.
     'qa_form_url' => env('KABELOTA_QA_FORM_URL'),
 
@@ -65,6 +87,18 @@ return [
         'reguler' => ['label' => 'Reguler', 'price' => 100000, 'days' => 30],
         'tenaga_ahli' => ['label' => 'Tenaga Ahli', 'price' => 200000, 'days' => 30],
     ],
+
+    // Harga bawaan lain. Dengan paket yang memuat price_settings, admin bisa mengubah semua harga di /admin/harga-lowongan.
+    // Baca harga selalu lewat App\Support\JobPrices, jangan langsung dari config.
+    'job_prices' => [
+        'extra_day' => 10000, // per hari tayang di atas hari dasar paket (custom_duration)
+        'featured' => 100000, // Lowongan Disorot (featured_listing)
+        // Bundel kredit lowongan (job_bundle): jumlah kredit => diskon persen dari harga Reguler.
+        'bundle_discount' => [5 => 10, 10 => 20],
+    ],
+
+    // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.
+    'max_days' => 90,
 
     'per_page' => 20,
 

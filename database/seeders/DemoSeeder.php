@@ -4,10 +4,11 @@ namespace Database\Seeders;
 
 use App\Models\Company;
 use App\Models\JobApplication;
-use App\Models\RecruitmentOffer;
 use App\Models\JobPosting;
+use App\Models\RecruitmentOffer;
 use App\Models\Talent;
 use App\Models\User;
+use App\Support\JobPrices;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -165,7 +166,7 @@ class DemoSeeder extends Seeder
                 JobPosting::create([
                     'company_id' => $companies->random()->id, 'title' => 'Lowongan selesai #'.$monthsAgo.$n, 'package' => $package,
                     'duration_months' => 6, 'location' => 'Palu', 'description' => 'Lowongan contoh yang sudah berakhir, untuk riwayat pendapatan di panel admin.',
-                    'status' => 'ditutup', 'approved_at' => $approved, 'closes_at' => $approved->copy()->addDays(config("kabelota.packages.$package.days")),
+                    'status' => 'ditutup', 'approved_at' => $approved, 'closes_at' => $approved->copy()->addDays(JobPrices::days($package)),
                 ])->forceFill(['created_at' => $approved->copy()->subDay()])->saveQuietly();
             }
         }
@@ -192,7 +193,9 @@ class DemoSeeder extends Seeder
     {
         $jabatan = collect(config('kabelota.jabatan_kerja'))->filter(fn ($c) => $c === $t->concentration)->keys();
         $years = $t->experienceYears();
-        $jenjang = match (true) { $years >= 14 => 9, $years >= 8 => 8, $years >= 4 => 7, default => fake()->numberBetween(5, 6) };
+        $jenjang = match (true) {
+            $years >= 14 => 9, $years >= 8 => 8, $years >= 4 => 7, default => fake()->numberBetween(5, 6)
+        };
 
         if ($years >= 1) {
             foreach ($jabatan->shuffle()->take(fake()->numberBetween(1, 2)) as $j) {
@@ -245,7 +248,7 @@ class DemoSeeder extends Seeder
         $password = config("kabelota.$key");
 
         if (blank($password) && ! app()->environment('local', 'testing')) {
-            throw new \RuntimeException("Isi KABELOTA_".strtoupper($key)." di .env sebelum mengisi data di server.");
+            throw new \RuntimeException('Isi KABELOTA_'.strtoupper($key).' di .env sebelum mengisi data di server.');
         }
 
         return $password ?: 'password';

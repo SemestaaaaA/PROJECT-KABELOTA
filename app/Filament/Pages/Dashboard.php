@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Widgets;
+use App\Support\Package;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -22,6 +23,13 @@ class Dashboard extends BaseDashboard
         Widgets\RegistrationsChart::class,
         Widgets\RevenueChart::class,
         Widgets\ExpiringJobsTable::class,
+    ];
+
+    /** Below the pro package: a plain dashboard with only what the admin has to act on. */
+    private const ESSENTIAL = [
+        Widgets\ActionQueue::class,
+        Widgets\AdminNotificationsWidget::class,
+        Widgets\InboxWidget::class,
     ];
 
     /** Supporting analytics, folded by default; lazy widgets load when the section is opened. */
@@ -44,6 +52,10 @@ class Dashboard extends BaseDashboard
     {
         $grid = fn (array $widgets): Grid => Grid::make($this->getColumns())
             ->schema(fn (): array => $this->getWidgetsSchemaComponents($widgets));
+
+        if (! Package::has('admin_dashboard')) {
+            return $schema->components([$grid(self::ESSENTIAL)->extraAttributes(['class' => 'kb-bento'])]);
+        }
 
         return $schema->components([
             $grid(self::BENTO)->extraAttributes(['class' => 'kb-bento']),

@@ -1,6 +1,10 @@
 @php
-    $pkgs = config('kabelota.packages');
-    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package'], 3 => ['payment_proof']])
+    $pkgs = \App\Support\JobPrices::packages();
+    $customDays = \App\Support\Package::has('custom_duration');
+    $featurable = \App\Support\Package::has('featured_listing');
+    $bundles = \App\Support\Package::has('job_bundle');
+    $credits = $bundles ? (int) $company->job_credits : 0;
+    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days', 'featured'], 3 => ['payment_proof', 'use_credit']])
         ->search(fn ($keys) => collect($errors->keys())->intersect($keys)->isNotEmpty());
 @endphp
 <x-layouts.app title="Pasang Lowongan · Kabelota">
@@ -10,8 +14,21 @@
         f: { title: @js(old('title', '')), location: @js(old('location', 'Palu')), duration: @js(old('duration_months', '6')), jenjang: @js(old('min_jenjang', '')), exp: @js(old('min_experience', '')) },
         pkg: @js(old('package', 'reguler')),
         pkgs: @js($pkgs),
+        days: @js($customDays ? (string) old('days', '') : ''),
+        dayRate: @js($customDays ? \App\Support\JobPrices::extraDay() : 0),
+        maxDays: @js(\App\Support\JobPrices::maxDays()),
+        featured: @js($featurable && old('featured')),
+        featuredPrice: @js($featurable ? \App\Support\JobPrices::featured() : 0),
+        credit: @js($credits > 0 && old('use_credit')),
+        creditPackages: @js(\App\Support\JobCredits::PACKAGES),
+        // Mirrors the server rule: a credit pays only a plain Reguler or Magang posting.
+        creditFits() { return this.creditPackages.includes(this.pkg) && this.extraDays() === 0 && !this.featured },
         go(n) { this.step = n; window.scrollTo({ top: 0, behavior: 'smooth' }) },
         rupiah(n) { return 'Rp' + Number(n).toLocaleString('id-ID') },
+        // Same rule as JobPrices::quote on the server (which decides the real price): never below the base days.
+        onAir() { const base = this.pkgs[this.pkg].days, d = parseInt(this.days, 10); return this.dayRate && d > base ? Math.min(d, this.maxDays) : base },
+        extraDays() { return this.onAir() - this.pkgs[this.pkg].days },
+        total() { return this.pkgs[this.pkg].price + this.extraDays() * this.dayRate + (this.featured ? this.featuredPrice : 0) },
     }">
     <div class="page-h">
         <h1>Pasang lowongan</h1>
@@ -70,21 +87,66 @@
                         <input type="radio" name="package" value="{{ $key }}" x-model="pkg">
                         <span><b>{{ $key === 'tenaga_ahli' ? 'Tenaga Ahli / Tender' : $pkg['label'] }}</b>
                             <small>{{ ['magang' => 'Untuk mahasiswa semester akhir. Tampil dengan tanda magang.', 'reguler' => 'Posisi umum di proyek.', 'tenaga_ahli' => 'Tampil paling atas dengan strip kuning. Cocok untuk kebutuhan tender.'][$key] }}</small></span>
-                        <span class="mono amt">Rp{{ number_format($pkg['price'], 0, ',', '.') }}<small>{{ $pkg['days'] }} hari</small></span>
+                        <span class="mono amt">{{ \App\Support\JobPrices::rupiah($pkg['price']) }}<small>{{ $pkg['days'] }} hari</small></span>
                     </label>
                 @endforeach
+                @if ($customDays)
+                    <div class="fld"><label for="j-days">Lama tayang (hari)</label>
+                        <input class="box @error('days') is-err @enderror" type="number" id="j-days" name="days" inputmode="numeric" x-model="days"
+                            :min="pkgs[pkg].days" :max="maxDays" :placeholder="pkgs[pkg].days" aria-describedby="j-days-hint">
+                        <span class="demo-note" id="j-days-hint" x-text="'Minimal ' + pkgs[pkg].days + ' hari, maksimal ' + maxDays + ' hari. Tiap hari tambahan ' + rupiah(dayRate) + '.'"></span>
+                        @error('days')<span class="err">{{ $message }}</span>@enderror</div>
+                @endif
+                @if ($featurable)
+                    <label class="pkg" :class="featured && 'on'" for="j-featured">
+                        <input type="checkbox" id="j-featured" name="featured" value="1" x-model="featured">
+                        <span><b><i class="ph ph-star" aria-hidden="true"></i> Sorot lowongan ini</b>
+                            <small>Tampil paling atas di daftar lowongan dengan tanda Disorot selama masa tayang.</small></span>
+                        <span class="mono amt">+{{ \App\Support\JobPrices::rupiah(\App\Support\JobPrices::featured()) }}</span>
+                    </label>
+                    @error('featured')<span class="err">{{ $message }}</span>@enderror
+                @endif
             </div>
 
             <div x-show="step === 3" x-cloak class="stack" style="gap:20px">
-                <div class="bank">
+                @if ($bundles)
+                    @if ($credits > 0)
+                        <label class="pkg" :class="credit && 'on'" for="j-credit">
+                            <input type="checkbox" id="j-credit" name="use_credit" value="1" x-model="credit">
+                            <span><b><i class="ph ph-ticket" aria-hidden="true"></i> Pakai 1 kredit</b>
+                                <small>Sisa {{ $credits }} kredit. Tanpa transfer, untuk paket Reguler atau Magang dengan masa tayang dasar dan tanpa Disorot.</small></span>
+                        </label>
+                        <p class="err" x-show="credit && !creditFits()" x-cloak>Kredit tidak bisa dipakai untuk pilihan ini. Ubah ke Reguler atau Magang tanpa tambahan hari dan tanpa Disorot, atau bayar dengan transfer.</p>
+                    @else
+                        <p class="demo-note">Sering memasang lowongan? <a class="textlink" href="{{ route('company.credits') }}">Beli bundel kredit lowongan</a> dengan harga lebih hemat.</p>
+                    @endif
+                    @error('use_credit')<span class="err">{{ $message }}</span>@enderror
+                @endif
+                <div class="bank" x-show="!credit">
                     <span class="lbl">Transfer ke</span>
                     <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
                     <span>a.n. {{ config('kabelota.bank.holder') }}</span>
                     <span class="lbl" style="margin-top:8px">Jumlah</span>
-                    <b class="mono" style="font-size:24px" x-text="rupiah(pkgs[pkg].price)"></b>
+                    <b class="mono" style="font-size:24px" x-text="rupiah(total())"></b>
                 </div>
-                <x-file-drop name="payment_proof" id="j-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
-                    placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
+                <div class="price-lines" aria-labelledby="j-sum-h">
+                    <b id="j-sum-h">Ringkasan harga</b>
+                    <dl>
+                        <div><dt x-text="'Paket ' + pkgs[pkg].label + ' (' + pkgs[pkg].days + ' hari)'"></dt><dd class="mono" x-text="rupiah(pkgs[pkg].price)"></dd></div>
+                        @if ($customDays)
+                            <div x-show="extraDays() > 0"><dt x-text="'Tambahan hari: ' + extraDays() + ' x ' + rupiah(dayRate)"></dt><dd class="mono" x-text="rupiah(extraDays() * dayRate)"></dd></div>
+                        @endif
+                        @if ($featurable)
+                            <div x-show="featured"><dt>Lowongan Disorot</dt><dd class="mono" x-text="rupiah(featuredPrice)"></dd></div>
+                        @endif
+                        <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></dd></div>
+                    </dl>
+                    <p class="demo-note">Harga akhir dihitung ulang oleh sistem saat dikirim.</p>
+                </div>
+                <div x-show="!credit">
+                    <x-file-drop name="payment_proof" id="j-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
+                        placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
+                </div>
             </div>
 
             <div class="form-actions">
@@ -102,8 +164,9 @@
                 <div class="body">
                     <div style="display:flex;justify-content:space-between;gap:10px">
                         <span class="badge b-avail" x-show="pkg === 'tenaga_ahli'">Tenaga Ahli</span>
+                        @if ($featurable)<span class="badge b-featured" x-show="featured" x-cloak><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>@endif
                         <span class="lbl" x-show="pkg !== 'tenaga_ahli'" x-text="pkgs[pkg].label"></span>
-                        <span class="lbl" x-text="'Tayang ' + pkgs[pkg].days + ' hari'"></span>
+                        <span class="lbl" x-text="'Tayang ' + onAir() + ' hari'"></span>
                     </div>
                     <h3 x-text="f.title || 'Judul posisi Anda'"></h3>
                     <p class="co">{{ $company->name }} · <span x-text="f.location"></span></p>
@@ -114,7 +177,7 @@
                     </dl>
                 </div>
             </article>
-            <div class="sum"><span>Total</span><b class="mono" x-text="rupiah(pkgs[pkg].price)"></b></div>
+            <div class="sum"><span>Total</span><b class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></b></div>
         </aside>
     </div>
 </div>

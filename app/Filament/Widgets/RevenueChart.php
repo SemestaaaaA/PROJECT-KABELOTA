@@ -2,12 +2,16 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
+use App\Support\JobPrices;
 use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 
 class RevenueChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 4;
 
     protected ?string $heading = 'Pendapatan per bulan';
@@ -20,7 +24,8 @@ class RevenueChart extends ChartWidget
 
     public function getDescription(): ?string
     {
-        $year = JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->get()->sum(fn ($j) => $j->packagePrice());
+        $year = (int) JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->sum('price')
+            + (int) JobCreditPurchase::where('status', 'disetujui')->whereYear('approved_at', now()->year)->sum('price');
 
         return '6 bulan terakhir, per paket, dari lowongan yang sudah disetujui admin. Total tahun ini '.Chart::rupiah($year).'.';
     }
@@ -33,17 +38,31 @@ class RevenueChart extends ChartWidget
     protected function getData(): array
     {
         $months = Chart::months(6);
-        $jobs = JobPosting::whereNotNull('approved_at')->where('approved_at', '>=', $months->first())->get(['package', 'approved_at']);
+        $jobs = JobPosting::whereNotNull('approved_at')->where('approved_at', '>=', $months->first())->get(['package', 'price', 'approved_at']);
 
-        $datasets = collect(config('kabelota.packages'))->keys()->values()->map(fn ($key, $i) => [
-            'label' => config("kabelota.packages.$key.label"),
+        $datasets = collect(JobPrices::packages())->keys()->values()->map(fn ($key, $i) => [
+            'label' => JobPrices::label($key),
             'data' => $months->map(fn ($m) => $jobs->where('package', $key)
-                ->filter(fn ($j) => $j->approved_at >= $m && $j->approved_at < $m->addMonth())->count() * config("kabelota.packages.$key.price"))->all(),
+                ->filter(fn ($j) => $j->approved_at >= $m && $j->approved_at < $m->addMonth())->sum(fn ($j) => $j->paidPrice()))->all(),
             'backgroundColor' => Chart::PALETTE[$i],
             'borderRadius' => 4,
             'borderSkipped' => 'bottom',
             'borderWidth' => 0,
-        ])->all();
+        ]);
+
+        // Approved credit bundles as their own series (shown when there are any, even after a downgrade).
+        $bundles = JobCreditPurchase::where('status', 'disetujui')->where('approved_at', '>=', $months->first())->get(['price', 'approved_at']);
+        if ($bundles->isNotEmpty()) {
+            $datasets->push([
+                'label' => 'Bundel kredit',
+                'data' => $months->map(fn ($m) => $bundles->filter(fn ($b) => $b->approved_at >= $m && $b->approved_at < $m->addMonth())->sum('price'))->all(),
+                'backgroundColor' => Chart::PALETTE[3],
+                'borderRadius' => 4,
+                'borderSkipped' => 'bottom',
+                'borderWidth' => 0,
+            ]);
+        }
+        $datasets = $datasets->all();
 
         return ['datasets' => $datasets, 'labels' => $months->map(fn ($m) => $m->translatedFormat('M Y'))->all()];
     }

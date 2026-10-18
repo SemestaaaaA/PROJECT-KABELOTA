@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\JobCredits;
+use App\Support\JobPrices;
+use App\Support\Package;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobPosting extends Model
 {
@@ -12,7 +16,36 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime'];
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean', 'credit_refunded_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // The price is fixed when the posting is created; later price changes do not touch it.
+        static::creating(function (JobPosting $job) {
+            $job->price ??= JobPrices::package((string) $job->package);
+            $job->days ??= JobPrices::days((string) $job->package);
+        });
+
+        // A waiting credit-paid posting that is rejected or deleted gives its credit back, through any path
+        // (Tolak action, edit form, delete). JobCredits::refundPosting makes sure it happens at most once.
+        static::updated(function (JobPosting $job) {
+            if ($job->wasChanged('status') && $job->status === 'ditolak' && $job->getOriginal('status') === 'menunggu_verifikasi') {
+                JobCredits::refundPosting($job);
+            }
+        });
+        static::deleting(function (JobPosting $job) {
+            if ($job->status === 'menunggu_verifikasi') {
+                JobCredits::refundPosting($job);
+            }
+        });
+
+        // A Disorot posting stays on top for its whole period on air: featured_until follows closes_at.
+        static::saving(function (JobPosting $job) {
+            if ($job->isDirty(['is_featured', 'closes_at'])) {
+                $job->featured_until = $job->is_featured ? $job->closes_at : null;
+            }
+        });
     }
 
     public function company(): BelongsTo
@@ -20,9 +53,16 @@ class JobPosting extends Model
         return $this->belongsTo(Company::class);
     }
 
-    public function applications(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class);
+    }
+
+    /** Waiting for the admin's payment check: a transfer proof, or a prepaid credit. */
+    public function scopeAwaitingPaymentCheck(Builder $query): Builder
+    {
+        return $query->where('status', 'menunggu_verifikasi')
+            ->where(fn (Builder $q) => $q->whereNotNull('payment_proof_path')->orWhere('paid_with_credit', true));
     }
 
     public function scopeOpen(Builder $query): Builder
@@ -30,21 +70,38 @@ class JobPosting extends Model
         return $query->where('status', 'aktif')->whereDate('closes_at', '>=', today());
     }
 
-    /** Tenaga Ahli first, then soonest closing. */
+    /** Disorot postings still in their period first (featured_listing), then Tenaga Ahli, then soonest closing. */
     public function scopeFeaturedOrder(Builder $query): Builder
     {
+        if (Package::has('featured_listing')) {
+            $query->orderByRaw('case when is_featured = ? and featured_until >= ? then 0 else 1 end', [true, today()->toDateString()]);
+        }
+
         return $query->orderByRaw("case package when 'tenaga_ahli' then 0 when 'reguler' then 1 else 2 end")
             ->orderBy('closes_at');
     }
 
-    public function packagePrice(): int
+    /** Live, paid "Disorot" highlight. False outside a package with featured_listing (the data stays). */
+    public function isFeatured(): bool
     {
-        return config("kabelota.packages.{$this->package}.price");
+        return $this->is_featured && $this->featured_until?->gte(today()) && $this->status === 'aktif' && Package::has('featured_listing');
+    }
+
+    /** What the company paid (stored when the posting was created). */
+    public function paidPrice(): int
+    {
+        return (int) ($this->price ?? JobPrices::package((string) $this->package));
+    }
+
+    /** Days on air paid for; approval counts closes_at from here. */
+    public function daysOnAir(): int
+    {
+        return (int) ($this->days ?? JobPrices::days((string) $this->package));
     }
 
     public function packageLabel(): string
     {
-        return config("kabelota.packages.{$this->package}.label");
+        return JobPrices::label((string) $this->package);
     }
 
     public function isHighlighted(): bool

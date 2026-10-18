@@ -529,6 +529,11 @@ a.doclink:hover { border-color: var(--ink); }
 .drop:hover { border-color: var(--ink); }
 .drop.is-err { border-color: var(--bad); }
 input.sr-only:focus-visible + * , .drop:focus-within { outline: 2px solid var(--yellow); }
+.price-lines { display: grid; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--r); padding: 14px 16px; background: var(--surface); }
+.price-lines dl { display: grid; gap: 6px; margin: 0; }
+.price-lines dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.price-lines dd { margin: 0; white-space: nowrap; }
+.price-lines .total { border-top: 1px solid var(--line-strong); padding-top: 6px; font-weight: 700; }
 .sum { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #111113; color: #F7F7F5; }
 .sum b { color: #F5B800; font-size: 20px; }
 .timeline { list-style: none; padding: 0; margin: 28px 0 0; display: grid; }
@@ -730,6 +735,19 @@ html.no-scroll { overflow: hidden; }
 .verified-mark { color: #C99500; font-size: .9em; vertical-align: -1px; margin-left: 2px; }
 :root[data-theme="dark"] .verified-mark { color: var(--yellow); }
 .b-verified { background: #111113; color: #F5B800; }
+.b-featured { background: var(--orange-soft); color: #9A3D00; }
+.b-endorsed { background: #1E6FB0; color: #fff; }
+.credit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-top: 20px; }
+.credit-balance { display: grid; gap: 6px; }
+@media (max-width: 760px) { .credit-grid { grid-template-columns: 1fr; } }
+.endorse-mini { display: grid; gap: 4px; margin-top: 6px; }
+.endorse-mini .badge { justify-self: start; }
+.endorse-mini q { font-size: 13.5px; color: var(--muted); font-style: italic; }
+.endorse { margin: 0; border-left: 3px solid #1E6FB0; padding: 4px 0 4px 14px; }
+.endorse blockquote { margin: 0; font-style: italic; }
+.endorse figcaption { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
+:root[data-theme="dark"] .b-featured { color: #FFB27A; }
+.job.is-featured { box-shadow: inset 0 0 0 2px var(--orange, #FF7A1A); }
 :root[data-theme="dark"] .b-verified { background: #F5B800; color: #111113; }
 .check-line { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
 

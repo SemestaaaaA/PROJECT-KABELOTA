@@ -49,11 +49,22 @@
             <a class="textlink" href="{{ route('company.offers') }}">Lihat tawaran terkirim</a>
         </section>
 
+        @feature('job_bundle')
+        <section class="bento-card" aria-labelledby="b-credits">
+            <h2 id="b-credits" class="lbl">Kredit lowongan</h2>
+            <p class="bento-num">{{ $company->job_credits }}</p>
+            <p class="demo-note">{{ $company->job_credits ? 'bisa dipakai untuk lowongan Reguler atau Magang tanpa bukti transfer' : 'beli bundel 5 atau 10 kredit dengan harga lebih hemat' }}</p>
+            <a class="textlink" href="{{ route('company.credits') }}">{{ $company->job_credits ? 'Lihat kredit' : 'Beli kredit' }}</a>
+        </section>
+        @endfeature
+
         <section @class(['bento-card', 'alert' => ! $profile['verified']]) aria-labelledby="b-profile">
             <h2 id="b-profile" class="lbl">Profil perusahaan</h2>
             <p><span @class(['badge', 'b-ok' => $profile['verified'], 'b-bad' => $company->status === 'ditolak', 'b-offer' => $company->status === 'menunggu'])>{{ $profile['label'] }}</span></p>
+            @feature('profile_completeness')
             <div class="meter-bar" role="img" aria-label="Kelengkapan profil {{ $profile['percent'] }} persen"><span style="width:{{ $profile['percent'] }}%"></span></div>
             <p class="demo-note">{{ $profile['percent'] }}% lengkap{{ $profile['missing'] ? '. Belum ada: '.implode(', ', $profile['missing']) : '' }}</p>
+            @endfeature
             <a class="textlink" href="{{ route('company.profile') }}">{{ $profile['percent'] < 100 || ! $profile['verified'] ? 'Lengkapi profil' : 'Lihat profil' }}</a>
         </section>
     </div>

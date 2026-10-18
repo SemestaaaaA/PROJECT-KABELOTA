@@ -9,6 +9,8 @@ use Filament\Widgets\ChartWidget;
 
 class JenjangChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 6;
 
     protected int|string|array $columnSpan = ['default' => 'full', 'md' => 1, 'xl' => 2];

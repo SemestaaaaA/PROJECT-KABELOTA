@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Availability;
+use App\Models\Certification;
 use App\Models\Talent;
+use App\Support\Package;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -26,10 +30,19 @@ class TalentController extends Controller
             'status.*' => [Rule::enum(Availability::class)],
             'view' => ['nullable', Rule::in(['grid', 'list'])],
             'terverifikasi' => ['nullable', 'boolean'],
+            'direkomendasikan' => ['nullable', 'boolean'],
             'urut' => ['nullable', Rule::in(['relevan', 'jenjang', 'pengalaman', 'terbaru'])],
         ]);
 
-        $topLevel = \App\Models\Certification::select('jenjang')
+        // "Only verified SKK" belongs to the SKK verification feature; outside the package the query is ignored.
+        if (! Package::has('skk_verification')) {
+            unset($filters['terverifikasi']);
+        }
+        if (! Package::has('endorsement')) {
+            unset($filters['direkomendasikan']);
+        }
+
+        $topLevel = Certification::select('jenjang')
             ->whereColumn('talent_id', 'talents.id')
             ->orderByDesc('jenjang')
             ->limit(1);
@@ -89,8 +102,8 @@ class TalentController extends Controller
         abort_unless($isOwnerOrAdmin || ($user->isVerifiedCompany() && $talent->is_visible), 403);
         abort_unless($talent->{$column}, 404);
 
-        $filename = \Illuminate\Support\Str::slug(\Illuminate\Support\Str::before($talent->name, ',')).'-'.$type.'.pdf';
-        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+        $filename = Str::slug(Str::before($talent->name, ',')).'-'.$type.'.pdf';
+        $disk = Storage::disk('local');
 
         // Inline by default so the browser previews the PDF; ?unduh=1 forces a download.
         return $request->boolean('unduh')

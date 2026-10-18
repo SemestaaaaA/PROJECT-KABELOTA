@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Company;
 use App\Models\JobApplication;
+use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
@@ -15,6 +16,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Headline numbers: last 30 days against the 30 days before, with an 8-week sparkline each. */
 class KabelotaStats extends StatsOverviewWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 2;
 
     protected ?string $heading = 'Ringkasan 30 hari terakhir';
@@ -46,10 +49,12 @@ class KabelotaStats extends StatsOverviewWidget
         $companies = Company::where('status', 'terverifikasi');
         $newCompanies = $between(Company::query(), $from, $now, 'verified_at');
 
-        $paid = JobPosting::whereNotNull('approved_at');
-        $revenue = (clone $paid)->where('approved_at', '>=', $from)->get()->sum(fn ($j) => $j->packagePrice());
-        $revenueBefore = (clone $paid)->where('approved_at', '>=', $prev)->where('approved_at', '<', $from)->get()->sum(fn ($j) => $j->packagePrice());
-        $revenueWeeks = Chart::weeks(8)->map(fn ($w) => (clone $paid)->where('approved_at', '>=', $w)->where('approved_at', '<', $w->addWeek())->get()->sum(fn ($j) => $j->packagePrice()))->all();
+        // Revenue = the price stored on each posting and approved credit bundle (what was paid), never today's price list.
+        $earned = fn ($a, $b = null) => (int) JobPosting::whereNotNull('approved_at')->where('approved_at', '>=', $a)->when($b, fn ($q) => $q->where('approved_at', '<', $b))->sum('price')
+            + (int) JobCreditPurchase::where('status', 'disetujui')->where('approved_at', '>=', $a)->when($b, fn ($q) => $q->where('approved_at', '<', $b))->sum('price');
+        $revenue = $earned($from);
+        $revenueBefore = $earned($prev, $from);
+        $revenueWeeks = Chart::weeks(8)->map(fn ($w) => $earned($w, $w->addWeek()))->all();
 
         $open = JobPosting::open()->count();
         $closingSoon = JobPosting::open()->whereDate('closes_at', '<=', today()->addDays(7))->count();

@@ -9,6 +9,8 @@ use Filament\Widgets\ChartWidget;
 /** Where recruitment stalls: each bar is one step, read top to bottom. */
 class RecruitmentFunnelChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 7;
 
     protected ?string $heading = 'Alur rekrutmen 90 hari';

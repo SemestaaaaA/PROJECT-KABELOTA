@@ -7,6 +7,7 @@ use App\Models\AdminActivity;
 use App\Support\AdminAlerts;
 use App\Support\DeviceLabel;
 use App\Support\ImageStore;
+use App\Support\Package;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
@@ -36,11 +37,21 @@ use SensitiveParameter;
 /**
  * Admin profile: Filament's name/email/password/2FA plus a profile photo, per-event notification choices,
  * the admin's active sessions (with "log out other devices") and their last ten logged actions.
+ * Outside a package with `admin_profile` it is Filament's default profile page (name, email, password, 2FA).
  */
 class EditProfile extends BaseEditProfile
 {
+    protected function extended(): bool
+    {
+        return Package::has('admin_profile');
+    }
+
     public function content(Schema $schema): Schema
     {
+        if (! $this->extended()) {
+            return parent::content($schema);
+        }
+
         return $schema->components([
             // Same as the parent page: profile form, then Filament's 2FA management.
             $this->getFormContentComponent(),
@@ -116,7 +127,7 @@ class EditProfile extends BaseEditProfile
                         RateLimiter::clear($key);
                     }]),
             ])
-            ->visible(fn (): bool => $this->otherSessionsQuery()->exists())
+            ->visible(fn (): bool => $this->extended() && $this->otherSessionsQuery()->exists())
             ->action(function (array $data): void {
                 $guard = Filament::auth();
 
@@ -140,6 +151,10 @@ class EditProfile extends BaseEditProfile
 
     public function form(Schema $schema): Schema
     {
+        if (! $this->extended()) {
+            return parent::form($schema);
+        }
+
         return $schema->components([
             $this->getAvatarFormComponent(),
             $this->getNameFormComponent(),
@@ -156,7 +171,7 @@ class EditProfile extends BaseEditProfile
         return Section::make('Notifikasi')
             ->description('Pilih cara Anda diberi tahu untuk tiap kejadian. Email dikirim ke alamat akun ini.')
             ->statePath('notification_prefs')
-            ->schema(collect(AdminAlerts::EVENTS)->map(fn (array $event, string $key) => ToggleButtons::make($key)
+            ->schema(collect(AdminAlerts::events())->map(fn (array $event, string $key) => ToggleButtons::make($key)
                 ->label($event[0])
                 ->options(AdminAlerts::CHANNELS)
                 ->icons(['bell' => 'heroicon-o-bell', 'bell_email' => 'heroicon-o-envelope', 'off' => 'heroicon-o-bell-slash'])
@@ -169,19 +184,32 @@ class EditProfile extends BaseEditProfile
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        if (! $this->extended()) {
+            return $data;
+        }
+
         $user = $this->getUser();
-        $data['notification_prefs'] = collect(AdminAlerts::EVENTS)->map(fn ($event, string $key) => $user->adminAlertChannel($key))->all();
+        $data['notification_prefs'] = collect(AdminAlerts::events())->map(fn ($event, string $key) => $user->adminAlertChannel($key))->all();
 
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(#[SensitiveParameter] array $data): array
     {
-        // Only known events, only known channels: anything else sent by the client is dropped.
-        if (array_key_exists('notification_prefs', $data)) {
+        // Only known events, only known channels: anything else sent by the client is dropped. Events outside
+        // the package are not on the form; they keep the choice already stored.
+        if (! $this->extended()) {
+            unset($data['avatar_path'], $data['notification_prefs']);
+        } elseif (array_key_exists('notification_prefs', $data)) {
             $submitted = (array) $data['notification_prefs'];
+            $offered = AdminAlerts::events();
+            $user = $this->getUser();
             $data['notification_prefs'] = collect(AdminAlerts::EVENTS)
-                ->map(fn ($event, string $key) => array_key_exists((string) ($submitted[$key] ?? ''), AdminAlerts::CHANNELS) ? $submitted[$key] : 'bell')
+                ->map(fn ($event, string $key) => match (true) {
+                    ! isset($offered[$key]) => $user->adminAlertChannel($key),
+                    array_key_exists((string) ($submitted[$key] ?? ''), AdminAlerts::CHANNELS) => $submitted[$key],
+                    default => 'bell',
+                })
                 ->all();
         }
 

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\JobPostings\Widgets;
 
 use App\Filament\Widgets\Chart;
 use App\Models\JobApplication;
+use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
@@ -17,24 +18,22 @@ class JobPostingStats extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $waiting = JobPosting::where('status', 'menunggu_verifikasi')->whereNotNull('payment_proof_path')->count();
+        $waiting = JobPosting::awaitingPaymentCheck()->count();
 
-        // One row per package, then price x count: no per-posting loop.
-        $revenue = JobPosting::query()
-            ->whereBetween('approved_at', [now()->startOfMonth(), now()->endOfMonth()])
-            ->groupBy('package')
-            ->selectRaw('package, count(*) as n')
-            ->toBase()->get()
-            ->sum(fn ($row) => $row->n * (int) config("kabelota.packages.{$row->package}.price", 0));
+        // What was paid (stored per posting), so a later price change does not rewrite the month.
+        $month = [now()->startOfMonth(), now()->endOfMonth()];
+        $revenue = (int) JobPosting::query()->whereBetween('approved_at', $month)->sum('price')
+            // Prepaid bundles count when approved; postings paid with a credit carry price 0, so nothing is counted twice.
+            + (int) JobCreditPurchase::where('status', 'disetujui')->whereBetween('approved_at', $month)->sum('price');
 
         return [
             Stat::make('Menunggu cek bayar', $waiting)
-                ->description($waiting ? 'bukti transfer perlu dicek' : 'tidak ada antrean')
+                ->description($waiting ? 'bukti transfer atau kredit perlu dicek' : 'tidak ada antrean')
                 ->color($waiting ? 'warning' : 'gray')
                 ->icon(Heroicon::OutlinedBanknotes),
             Stat::make('Tayang', JobPosting::open()->count())->icon(Heroicon::OutlinedBriefcase),
             Stat::make('Pendapatan bulan ini', Chart::rupiah($revenue))
-                ->description('dari lowongan yang disetujui '.now()->translatedFormat('F Y'))
+                ->description('dari lowongan dan bundel kredit yang disetujui '.now()->translatedFormat('F Y'))
                 ->icon(Heroicon::OutlinedCurrencyDollar),
             Stat::make('Total pelamar', JobApplication::count())->icon(Heroicon::OutlinedInboxArrowDown),
         ];

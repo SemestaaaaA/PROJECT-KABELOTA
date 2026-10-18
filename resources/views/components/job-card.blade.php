@@ -1,5 +1,6 @@
 @props(['job'])
-<article @class(['job', 'hot' => $job->isHighlighted()])>
+@php($featured = $job->isFeatured())
+<article @class(['job', 'hot' => $job->isHighlighted(), 'is-featured' => $featured])>
     @if ($job->isHighlighted())<div class="strip" aria-hidden="true"></div>@endif
     <div class="body">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
@@ -8,6 +9,7 @@
             @else
                 <span class="lbl">{{ $job->packageLabel() }}</span>
             @endif
+            @if ($featured)<span class="badge b-featured"><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>@endif
             <span class="lbl">Tutup {{ $job->closes_at->translatedFormat('j M Y') }}</span>
         </div>
         <h3><a href="{{ route('jobs.show', $job) }}">{{ $job->title }}</a></h3>

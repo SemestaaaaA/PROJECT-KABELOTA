@@ -5,12 +5,17 @@
         <div class="av" aria-hidden="true">@if ($talent->photoUrl())<img src="{{ $talent->photoUrl() }}" alt="" loading="lazy">@else{{ $talent->initials() }}@endif</div>
         <div>
             <h3><a class="card-link" href="{{ route('talents.show', $talent) }}">{{ $talent->name }}</a>
-                @if ($talent->isSkkVerified())<i class="ph ph-seal-check verified-mark" role="img" aria-label="SKK terverifikasi" title="SKK terverifikasi admin Kabelota"></i>@endif</h3>
+                @if ($talent->isSkkVerified() && \App\Support\Package::has('skk_verification'))<i class="ph ph-seal-check verified-mark" role="img" aria-label="SKK terverifikasi" title="SKK terverifikasi admin Kabelota"></i>@endif</h3>
             <p class="role">{{ $talent->headline }}</p>
+            @if ($talent->isEndorsed())
+                <p class="endorse-mini"><span class="badge b-endorsed"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>
+                    @if ($talent->endorsement_note)<q>{{ \Illuminate\Support\Str::limit($talent->endorsement_note, 90) }}</q>@endif</p>
+            @endif
             @php($skills = array_slice($talent->skills ?? [], 0, 2))
-            @if ($skills || ($cert && ! $cert->isValid()))
+            @php($expired = $cert && ! $cert->isValid() && \App\Support\Package::has('profile_completeness'))
+            @if ($skills || $expired)
                 <div class="tags">
-                    @if ($cert && ! $cert->isValid())<span class="tag tag-warn"><i class="ph ph-warning" aria-hidden="true"></i> SKK kedaluwarsa</span>@endif
+                    @if ($expired)<span class="tag tag-warn"><i class="ph ph-warning" aria-hidden="true"></i> SKK kedaluwarsa</span>@endif
                     @foreach ($skills as $skill)<span class="tag">{{ $skill }}</span>@endforeach
                     @if (count($talent->skills ?? []) > 2)<span class="tag tag-more">+{{ count($talent->skills) - 2 }}</span>@endif
                 </div>

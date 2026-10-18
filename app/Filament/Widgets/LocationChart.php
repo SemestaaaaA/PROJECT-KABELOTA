@@ -7,6 +7,8 @@ use Filament\Widgets\ChartWidget;
 
 class LocationChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 9;
 
     protected ?string $heading = 'Domisili talenta';

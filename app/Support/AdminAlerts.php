@@ -22,6 +22,15 @@ class AdminAlerts
         'job_failed' => ['Job atau email gagal', 'heroicon-o-exclamation-triangle'],
     ];
 
+    /** Events that belong to a package feature: outside the package they are never sent nor offered. */
+    private const FEATURE = ['skk_review' => 'skk_verification'];
+
+    /** EVENTS available in this client's package. */
+    public static function events(): array
+    {
+        return array_filter(self::EVENTS, fn (string $event) => ! isset(self::FEATURE[$event]) || Package::has(self::FEATURE[$event]), ARRAY_FILTER_USE_KEY);
+    }
+
     /** Per-event delivery choices an admin can pick on the profile page; 'bell' is the default. */
     public const CHANNELS = [
         'bell' => 'Lonceng',
@@ -32,6 +41,10 @@ class AdminAlerts
     /** Never throws: a broken alert must not fail the user's request that triggered it. Pass plain text. */
     public static function send(string $event, string $title, string $body, string $url): void
     {
+        if (isset(self::FEATURE[$event]) && ! Package::has(self::FEATURE[$event])) {
+            return;
+        }
+
         rescue(function () use ($event, $title, $body, $url) {
             $admins = User::where('role', 'admin')->get()
                 ->reject(fn (User $admin) => $admin->adminAlertChannel($event) === 'off');
