@@ -135,4 +135,5 @@ Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified'])->prefix
     Route::post('/{tender}/kirim', [TenderController::class, 'submit'])->middleware('throttle:6,1,tender-submit')->name('submit');
     Route::post('/{tender}/batalkan', [TenderController::class, 'cancel'])->middleware('throttle:10,1,tender')->name('cancel');
     Route::get('/{tender}/dokumen', [TenderController::class, 'document'])->middleware('throttle:30,1,tender-file')->name('document');
+    Route::get('/{tender}/invoice', [InvoiceController::class, 'tender'])->middleware('throttle:30,1,tender-file')->name('invoice');
 });

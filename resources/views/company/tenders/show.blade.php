@@ -146,6 +146,7 @@
                 @if ($tender->isEditable())
                     <a class="btn btn-ink" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Ubah tender</a>
                 @endif
+                <a class="btn btn-line" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> {{ $paid ? 'Unduh invoice' : 'Unduh invoice (perkiraan)' }}</a>
                 @if ($tender->document_path)
                     <a class="btn btn-line" href="{{ route('company.tenders.document', $tender) }}" target="_blank" rel="noopener"><i class="ph ph-file-pdf" aria-hidden="true"></i> Lihat dokumen tender</a>
                 @endif

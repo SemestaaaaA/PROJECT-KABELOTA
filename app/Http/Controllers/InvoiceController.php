@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
+use App\Models\Tender;
 use App\Support\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/** Invoice PDF downloads for the company that owns the posting or bundle. Anyone else gets 404. */
+/** Invoice PDF downloads for the company that owns the posting, bundle or tender. Anyone else gets 404. */
 class InvoiceController extends Controller
 {
     public function job(Request $request, JobPosting $job): Response
@@ -25,6 +26,14 @@ class InvoiceController extends Controller
         abort_if($purchase->status === 'ditolak', 404);
 
         return Invoice::forPurchase($purchase)->download();
+    }
+
+    /** Tender Proyek invoice (war_tender): also for a draft (estimate, Menunggu pembayaran). */
+    public function tender(Request $request, Tender $tender): Response
+    {
+        $this->ensureOwner($request, $tender->company_id);
+
+        return Invoice::forTender($tender)->download();
     }
 
     private function ensureOwner(Request $request, ?int $companyId): void

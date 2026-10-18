@@ -67,6 +67,7 @@
                 </p>
                 <div class="inbox-actions">
                     <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}">Lihat tender</a>
+                    <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
                     @if ($tender->isEditable())
                         <a class="btn btn-ink btn-sm tender-btn" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Ubah</a>
                         <a class="btn btn-accent btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}#kirim"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> {{ $tender->isPaid() ? 'Kirim ulang' : 'Kirim untuk verifikasi' }}</a>
