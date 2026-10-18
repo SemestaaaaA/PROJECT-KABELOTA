@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\JobPosting;
 use App\Support\AdminAlerts;
 use App\Support\JobPrices;
+use App\Support\Package;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -42,6 +43,8 @@ class JobPostingFlowController extends Controller
             return $redirect;
         }
 
+        $package = (string) $request->input('package');
+        $custom = Package::has('custom_duration') && array_key_exists($package, JobPrices::packages());
         $data = $request->validate([
             'title' => ['required', 'string', 'max:140'],
             'concentration' => ['nullable', Rule::in(config('kabelota.concentrations'))],
@@ -52,18 +55,25 @@ class JobPostingFlowController extends Controller
             'description' => ['required', 'string', 'min:30', 'max:3000'],
             'package' => ['required', Rule::in(array_keys(JobPrices::packages()))],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            // custom_duration: from the base days of the package up to max_days. Outside the package it is ignored.
+            'days' => $custom ? ['nullable', 'integer', 'between:'.JobPrices::days($package).','.JobPrices::maxDays()] : ['exclude'],
         ], [
             'payment_proof.required' => 'Unggah bukti transfer supaya admin bisa memverifikasi.',
-        ], [
+            'days.integer' => 'Isi lama tayang dengan angka hari.',
+        ] + ($custom ? ['days.between' => 'Lama tayang paket '.JobPrices::label($package).' antara '.JobPrices::days($package).' dan '.JobPrices::maxDays().' hari.'] : []), [
+            'days' => 'lama tayang',
             'title' => 'judul posisi', 'duration_months' => 'durasi', 'location' => 'lokasi',
             'description' => 'deskripsi', 'package' => 'paket', 'payment_proof' => 'bukti transfer',
         ]);
 
-        $job = $this->company($request)->jobPostings()->create(collect($data)->except('payment_proof')->all() + [
+        // The price is computed here from the stored price list, never taken from the form.
+        $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null);
+        $job = $this->company($request)->jobPostings()->create(collect($data)->except(['payment_proof', 'days'])->all() + [
             'status' => 'menunggu_verifikasi',
             'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
-            'price' => JobPrices::package($data['package']),
-            'closes_at' => today()->addDays(JobPrices::days($data['package'])),
+            'price' => $quote['total'],
+            'days' => $quote['days'],
+            'closes_at' => today()->addDays($quote['days']),
         ]);
 
         $package = JobPrices::label($job->package);

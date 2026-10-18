@@ -77,6 +77,29 @@ class JobPrices
         ])->all();
     }
 
+    /** Longest days on air a company can buy (custom_duration). */
+    public static function maxDays(): int
+    {
+        return (int) config('kabelota.max_days', 90);
+    }
+
+    /**
+     * Price of one posting. $days above the package's base days cost the per-day rate each (custom_duration);
+     * fewer days are never cheaper. Without custom_duration in the package the base days always apply.
+     *
+     * @return array{package: int, days: int, extra_days: int, extra: int, featured: int, total: int}
+     */
+    public static function quote(string $package, ?int $days = null): array
+    {
+        $base = self::days($package);
+        $days = Package::has('custom_duration') && $days !== null ? min(max($days, $base), self::maxDays()) : $base;
+        $extraDays = $days - $base;
+        $price = self::package($package);
+        $extra = $extraDays * self::extraDay();
+
+        return ['package' => $price, 'days' => $days, 'extra_days' => $extraDays, 'extra' => $extra, 'featured' => 0, 'total' => $price + $extra];
+    }
+
     public static function extraDay(): int
     {
         return self::all()['extra_day'];

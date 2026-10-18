@@ -64,6 +64,8 @@ class JobPostingResource extends Resource
             Select::make('location')->label('Lokasi')->options(array_combine(config('kabelota.locations'), config('kabelota.locations')))->required(),
             TextInput::make('duration_months')->label('Durasi (bulan)')->numeric()->required(),
             DatePicker::make('closes_at')->label('Tutup')->required(),
+            TextInput::make('days')->label('Lama tayang (hari)')->numeric()->integer()->minValue(1)->maxValue(365)
+                ->helperText('Hari tayang yang dibayar. Dipakai saat lowongan disetujui.'),
             Textarea::make('description')->label('Deskripsi')->rows(5)->columnSpanFull(),
         ]);
     }
@@ -79,6 +81,7 @@ class JobPostingResource extends Resource
                     ->formatStateUsing(fn ($state) => JobPrices::label((string) $state))
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
                 TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => JobPrices::rupiah($r->paidPrice()))->sortable(),
+                TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => self::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => ['menunggu_verifikasi' => 'warning', 'aktif' => 'success', 'ditolak' => 'danger'][$state] ?? 'gray'),
@@ -103,10 +106,10 @@ class JobPostingResource extends Resource
                     ->url(fn (JobPosting $r) => route('admin.file', ['bukti-transfer', $r->id]), shouldOpenInNewTab: true)
                     ->visible(fn (JobPosting $r) => (bool) $r->payment_proof_path),
                 Action::make('setujui')->label('Setujui')->icon(Heroicon::OutlinedCheckCircle)->color('success')
-                    ->requiresConfirmation()->modalDescription('Pastikan dana sudah masuk ke rekening. Lowongan langsung tayang.')
+                    ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => 'Pastikan dana '.JobPrices::rupiah($r->paidPrice()).' sudah masuk ke rekening. Lowongan langsung tayang '.$r->daysOnAir().' hari.')
                     ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                     ->action(function (JobPosting $r) {
-                        $r->update(['status' => 'aktif', 'approved_at' => now(), 'closes_at' => today()->addDays(JobPrices::days((string) $r->package))]);
+                        $r->update(['status' => 'aktif', 'approved_at' => now(), 'closes_at' => today()->addDays($r->daysOnAir())]);
                         AdminActivity::record('job_approved', $r, $r->title.($r->company ? " ({$r->company->name})" : ''));
                         $r->company?->user?->notify(new JobPostingApproved($r));
                         Notification::make()->title('Lowongan tayang')->success()->send();

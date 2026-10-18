@@ -92,6 +92,9 @@ return [
         'featured' => 100000, // Lowongan Disorot (featured_listing)
     ],
 
+    // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.
+    'max_days' => 90,
+
     'per_page' => 20,
 
     // HMTS membership levels. Confirm the exact terms with HMTS AD/ART.

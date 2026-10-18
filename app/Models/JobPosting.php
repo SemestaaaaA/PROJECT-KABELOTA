@@ -14,7 +14,7 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer'];
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer'];
     }
 
     protected static function booted(): void
@@ -22,6 +22,7 @@ class JobPosting extends Model
         // The price is fixed when the posting is created; later price changes do not touch it.
         static::creating(function (JobPosting $job) {
             $job->price ??= JobPrices::package((string) $job->package);
+            $job->days ??= JobPrices::days((string) $job->package);
         });
     }
 
@@ -51,6 +52,12 @@ class JobPosting extends Model
     public function paidPrice(): int
     {
         return (int) ($this->price ?? JobPrices::package((string) $this->package));
+    }
+
+    /** Days on air paid for; approval counts closes_at from here. */
+    public function daysOnAir(): int
+    {
+        return (int) ($this->days ?? JobPrices::days((string) $this->package));
     }
 
     public function packageLabel(): string

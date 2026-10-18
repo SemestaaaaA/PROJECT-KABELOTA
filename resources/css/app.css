@@ -529,6 +529,11 @@ a.doclink:hover { border-color: var(--ink); }
 .drop:hover { border-color: var(--ink); }
 .drop.is-err { border-color: var(--bad); }
 input.sr-only:focus-visible + * , .drop:focus-within { outline: 2px solid var(--yellow); }
+.price-lines { display: grid; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--r); padding: 14px 16px; background: var(--surface); }
+.price-lines dl { display: grid; gap: 6px; margin: 0; }
+.price-lines dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.price-lines dd { margin: 0; white-space: nowrap; }
+.price-lines .total { border-top: 1px solid var(--line-strong); padding-top: 6px; font-weight: 700; }
 .sum { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #111113; color: #F7F7F5; }
 .sum b { color: #F5B800; font-size: 20px; }
 .timeline { list-style: none; padding: 0; margin: 28px 0 0; display: grid; }
