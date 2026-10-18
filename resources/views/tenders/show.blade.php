@@ -70,14 +70,14 @@
                                 <td data-label="Pendidikan">{{ $p->education ?: 'Tidak disyaratkan' }}</td>
                                 <td data-label="SKK">{{ $p->skk_level ? (Tender::SKK_LEVELS[$p->skk_level] ?? $p->skk_level).' · '.$p->skk_field : 'Non SKK' }}</td>
                                 <td class="num" data-label="Pengalaman">{{ $p->experience_years ? $p->experience_years.' tahun' : 'Tidak disyaratkan' }}</td>
-                                <td class="num" data-label="Kuota"><span class="mono">{{ $p->quota }}</span> orang</td>
-                                <td data-label="Status">
+                                <td class="num" data-label="Kuota"><span><span class="mono">{{ $p->quota }}</span> orang</span></td>
+                                <td data-label="Status"><div>
                                     @if ($full)
                                         <span class="badge b-off"><i class="ph ph-lock-simple" aria-hidden="true"></i> Terisi</span>
                                     @else
                                         <span class="badge b-ok"><i class="ph ph-door-open" aria-hidden="true"></i> Tersedia</span> <span class="tp-left">sisa {{ $p->remainingSlots() }}</span>
                                     @endif
-                                </td>
+                                </div></td>
                                 <td class="tp-act" data-label="">
                                     @if ($applied)
                                         <a class="btn btn-sm btn-line" href="{{ route('talent.applications') }}"><i class="ph ph-check" aria-hidden="true"></i> Sudah melamar</a>
