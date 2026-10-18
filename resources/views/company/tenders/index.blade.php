@@ -72,6 +72,11 @@
                     @endswitch
                     @if ($tender->status === 'aktif') Terisi {{ $tender->filledCount() }} dari {{ $tender->headcount() }} orang. @endif
                 </p>
+                @if (isset($todo[$tender->id]))
+                    <ul class="todo-list" aria-label="Perlu tindakan">
+                        <x-tender-todo :group="$todo[$tender->id]" />
+                    </ul>
+                @endif
                 @if ($tab === 'riwayat' && in_array($tender->status, ['ditutup', 'kedaluwarsa'], true))
                     @include('company.tenders._fill')
                     @include('company.tenders._hired')

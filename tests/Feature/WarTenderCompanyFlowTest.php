@@ -10,6 +10,7 @@ use App\Models\Talent;
 use App\Models\Tender;
 use App\Models\User;
 use App\Notifications\ApplicationReceived;
+use App\Notifications\TenderApplicantsDigest;
 use App\Notifications\TenderApplicationClosed;
 use App\Notifications\TenderClosed;
 use App\Support\TenderClosing;
@@ -296,5 +297,68 @@ class WarTenderCompanyFlowTest extends TestCase
         $this->take($user, $app)->assertRedirect();
         $this->assertSame('diambil', $app->fresh()->status);
         $this->actingAs($this->hrd())->get(route('company.applicants', $job))->assertOk()->assertSee($talent->phone);
+    }
+
+    // ---- Grouped per tender: dashboard, Tender Saya, email digest ----
+
+    public function test_perlu_tindakan_shows_one_disclosure_row_per_tender(): void
+    {
+        $tender = $this->live();
+        $quiet = $this->live([['group' => 'ahli', 'title' => 'Ahli Sepi', 'quota' => 1]]);
+        $quiet->update(['title' => 'Tender Sepi Tanpa Aksi']);
+        foreach (['Ani', 'Bono', 'Cici'] as $name) {
+            [, $t] = $this->talent($name);
+            $this->application($this->position($tender, 'Operator Komputer'), $t);
+        }
+        [, $d] = $this->talent('Dodi');
+        $this->application($this->position($tender, 'Ahli Struktur'), $d, 'tawaran_kerja');
+
+        Model::preventLazyLoading();
+        foreach ([route('company.dashboard'), route('company.tenders.index')] as $url) {
+            $page = $this->actingAs($this->hrd())->get($url)->assertOk();
+            $html = $page->getContent();
+            $this->assertSame(1, substr_count($html, 'aria-controls="tt-'.$tender->id.'"'));
+            $page->assertSee('aria-expanded="false"', false)->assertSee('3 pelamar baru')->assertSee('1 menunggu jawaban')
+                ->assertSee('3 pelamar baru di Operator Komputer (Tenaga Pendukung)')
+                ->assertSee(route('company.tenders.applicants', [$tender, $this->position($tender, 'Operator Komputer'), 'status' => 'baru']), false)
+                ->assertDontSee('aria-controls="tt-'.$quiet->id.'"', false)
+                // Never one plain row per position next to the group.
+                ->assertDontSee('pelamar baru di Operator Komputer</span>', false);
+        }
+    }
+
+    public function test_tender_applicants_are_mailed_as_one_digest_per_tender_per_six_hours(): void
+    {
+        $tender = $this->live([['group' => 'pendukung', 'title' => 'Operator Komputer', 'quota' => 10], ['group' => 'pendukung', 'title' => 'Drafter', 'quota' => 10]]);
+        $hrd = $this->hrd();
+
+        for ($i = 0; $i < 10; $i++) {
+            [$user] = $this->talent('Pelamar '.$i);
+            $this->actingAs($user)->post(route('tenders.apply', [$tender, $this->position($tender, $i % 2 ? 'Drafter' : 'Operator Komputer')]))->assertRedirect();
+            $this->travel(5)->minutes();
+            $this->artisan('kabelota:tender-digest')->assertSuccessful();
+        }
+
+        Notification::assertSentToTimes($hrd, TenderApplicantsDigest::class, 1);
+        Notification::assertNotSentTo($hrd, ApplicationReceived::class);
+
+        // After the window the hourly command sends the other nine in one summary.
+        $this->travel(6)->hours();
+        $this->artisan('kabelota:tender-digest')->assertSuccessful();
+        $this->artisan('kabelota:tender-digest')->assertSuccessful();
+        $digests = Notification::sent($hrd, TenderApplicantsDigest::class);
+        $this->assertCount(2, $digests);
+        $this->assertSame(['Operator Komputer' => 4, 'Drafter' => 5], $digests->last()->counts);
+        $this->assertSame(route('company.tenders.show', $tender), $digests->last()->toMail($hrd)->actionUrl);
+    }
+
+    public function test_normal_job_applicants_still_mail_per_applicant(): void
+    {
+        $job = $this->company()->jobPostings()->open()->firstOrFail();
+        [$user] = $this->talent();
+        $this->actingAs($user)->post(route('jobs.apply', $job), ['message' => 'Siap.']);
+
+        Notification::assertSentTo($this->hrd(), ApplicationReceived::class);
+        Notification::assertNotSentTo($this->hrd(), TenderApplicantsDigest::class);
     }
 }

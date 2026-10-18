@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Tender;
+use App\Support\CompanyDashboardData;
 use App\Support\Invoice;
 use App\Support\JobPrices;
 use App\Support\ListQuery;
@@ -86,6 +87,8 @@ class TenderController extends Controller
             'filters' => $filters,
             'filtered' => collect($filters)->filter()->isNotEmpty(),
             'hasAny' => $company->tenders()->exists(),
+            // "Perlu tindakan" per tender, shown on its card (tenders without actions get nothing).
+            'todo' => (new CompanyDashboardData($company))->tenderTodo(),
         ]);
     }
 

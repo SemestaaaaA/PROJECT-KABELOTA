@@ -98,7 +98,7 @@ class Tender extends Model
     {
         return [
             'price' => 'integer', 'days' => 'integer', 'paid_positions' => 'integer', 'queue_number' => 'integer',
-            'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'closes_at' => 'date', 'closed_at' => 'datetime',
+            'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'closes_at' => 'date', 'closed_at' => 'datetime', 'last_applicant_digest_at' => 'datetime',
         ];
     }
 

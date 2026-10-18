@@ -10,6 +10,7 @@ use App\Models\Tender;
 use App\Notifications\ApplicationReceived;
 use App\Notifications\OfferAnswered;
 use App\Services\HiringDecision;
+use App\Support\TenderDigest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,10 @@ class TalentInboxController extends Controller
 
             return $this->submit($request, $talent, $job);
         });
+        // One "pelamar baru" email per tender per 6 hours, not one per applicant (see TenderDigest).
+        if ($created) {
+            TenderDigest::sendIfDue($tender);
+        }
 
         return redirect()->route('talent.applications')->with('status', $created
             ? "Lamaran untuk posisi \"{$job->title}\" di tender \"{$tender->title}\" terkirim. Profil dan CV Anda bisa dilihat perusahaan."
@@ -132,7 +137,7 @@ class TalentInboxController extends Controller
             ['message' => $data['message'] ?? null, 'status' => 'baru'],
         );
 
-        if ($application->wasRecentlyCreated) {
+        if ($application->wasRecentlyCreated && ! $job->isTenderPosition()) {
             $job->company->user?->notify(new ApplicationReceived($application));
         }
 
