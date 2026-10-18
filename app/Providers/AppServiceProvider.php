@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Notifications\JobFailedAlert;
 use App\Support\AdminAlerts;
+use App\Support\Package;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -24,6 +26,9 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+
+        // @feature('cms') ... @else ... @endfeature: markup only for features in this client's package.
+        Blade::if('feature', fn (string $feature): bool => Package::has($feature));
 
         // Catch N+1 queries while developing.
         Model::preventLazyLoading(app()->environment('local'));

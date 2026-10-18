@@ -8,6 +8,8 @@ use Filament\Widgets\ChartWidget;
 
 class RevenueChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 4;
 
     protected ?string $heading = 'Pendapatan per bulan';

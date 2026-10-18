@@ -1,9 +1,14 @@
 <?php
 
+use App\Models\Certification;
+use App\Models\JobPosting;
 use App\Models\User;
+use App\Notifications\SkkExpiring;
+use App\Services\HiringDecision;
+use App\Support\Package;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 Artisan::command('kabelota:make-admin {email}', function (string $email) {
     $user = User::where('email', $email)->first();
@@ -19,25 +24,32 @@ Artisan::command('kabelota:make-admin {email}', function (string $email) {
 })->purpose('Jadikan akun yang sudah terdaftar sebagai admin (untuk anggota QA)');
 
 Artisan::command('kabelota:close-expired', function () {
-    $closed = \App\Models\JobPosting::where('status', 'aktif')->whereDate('closes_at', '<', today())->update(['status' => 'ditutup']);
+    $closed = JobPosting::where('status', 'aktif')->whereDate('closes_at', '<', today())->update(['status' => 'ditutup']);
     $this->info("{$closed} lowongan ditutup karena masa tayang habis.");
 })->purpose('Tutup lowongan yang masa tayangnya sudah habis');
 
-Artisan::command('kabelota:job-offers', function (\App\Services\HiringDecision $hiring) {
+Artisan::command('kabelota:job-offers', function (HiringDecision $hiring) {
     $reminded = $hiring->remindDue();
     $expired = $hiring->expireDue();
     $this->info("{$reminded} pengingat terkirim, {$expired} tawaran kerja kedaluwarsa.");
 })->purpose('Ingatkan talenta dan tutup tawaran kerja yang lewat 7 hari');
 
 Artisan::command('kabelota:remind-skk', function () {
-    $due = \App\Models\Certification::query()
+    // SKK validity reminders are part of profile_completeness; the schedule keeps running, it just does nothing.
+    if (! Package::has('profile_completeness')) {
+        $this->info('Pengingat SKK tidak termasuk paket '.Package::label().', dilewati.');
+
+        return 0;
+    }
+
+    $due = Certification::query()
         ->whereNull('reminded_at')
         ->whereBetween('expires_at', [today(), today()->addDays(30)])
         ->with('talent.user')
         ->get();
 
     foreach ($due as $certification) {
-        $certification->talent?->user?->notify(new \App\Notifications\SkkExpiring($certification));
+        $certification->talent?->user?->notify(new SkkExpiring($certification));
         $certification->update(['reminded_at' => now()]);
     }
 
@@ -68,12 +80,18 @@ Artisan::command('kabelota:preflight', function () {
     $add = function (string $level, string $item, string $fix = '') use (&$checks) {
         $checks[] = [$level, $item, $fix];
     };
-    $placeholder = fn (?string $v, array $bad) => blank($v) || \Illuminate\Support\Str::contains((string) $v, $bad);
+    $placeholder = fn (?string $v, array $bad) => blank($v) || Str::contains((string) $v, $bad);
 
     app()->isProduction() ? $add('ok', 'APP_ENV=production') : $add('fail', 'APP_ENV='.app()->environment(), 'Set APP_ENV=production');
     config('app.debug') ? $add('fail', 'APP_DEBUG menyala', 'Set APP_DEBUG=false') : $add('ok', 'APP_DEBUG=false');
     filled(config('app.key')) ? $add('ok', 'APP_KEY terisi') : $add('fail', 'APP_KEY kosong', 'php artisan key:generate --show');
     str_starts_with((string) config('app.url'), 'https://') ? $add('ok', 'APP_URL memakai https') : $add('fail', 'APP_URL bukan https: '.config('app.url'), 'Isi domain asli, mis. https://kabelota.id');
+    $package = trim((string) config('kabelota.package'));
+    match (true) {
+        Package::valid() => $add('ok', 'Paket: '.Package::label()),
+        $package === '' => $add('fail', 'KABELOTA_PACKAGE kosong, semua fitur paket mati (dianggap basic)', 'Isi basic, standard, atau pro sesuai kontrak'),
+        default => $add('fail', "KABELOTA_PACKAGE tidak dikenal: $package (dianggap basic)", 'Isi basic, standard, atau pro sesuai kontrak'),
+    };
     config('kabelota.quick_login') ? $add('fail', 'Masuk cepat (HRD/Talenta tanpa akun) menyala', 'Set KABELOTA_QUICK_LOGIN=false') : $add('ok', 'Masuk cepat mati');
     config('session.secure') ? $add('ok', 'Cookie sesi hanya lewat https') : $add('warn', 'SESSION_SECURE_COOKIE belum true');
     config('queue.default') === 'sync' ? $add('warn', 'QUEUE_CONNECTION=sync, email memperlambat halaman') : $add('ok', 'Queue: '.config('queue.default'));

@@ -1,4 +1,5 @@
 @php
+    $skkCheck = \App\Support\Package::has('skk_verification');
     $active = collect([
         'q' => $filters['q'] ?? null,
         'tipe' => isset($filters['tipe']) ? ucfirst($filters['tipe']) : null,
@@ -6,7 +7,7 @@
         'jabatan' => $filters['jabatan'] ?? null,
         'pengalaman' => isset($filters['pengalaman']) ? 'Min. '.$filters['pengalaman'].' thn' : null,
         'lokasi' => $filters['lokasi'] ?? null,
-        'terverifikasi' => ! empty($filters['terverifikasi']) ? 'SKK terverifikasi' : null,
+        'terverifikasi' => $skkCheck && ! empty($filters['terverifikasi']) ? 'SKK terverifikasi' : null,
     ])->filter();
     $levels = array_map('intval', $filters['jenjang'] ?? []);
     $statuses = $filters['status'] ?? [];
@@ -21,7 +22,7 @@
         <dl class="pool">
             <div><dt>Talenta</dt><dd class="mono">{{ $pool['total'] }}</dd></div>
             <div><dt>Tersedia</dt><dd class="mono">{{ $pool['tersedia'] }}</dd></div>
-            <div><dt>SKK terverifikasi</dt><dd class="mono">{{ $pool['verified'] }}</dd></div>
+            @if ($skkCheck)<div><dt>SKK terverifikasi</dt><dd class="mono">{{ $pool['verified'] }}</dd></div>@endif
         </dl>
     </div>
 
@@ -89,7 +90,7 @@
                     @endforeach
                 </div>
             </fieldset>
-            <label class="check-line"><input type="checkbox" name="terverifikasi" value="1" @checked(! empty($filters['terverifikasi']))> <i class="ph ph-seal-check" aria-hidden="true"></i> Hanya SKK terverifikasi</label>
+            @if ($skkCheck)<label class="check-line"><input type="checkbox" name="terverifikasi" value="1" @checked(! empty($filters['terverifikasi']))> <i class="ph ph-seal-check" aria-hidden="true"></i> Hanya SKK terverifikasi</label>@endif
             <noscript><button class="btn btn-ink btn-sm" type="submit">Terapkan</button></noscript>
             @if ($activeCount)<a class="textlink" href="{{ route('talents.index', ['view' => $view]) }}" style="font-size:14px">Hapus semua filter</a>@endif
             </div>
@@ -105,9 +106,10 @@
                     ['Tersedia sekarang', 'ph-lightning', $hasStatus, request()->fullUrlWithQuery(['status' => $hasStatus ? array_values(array_diff($statuses, ['tersedia'])) : [...$statuses, 'tersedia'], 'page' => null])],
                     ['Ahli Muda ke atas', 'ph-medal', $ahli, request()->fullUrlWithQuery(['jenjang' => $ahli ? array_values(array_diff($levels, [7, 8, 9])) : array_values(array_unique([...$levels, 7, 8, 9])), 'page' => null])],
                     ['Intern for Hire', 'ph-student', ($filters['tipe'] ?? null) === 'mahasiswa', $toggle('tipe', ($filters['tipe'] ?? null) === 'mahasiswa', 'mahasiswa')],
-                    ['SKK terverifikasi', 'ph-seal-check', ! empty($filters['terverifikasi']), $toggle('terverifikasi', ! empty($filters['terverifikasi']), 1)],
+                    $skkCheck ? ['SKK terverifikasi', 'ph-seal-check', ! empty($filters['terverifikasi']), $toggle('terverifikasi', ! empty($filters['terverifikasi']), 1)] : null,
                     ['Domisili Palu', 'ph-map-pin', ($filters['lokasi'] ?? null) === 'Palu', $toggle('lokasi', ($filters['lokasi'] ?? null) === 'Palu', 'Palu')],
                 ];
+                $quick = array_filter($quick);
             @endphp
             <div class="quick" role="group" aria-label="Filter cepat">
                 @foreach ($quick as [$label, $icon, $on, $url])

@@ -7,6 +7,8 @@ use Filament\Widgets\ChartWidget;
 
 class ConcentrationChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 5;
 
     protected int|string|array $columnSpan = ['default' => 'full', 'md' => 1, 'xl' => 2];

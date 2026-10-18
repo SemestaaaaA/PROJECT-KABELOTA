@@ -9,17 +9,18 @@ use App\Filament\Resources\Talent\Widgets\TalentStats;
 use App\Models\AdminActivity;
 use App\Models\Talent;
 use App\Notifications\SkkReviewed;
+use App\Support\Package;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Notifications\Notification;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -70,7 +71,8 @@ class TalentResource extends Resource
                         (bool) $r->skk_scan_path => 'Perlu dicek',
                         default => 'Belum ada',
                     })
-                    ->color(fn ($state) => ['Terverifikasi' => 'success', 'Ditolak' => 'danger', 'Perlu dicek' => 'warning'][$state] ?? 'gray'),
+                    ->color(fn ($state) => ['Terverifikasi' => 'success', 'Ditolak' => 'danger', 'Perlu dicek' => 'warning'][$state] ?? 'gray')
+                    ->visible(fn () => Package::has('skk_verification')),
                 TextColumn::make('hmts_status')->label('HMTS')->formatStateUsing(fn ($state) => config("kabelota.hmts_statuses.$state"))->toggleable(),
                 TextColumn::make('created_at')->label('Daftar')->since()->sortable(),
             ])
@@ -78,7 +80,8 @@ class TalentResource extends Resource
                 SelectFilter::make('type')->label('Status')->options(['alumni' => 'Alumni', 'mahasiswa' => 'Mahasiswa']),
                 SelectFilter::make('hmts_status')->label('HMTS')->options(config('kabelota.hmts_statuses')),
                 Filter::make('skk_queue')->label('SKK perlu dicek')
-                    ->query(fn (Builder $query) => $query->whereNotNull('skk_scan_path')->whereNull('skk_verified_at')->whereNull('skk_review_note')),
+                    ->query(fn (Builder $query) => $query->whereNotNull('skk_scan_path')->whereNull('skk_verified_at')->whereNull('skk_review_note'))
+                    ->visible(fn () => Package::has('skk_verification')),
                 SelectFilter::make('jenjang')->label('Jenjang SKK')->multiple()
                     ->options(collect(config('kabelota.jenjang'))->mapWithKeys(fn ($label, $level) => [$level => "$level · $label"])->all())
                     ->query(fn (Builder $query, array $data) => $query->when(
@@ -107,7 +110,7 @@ class TalentResource extends Resource
                 Action::make('verifikasi_skk')->label('Verifikasi SKK')->icon(Heroicon::OutlinedCheckBadge)->color('success')
                     ->requiresConfirmation()
                     ->modalDescription(fn (Talent $r) => 'Pastikan scan cocok dengan: '.$r->certifications->map(fn ($c) => "{$c->jabatan_kerja} jenjang {$c->jenjang} ({$c->registration_number})")->implode('; ').'.')
-                    ->visible(fn (Talent $r) => $r->skk_scan_path && $r->certifications->isNotEmpty() && ! $r->isSkkVerified())
+                    ->visible(fn (Talent $r) => Package::has('skk_verification') && $r->skk_scan_path && $r->certifications->isNotEmpty() && ! $r->isSkkVerified())
                     ->action(function (Talent $r) {
                         $r->update(['skk_verified_at' => now(), 'skk_review_note' => null]);
                         AdminActivity::record('skk_verified', $r, $r->name);
@@ -115,7 +118,7 @@ class TalentResource extends Resource
                         Notification::make()->title("SKK {$r->name} terverifikasi")->success()->send();
                     }),
                 Action::make('tolak_skk')->label('Tolak SKK')->icon(Heroicon::OutlinedXCircle)->color('danger')
-                    ->visible(fn (Talent $r) => $r->skk_scan_path && ! $r->skk_review_note)
+                    ->visible(fn (Talent $r) => Package::has('skk_verification') && $r->skk_scan_path && ! $r->skk_review_note)
                     ->schema([Textarea::make('note')->label('Catatan (dikirim ke talenta)')->required()->default('Scan tidak terbaca atau nomor registrasi tidak sesuai dengan profil.')])
                     ->action(function (Talent $r, array $data) {
                         $r->update(['skk_verified_at' => null, 'skk_review_note' => $data['note']]);

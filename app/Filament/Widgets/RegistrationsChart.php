@@ -8,6 +8,8 @@ use Filament\Widgets\ChartWidget;
 
 class RegistrationsChart extends ChartWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 3;
 
     protected ?string $heading = 'Pendaftaran per minggu';

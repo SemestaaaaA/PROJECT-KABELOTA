@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Support\Package;
 use Filament\Widgets\Widget;
 
 /** Umami's public share page embedded in the dashboard. Shown only when UMAMI_SHARE_URL is set. */
@@ -15,6 +16,6 @@ class VisitorsWidget extends Widget
 
     public static function canView(): bool
     {
-        return filled(config('kabelota.analytics.share_url'));
+        return Package::has('admin_dashboard') && filled(config('kabelota.analytics.share_url'));
     }
 }

@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 /** Who actually uses Kabelota: verified companies ranked by activity in the last 90 days. */
 class TopCompaniesTable extends TableWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 8;
 
     protected static ?string $heading = 'Perusahaan teraktif (90 hari)';

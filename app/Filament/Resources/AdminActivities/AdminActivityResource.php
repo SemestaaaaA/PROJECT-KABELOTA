@@ -6,6 +6,7 @@ use App\Filament\Resources\AdminActivities\Pages\ListAdminActivities;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\AdminActivity;
 use App\Models\User;
+use App\Support\Package;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -15,7 +16,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-/** Read-only audit trail: who verified or rejected what, and when. */
+/** Read-only audit trail: who verified or rejected what, and when. Part of `admin_profile`; logging itself always runs. */
 class AdminActivityResource extends Resource
 {
     protected static ?string $model = AdminActivity::class;
@@ -29,6 +30,11 @@ class AdminActivityResource extends Resource
     protected static ?string $navigationLabel = 'Riwayat aktivitas';
 
     protected static ?int $navigationSort = 99;
+
+    public static function canAccess(): bool
+    {
+        return Package::has('admin_profile') && parent::canAccess();
+    }
 
     public static function canCreate(): bool
     {

@@ -10,10 +10,12 @@ use App\Models\Company;
 use App\Models\ContactMessage;
 use App\Models\JobPosting;
 use App\Models\Talent;
+use App\Support\Package;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /** What the admin has to act on today, oldest item first. */
 class ActionQueue extends StatsOverviewWidget
@@ -39,16 +41,16 @@ class ActionQueue extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        return [
+        return array_values(array_filter([
             $this->queue('Verifikasi perusahaan', Company::where('status', 'menunggu'), Heroicon::OutlinedBuildingOffice2,
                 CompanyResource::getUrl('index', ['filters' => ['status' => ['value' => 'menunggu']]])),
             $this->queue('Bukti transfer lowongan', JobPosting::where('status', 'menunggu_verifikasi'), Heroicon::OutlinedBanknotes,
                 JobPostingResource::getUrl('index', ['filters' => ['status' => ['value' => 'menunggu_verifikasi']]])),
-            $this->queue('Scan SKK perlu dicek', Talent::whereNotNull('skk_scan_path')->whereNull('skk_verified_at')->whereNull('skk_review_note'), Heroicon::OutlinedCheckBadge,
-                TalentResource::getUrl('index', ['filters' => ['skk_queue' => ['isActive' => true]]])),
+            Package::has('skk_verification') ? $this->queue('Scan SKK perlu dicek', Talent::whereNotNull('skk_scan_path')->whereNull('skk_verified_at')->whereNull('skk_review_note'), Heroicon::OutlinedCheckBadge,
+                TalentResource::getUrl('index', ['filters' => ['skk_queue' => ['isActive' => true]]])) : null,
             $this->queue('Pesan kontak 7 hari', ContactMessage::where('created_at', '>=', now()->subWeek()), Heroicon::OutlinedChatBubbleLeftRight,
                 ContactMessageResource::getUrl('index'), warn: false),
-        ];
+        ]));
     }
 
     private function queue(string $label, Builder $query, Heroicon $icon, string $url, bool $warn = true): Stat
@@ -58,7 +60,7 @@ class ActionQueue extends StatsOverviewWidget
 
         return Stat::make($label, $count)
             ->icon($icon)
-            ->description($count ? 'Tertua masuk '.\Illuminate\Support\Carbon::parse($oldest)->diffForHumans() : 'Tidak ada antrean')
+            ->description($count ? 'Tertua masuk '.Carbon::parse($oldest)->diffForHumans() : 'Tidak ada antrean')
             ->descriptionIcon($count ? Heroicon::OutlinedClock : Heroicon::OutlinedCheckCircle)
             ->color($count ? ($warn ? 'warning' : 'info') : 'success')
             ->url($url);

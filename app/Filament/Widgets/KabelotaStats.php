@@ -15,6 +15,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Headline numbers: last 30 days against the 30 days before, with an 8-week sparkline each. */
 class KabelotaStats extends StatsOverviewWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 2;
 
     protected ?string $heading = 'Ringkasan 30 hari terakhir';

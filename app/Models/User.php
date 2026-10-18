@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Notifications\QueuedResetPassword;
+use App\Notifications\QueuedVerifyEmail;
+use App\Support\AdminAlerts;
+use App\Support\Package;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
@@ -13,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar, MustVerifyEmail
 {
@@ -38,12 +43,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     // Auth emails go through the queue (see QueuedVerifyEmail / QueuedResetPassword).
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new \App\Notifications\QueuedVerifyEmail);
+        $this->notify(new QueuedVerifyEmail);
     }
 
     public function sendPasswordResetNotification($token): void
     {
-        $this->notify(new \App\Notifications\QueuedResetPassword($token));
+        $this->notify(new QueuedResetPassword($token));
     }
 
     // Admin two-factor login (authenticator app) for the Filament panel.
@@ -126,18 +131,19 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->isCompany() && $this->company?->isVerified();
     }
 
-    /** Admin profile photo (re-encoded WebP on the public disk); null lets Filament show initials. */
+    /** Admin profile photo (re-encoded WebP on the public disk); null lets Filament show initials. Part of `admin_profile`. */
     public function getFilamentAvatarUrl(): ?string
     {
-        return $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null;
+        return $this->avatar_path && Package::has('admin_profile') ? Storage::disk('public')->url($this->avatar_path) : null;
     }
 
     /** How this admin wants an AdminAlerts event delivered: 'bell' (default), 'bell_email' or 'off'. */
     public function adminAlertChannel(string $event): string
     {
-        $channel = $this->notification_prefs[$event] ?? null;
+        // The per-event choice lives on the extended profile page; without it every admin gets the default.
+        $channel = Package::has('admin_profile') ? ($this->notification_prefs[$event] ?? null) : null;
 
-        return array_key_exists((string) $channel, \App\Support\AdminAlerts::CHANNELS) ? $channel : 'bell';
+        return array_key_exists((string) $channel, AdminAlerts::CHANNELS) ? $channel : 'bell';
     }
 
     public function canAccessPanel(Panel $panel): bool

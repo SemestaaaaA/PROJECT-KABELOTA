@@ -254,7 +254,7 @@
         <div class="wrap base"><span>© {{ date('Y') }} Kabelota · Palu, Sulawesi Tengah</span><span>Foto sementara dari Unsplash</span></div>
     </footer>
 
-    @if ($me?->isAdmin())
+    @if ($me?->isAdmin() && \App\Support\Package::has('cms'))
         {{-- Mode CMS: admins edit the marketing copy in place. Works without JS (plain form, back to this page). --}}
         @php($cmsEdit = \App\Support\SiteText::editing())
         <form class="cms-toggle" method="post" action="{{ route('cms.mode') }}" data-cms-toggle>

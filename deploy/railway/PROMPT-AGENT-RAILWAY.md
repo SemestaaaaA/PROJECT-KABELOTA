@@ -19,6 +19,7 @@ LANGKAH
    - APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}} (atau domain publiknya, harus https)
    - SESSION_DRIVER=database, SESSION_SECURE_COOKIE=true, CACHE_STORE=database, QUEUE_CONNECTION=database
    - Database MySQL: DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD harus merujuk ke service MySQL lewat reference variable (mis. ${{MySQL.MYSQLHOST}}, ${{MySQL.MYSQLPORT}}, ${{MySQL.MYSQLDATABASE}}, ${{MySQL.MYSQLUSER}}, ${{MySQL.MYSQLPASSWORD}}). Pakai host internal (private network), bukan host publik.
+   - KABELOTA_PACKAGE berisi basic, standard, atau pro (sesuai paket klien)
    - KABELOTA_QUICK_LOGIN=true, KABELOTA_ADMIN_PASSWORD terisi (minimal 12 karakter), KABELOTA_OPS_EMAIL terisi
    - MAIL_MAILER=brevo, MAIL_FROM_ADDRESS terisi
    Kalau ada yang hilang atau salah, usulkan perbaikannya dan minta persetujuan saya sebelum menyimpan.

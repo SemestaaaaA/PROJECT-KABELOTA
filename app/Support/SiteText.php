@@ -152,10 +152,16 @@ class SiteText
         return in_array($key, self::KEYS, true);
     }
 
-    /** True for an admin who switched on Mode edit (POST /cms/mode). */
+    /** True for an admin who switched on Mode edit (POST /cms/mode). Never outside a package with the CMS. */
     public static function editing(): bool
     {
-        return (bool) (auth()->user()?->isAdmin() && session('cms_edit'));
+        return Package::has('cms') && auth()->user()?->isAdmin() && session('cms_edit');
+    }
+
+    /** What `<x-cms>` prints: the override, or null for the Blade default (always the default without the CMS). */
+    public static function display(string $key): ?string
+    {
+        return Package::has('cms') ? self::get($key) : null;
     }
 
     /**

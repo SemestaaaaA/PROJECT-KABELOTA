@@ -6,6 +6,25 @@ return [
     // Tombol "coba tanpa akun sebagai HRD / Talenta" di popup Masuk. Nyalakan untuk demo dan QA, matikan saat launch.
     'quick_login' => (bool) env('KABELOTA_QUICK_LOGIN', false),
 
+    // Paket yang dibeli klien: basic, standard, atau pro. Fitur di luar paket tidak tampil sama sekali (menu,
+    // tombol, dan rute hilang), datanya tetap tersimpan. Nilai kosong atau tidak dikenal dianggap basic.
+    'package' => env('KABELOTA_PACKAGE', 'pro'),
+
+    // Fitur => paket minimal (urutan basic < standard < pro). Dicek lewat App\Support\Package::has().
+    'features' => [
+        'cms' => 'standard',                  // Mode edit teks halaman marketing
+        'skk_verification' => 'standard',     // Antrean dan aksi verifikasi SKK admin, tanda "SKK Terverifikasi"
+        'profile_completeness' => 'standard', // Indikator kelengkapan profil, tanda dan pengingat masa berlaku SKK
+        'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
+        'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
+        // Disiapkan untuk fitur berikutnya (belum dibangun).
+        'price_settings' => 'standard',
+        'custom_duration' => 'standard',
+        'featured_listing' => 'standard',
+        'endorsement' => 'standard',
+        'job_bundle' => 'pro',
+    ],
+
     // Server QA (APP_ENV=staging): pita "Versi QA" + tautan Google Form untuk melapor masalah.
     'qa_form_url' => env('KABELOTA_QA_FORM_URL'),
 

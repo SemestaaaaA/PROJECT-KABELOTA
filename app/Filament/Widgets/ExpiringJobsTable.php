@@ -10,6 +10,8 @@ use Filament\Widgets\TableWidget;
 
 class ExpiringJobsTable extends TableWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 10;
 
     protected static ?string $heading = 'Lowongan berakhir dalam 14 hari';

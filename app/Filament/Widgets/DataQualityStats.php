@@ -11,6 +11,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** How usable the talent pool is for companies: photos, CVs, verified and valid SKK. */
 class DataQualityStats extends StatsOverviewWidget
 {
+    use Concerns\OnlyOnProDashboard;
+
     protected static ?int $sort = 11;
 
     protected ?string $heading = 'Kualitas data talenta';

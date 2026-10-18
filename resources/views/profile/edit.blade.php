@@ -78,10 +78,12 @@
         <div class="err-box" role="alert" style="margin-bottom:16px">Ada {{ $errors->count() }} isian yang perlu diperbaiki. Kolom yang bermasalah ditandai merah.</div>
     @endif
 
+    @feature('profile_completeness')
     <div class="mobile-progress" aria-hidden="true">
         <span>Kelengkapan profil</span><b class="mono" x-text="percent() + '%'"></b>
         <div class="bar"><span :style="'width:' + percent() + '%'"></span></div>
     </div>
+    @endfeature
 
     <div class="wizard">
     <form method="post" action="{{ route('profile.store') }}" enctype="multipart/form-data" class="formcard" novalidate>
@@ -299,6 +301,7 @@
             </div>
         </article>
 
+        @feature('profile_completeness')
         <div class="meter">
             <div class="meter-h"><b>Kelengkapan profil</b><span class="mono" x-text="percent() + '%'"></span></div>
             <div class="bar" role="progressbar" aria-label="Kelengkapan profil" :aria-valuenow="percent()" aria-valuemin="0" aria-valuemax="100"><span :style="'width:' + percent() + '%'"></span></div>
@@ -309,6 +312,7 @@
             </ul>
             <p class="demo-note">Profil yang lengkap lebih mudah dinilai HRD, terutama CV dan SKK.</p>
         </div>
+        @endfeature
     </aside>
     </div>
 </div>
