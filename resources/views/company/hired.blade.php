@@ -72,7 +72,9 @@
                         <div><dt class="lbl">Posisi</dt><dd>{{ $hire->job_offer_position }}</dd></div>
                         <div><dt class="lbl">Mulai kerja</dt><dd class="mono">{{ $hire->job_offer_start_date?->translatedFormat('j M Y') ?? '-' }}</dd></div>
                         <div><dt class="lbl">Diambil</dt><dd class="mono">{{ $hire->{$hire::ANSWERED_AT}?->translatedFormat('j M Y') ?? '-' }}</dd></div>
-                        @if ($hire->typeKey() === 'lamaran')<div><dt class="lbl">Lowongan</dt><dd>{{ $hire->jobPosting->title }}</dd></div>@endif
+                        @if ($hire->typeKey() === 'lamaran' && $hire->jobPosting->tender)
+                            <div><dt class="lbl">Tender Proyek</dt><dd><a class="textlink" href="{{ route('company.tenders.show', $hire->jobPosting->tender) }}">{{ $hire->jobPosting->tender->title }}</a></dd></div>
+                        @elseif ($hire->typeKey() === 'lamaran')<div><dt class="lbl">Lowongan</dt><dd>{{ $hire->jobPosting->title }}</dd></div>@endif
                     </dl>
                     <div class="contact-reveal hire-contact">
                         <a href="tel:{{ $t->phone }}" class="mono"><i class="ph ph-phone" aria-hidden="true"></i> {{ $t->phone }}</a>

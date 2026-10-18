@@ -67,7 +67,8 @@ trait HasJobOffer
     public function talentHistoryNote(): string
     {
         return match ($this->status) {
-            'ditutup' => 'Ditutup otomatis karena Anda mengambil tawaran kerja lain.',
+            // A Tender Proyek application closed because the position filled or the tender closed keeps its message.
+            'ditutup' => $this->typeKey() === 'lamaran' && filled($this->company_note) ? $this->company_note : 'Ditutup otomatis karena Anda mengambil tawaran kerja lain.',
             'kedaluwarsa' => 'Tawaran kerja tidak dijawab dalam 7 hari.',
             // A rejection after a job offer was sent always came from the talent; before it, an application
             // was rejected by the company and an Ajukan Rekrut by the talent.

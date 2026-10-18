@@ -11,6 +11,7 @@ use App\Notifications\JobOfferExpired;
 use App\Notifications\JobOfferReceived;
 use App\Notifications\JobOfferReminder;
 use App\Notifications\ProcessClosed;
+use App\Support\TenderClosing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,9 @@ class HiringDecision
             // Same lock as accept(): a talent who just took another offer is no longer available, so no new pending offer.
             $availability = Talent::whereKey($record->talent_id)->lockForUpdate()->firstOrFail()->availability;
             abort_unless($availability->acceptsOffers(), 422, $availability->offerRefusedMessage());
+            // Tender Proyek: a filled position (or a closed tender) takes no more job offers.
+            $position = TenderClosing::lockPosition($record);
+            abort_if($position && TenderClosing::refusesOffers($position), 422, TenderClosing::FULL_MESSAGE);
 
             $updated = $record->newQuery()->whereKey($record->getKey())->whereIn('status', $record::OFFERABLE_FROM)->update([
                 'status' => 'tawaran_kerja',
@@ -69,13 +73,17 @@ class HiringDecision
 
     public function accept(RecruitmentOffer|JobApplication $record, ?string $farewell): void
     {
-        [$chosen, $closed] = DB::transaction(function () use ($record, $farewell) {
+        [$chosen, $closed, $tenderClosed] = DB::transaction(function () use ($record, $farewell) {
             // Lock the talent row so two "Ambil" clicks are handled one after the other.
             $talent = Talent::whereKey($record->talent_id)->lockForUpdate()->firstOrFail();
+            // Tender Proyek position: lock tender and position before the record (same order as TenderClosing::close).
+            $position = TenderClosing::lockPosition($record);
             $chosen = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
             abort_unless($chosen->isJobOffer() && $chosen->job_offer_expires_at?->isFuture(), 422, 'Tawaran kerja ini sudah tidak berlaku.');
+            abort_if($position && TenderClosing::refusesOffers($position), 422, TenderClosing::FULL_MESSAGE);
 
             $chosen->update(['status' => 'diambil', $chosen::ANSWERED_AT => now()]);
+            $tenderClosed = $position ? TenderClosing::afterHire($position) : [[], null];
 
             $closed = self::openFor($talent)->reject(fn ($other) => $other->is($chosen))->values();
             foreach ($closed as $other) {
@@ -84,8 +92,10 @@ class HiringDecision
 
             $talent->update(['availability' => Availability::TerikatKontrak]);
 
-            return [$chosen, $closed];
+            return [$chosen, $closed, $tenderClosed];
         });
+
+        TenderClosing::notify(...$tenderClosed);
 
         $chosen->companyUser()?->notify(new JobOfferAnswered($chosen));
 

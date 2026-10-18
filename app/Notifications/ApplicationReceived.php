@@ -15,7 +15,6 @@ class ApplicationReceived extends KabelotaMail
         $job = $this->application->jobPosting;
 
         $talent = $this->application->talent;
-        // Tender Proyek position: the per-position applicants page comes with W4, so link to the tender for now.
         $tender = $job->tender_id ? $job->tender : null;
         $mail = (new MailMessage)
             ->subject("Pelamar baru: {$job->title}")
@@ -26,6 +25,6 @@ class ApplicationReceived extends KabelotaMail
             'Pelamar' => Str::before($talent->name, ','),
             'Keahlian' => $talent->headline,
         ])
-            ->action($tender ? 'Lihat Tender' : 'Lihat Pelamar', $tender ? route('company.tenders.show', $tender) : route('company.applicants', $job));
+            ->action('Lihat Pelamar', $tender ? route('company.tenders.applicants', [$tender, $job]) : route('company.applicants', $job));
     }
 }

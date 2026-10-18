@@ -39,7 +39,7 @@
             @if ($app->isJobOffer())
                 <x-job-offer-panel :record="$app" :others="$openProcesses" />
             @elseif ($app->status === 'ditutup')
-                <p class="demo-note">Ditutup otomatis karena Anda mengambil tawaran kerja lain.</p>
+                <p class="demo-note">{{ $app->talentHistoryNote() }}</p>
             @elseif ($app->status === 'kedaluwarsa')
                 <p class="demo-note">Tawaran kerja kedaluwarsa karena tidak dijawab dalam 7 hari.</p>
             @elseif ($app->status === 'ditolak' && $app->company_note)

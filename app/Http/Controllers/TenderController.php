@@ -8,6 +8,7 @@ use App\Support\Invoice;
 use App\Support\JobPrices;
 use App\Support\ListQuery;
 use App\Support\Package;
+use App\Support\TenderClosing;
 use App\Support\TenderPositions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -67,7 +68,10 @@ class TenderController extends Controller
         $tenders = $base()->inTab($tab)
             ->when($filters['status'], fn (Builder $q, string $status) => $q->where('status', $status))
             ->withSum('positions as headcount', 'quota')
+            ->withSum('positions as filled', 'filled_count')
             ->withCount('positions')
+            // Riwayat: the summary per kelompok and the talents hired, with contact (they took the job offer).
+            ->when($tab === 'riwayat', fn (Builder $q) => $q->with(['positions.applications' => self::hiredApplications()]))
             ->latest('updated_at')->orderByDesc('id')
             ->paginate(config('kabelota.per_page'))->withQueryString();
 
@@ -119,7 +123,8 @@ class TenderController extends Controller
             return $this->notVerified();
         }
         $this->ensureOwner($request, $tender);
-        $tender->load('positions');
+        $tender->load(['positions' => fn ($q) => $q->withCount(['applications', 'applications as new_applications_count' => fn ($a) => $a->where('status', 'baru')]),
+            'positions.applications' => self::hiredApplications()]);
         $tender->setRelation('company', $company);
 
         return view('company.tenders.show', [
@@ -267,6 +272,32 @@ class TenderController extends Controller
         return redirect()->route('company.tenders.show', $tender)->with('toast', $cancelled->isPaid()
             ? 'Tender dibatalkan. Hubungi admin Kabelota untuk pengembalian dana.'
             : 'Tender dibatalkan.');
+    }
+
+    /**
+     * Tutup tender: a live tender stops taking applications now. Open applications are closed politely and their
+     * talents told; hired talents and the invoice stay in Riwayat.
+     */
+    public function close(Request $request, Tender $tender): RedirectResponse
+    {
+        if (! $this->company($request)) {
+            return $this->notVerified();
+        }
+        $this->ensureOwner($request, $tender);
+
+        if (! TenderClosing::close($tender, 'ditutup', TenderClosing::MANUAL_NOTE)) {
+            return redirect()->route('company.tenders.show', $tender)
+                ->with('toast', ['message' => 'Hanya tender yang sedang tayang yang bisa ditutup.', 'type' => 'warning']);
+        }
+
+        return redirect()->route('company.tenders.show', $tender)
+            ->with('toast', 'Tender ditutup. Pelamar yang belum diproses sudah diberi tahu, talenta yang direkrut ada di Riwayat.');
+    }
+
+    /** Only the hires (diambil) of each position, with the talent, oldest first. */
+    private static function hiredApplications(): \Closure
+    {
+        return fn ($q) => $q->where('status', 'diambil')->with('talent')->orderBy('status_changed_at')->orderBy('id');
     }
 
     /** The company's own tender document (private disk). */

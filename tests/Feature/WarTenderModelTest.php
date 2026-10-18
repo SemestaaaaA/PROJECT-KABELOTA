@@ -213,7 +213,8 @@ class WarTenderModelTest extends TestCase
 
         // The company's own normal pages.
         $this->actingAs($this->hrd())->get('/perusahaan/lowongan')->assertOk()->assertDontSee('Posisi Tender Rahasia');
-        $this->get(route('company.applicants', $position->id))->assertNotFound();
+        // The old applicants URL (email links) moves to the position page under the tender (W4).
+        $this->get(route('company.applicants', $position->id))->assertRedirect(route('company.tenders.applicants', [$position->tender_id, $position->id]));
 
         // Admin: postings resource and counts.
         $this->actingAs($this->admin());

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 
 /**
@@ -246,6 +247,22 @@ class Tender extends Model
         }
 
         return (int) $this->positions->sum('quota');
+    }
+
+    /** People hired so far (sum of filled_count), from the loaded positions or a withSum('positions as filled') column. */
+    public function filledCount(): int
+    {
+        if (array_key_exists('filled', $this->attributes)) {
+            return (int) $this->attributes['filled'];
+        }
+
+        return (int) $this->positions->sum('filled_count');
+    }
+
+    /** Applications to all positions (read-only counts for the admin table). */
+    public function applications(): HasManyThrough
+    {
+        return $this->hasManyThrough(JobApplication::class, JobPosting::class);
     }
 
     /** Next number in the verification queue: after the highest one still waiting. */

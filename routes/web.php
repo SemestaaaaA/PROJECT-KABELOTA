@@ -125,7 +125,7 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::get('/perusahaan/talenta-direkrut', [CompanyDashboardController::class, 'hired'])->name('company.hired');
     Route::get('/perusahaan/lowongan', [CompanyDashboardController::class, 'jobs'])->name('company.jobs');
     Route::post('/perusahaan/lowongan/{job}/tutup', [CompanyDashboardController::class, 'closeJob'])->name('company.jobs.close');
-    Route::get('/perusahaan/lowongan/{job}/pelamar', [CompanyDashboardController::class, 'applicants'])->name('company.applicants');
+    Route::get('/perusahaan/lowongan/{job}/pelamar', [CompanyDashboardController::class, 'applicants'])->whereNumber('job')->name('company.applicants');
     Route::post('/perusahaan/lamaran/{application}/status', [CompanyDashboardController::class, 'updateApplication'])->middleware('throttle:60,1')->name('company.applications.update');
     // Bundel lowongan prabayar (job_bundle, pro): 404 outside the package.
     Route::get('/perusahaan/kredit', [CompanyCreditController::class, 'show'])->middleware('feature:job_bundle')->name('company.credits');
@@ -145,6 +145,8 @@ Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified'])->prefix
     Route::put('/{tender}', [TenderController::class, 'update'])->middleware('throttle:20,1,tender')->name('update');
     Route::post('/{tender}/kirim', [TenderController::class, 'submit'])->middleware('throttle:6,1,tender-submit')->name('submit');
     Route::post('/{tender}/batalkan', [TenderController::class, 'cancel'])->middleware('throttle:10,1,tender')->name('cancel');
+    Route::post('/{tender}/tutup', [TenderController::class, 'close'])->middleware('throttle:10,1,tender')->name('close');
+    Route::get('/{tender}/posisi/{position}/pelamar', [CompanyDashboardController::class, 'tenderApplicants'])->whereNumber('position')->name('applicants');
     Route::get('/{tender}/dokumen', [TenderController::class, 'document'])->middleware('throttle:30,1,tender-file')->name('document');
     Route::get('/{tender}/invoice', [InvoiceController::class, 'tender'])->middleware('throttle:30,1,tender-file')->name('invoice');
 });

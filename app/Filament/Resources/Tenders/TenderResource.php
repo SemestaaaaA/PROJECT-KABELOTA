@@ -123,7 +123,7 @@ class TenderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('company')->withCount('positions')->withSum('positions as headcount', 'quota'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('company')->withCount(['positions', 'applications'])->withSum('positions as headcount', 'quota')->withSum('positions as filled', 'filled_count'))
             // The queue first (oldest number first), then everything else newest first.
             ->defaultSort(fn (Builder $query) => $query
                 ->orderByRaw('case when status = ? then 0 else 1 end', ['menunggu'])
@@ -138,6 +138,10 @@ class TenderResource extends Resource
                 TextColumn::make('positions_count')->label('Posisi')
                     ->formatStateUsing(fn ($state, Tender $r) => $state.' posisi')
                     ->description(fn (Tender $r) => $r->headcount().' orang'),
+                // Read-only: people hired over people asked for, and applicants to all positions.
+                TextColumn::make('filled')->label('Terisi')
+                    ->state(fn (Tender $r) => $r->filledCount().'/'.$r->headcount())
+                    ->description(fn (Tender $r) => $r->applications_count.' pelamar'),
                 TextColumn::make('price')->label('Bayar')->formatStateUsing(fn ($state) => JobPrices::rupiah((int) $state))
                     ->description(fn (Tender $r) => $r->days.' hari tayang')->sortable(),
                 TextColumn::make('status')->badge()

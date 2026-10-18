@@ -5,6 +5,8 @@
     $paid = $tender->isPaid();
     $groups = $tender->positions->groupBy('group');
     $headcount = $tender->headcount();
+    // Approved at least once: positions have applicants, quota and a page of their own.
+    $live = in_array($tender->status, ['aktif', 'ditutup', 'kedaluwarsa'], true);
 @endphp
 <x-layouts.app :title="$tender->title.' · Tender Proyek · Kabelota'">
 <div class="wrap">
@@ -49,6 +51,11 @@
                 <p>Hubungi admin Kabelota bila ada pertanyaan atau pengembalian dana.</p>
             </div>
         </section>
+    @elseif (in_array($tender->status, ['ditutup', 'kedaluwarsa'], true))
+        <div class="tender-note" role="status">
+            <i class="ph {{ $tender->statusIcon() }}" aria-hidden="true"></i>
+            <div><b>Tender {{ mb_strtolower($tender->statusLabel()) }} {{ $tender->closed_at?->translatedFormat('j M Y') }}</b><p>{{ $tender->closed_note ? $tender->closed_note.'. ' : '' }}Talenta tidak bisa melamar lagi. Pelamar yang belum diproses sudah diberi tahu.</p></div>
+        </div>
     @elseif ($tender->status === 'dibatalkan')
         <div class="tender-note" role="status">
             <i class="ph ph-prohibit" aria-hidden="true"></i>
@@ -75,8 +82,29 @@
                     @if ($rows->isEmpty())
                         <p class="grp-empty">Tidak ada posisi di kelompok ini.</p>
                     @else
-                        <table class="tp-table">
+                        <table @class(['tp-table', 'tp-pub' => $live])>
                             <caption class="sr-only">{{ $glabel }}</caption>
+                            @if ($live)
+                                <thead><tr><th scope="col">Posisi</th><th scope="col">SKK</th><th scope="col" class="num">Pelamar</th><th scope="col" class="num">Terisi</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Pelamar</span></th></tr></thead>
+                                <tbody>
+                                    @foreach ($rows as $p)
+                                        <tr>
+                                            <td class="tp-cell-title" data-label="Posisi">{{ $p->title }}</td>
+                                            <td data-label="SKK">{{ $p->skk_level ? (Tender::SKK_LEVELS[$p->skk_level] ?? $p->skk_level).' · '.$p->skk_field : 'Non SKK' }}</td>
+                                            <td class="num" data-label="Pelamar"><span><span class="mono">{{ $p->applications_count }}</span> pelamar @if ($p->new_applications_count)<span class="badge b-new">{{ $p->new_applications_count }} baru</span>@endif</span></td>
+                                            <td class="num mono" data-label="Terisi">{{ $p->filled_count }}/{{ $p->quota }}</td>
+                                            <td data-label="Status"><div>
+                                                @if ($p->isFull())
+                                                    <span class="badge b-off"><i class="ph ph-lock-simple" aria-hidden="true"></i> Terisi</span>
+                                                @else
+                                                    <span class="badge b-ok"><i class="ph ph-door-open" aria-hidden="true"></i> Tersedia</span>
+                                                @endif
+                                            </div></td>
+                                            <td class="tp-act" data-label=""><a class="btn btn-sm btn-ink" href="{{ route('company.tenders.applicants', [$tender, $p]) }}" aria-label="Lihat pelamar {{ $p->title }}"><i class="ph ph-users" aria-hidden="true"></i> Lihat pelamar</a></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            @else
                             <thead><tr><th scope="col">Posisi</th><th scope="col">Pendidikan</th><th scope="col">SKK</th><th scope="col" class="num">Pengalaman</th><th scope="col" class="num">Kuota</th></tr></thead>
                             <tbody>
                                 @foreach ($rows as $p)
@@ -89,10 +117,17 @@
                                     </tr>
                                 @endforeach
                             </tbody>
+                            @endif
                         </table>
                     @endif
                 </section>
             @endforeach
+
+            @if ($live)
+                <section class="formcard tender-card" aria-label="Talenta direkrut">
+                    @include('company.tenders._hired')
+                </section>
+            @endif
 
             @if ($tender->isEditable())
                 <section class="formcard tender-card" id="kirim" aria-labelledby="ts-send-h">
@@ -125,6 +160,17 @@
         </div>
 
         <aside class="tender-aside" aria-labelledby="ts-sum-h">
+            @if ($live)
+                <div class="price-lines tender-sum">
+                    <b>Ringkasan pelamar</b>
+                    <dl>
+                        <div><dt>Pelamar</dt><dd><span class="mono">{{ $tender->positions->sum('applications_count') }}</span> orang</dd></div>
+                        <div><dt>Belum ditinjau</dt><dd><span class="mono">{{ $tender->positions->sum('new_applications_count') }}</span> orang</dd></div>
+                        <div class="total"><dt>Terisi</dt><dd><span class="mono">{{ $tender->positions->sum('filled_count') }}</span> dari {{ $headcount }} orang</dd></div>
+                    </dl>
+                    @include('company.tenders._fill')
+                </div>
+            @endif
             <div class="price-lines">
                 <b id="ts-sum-h">{{ $paid ? 'Pembayaran' : 'Ringkasan harga' }}</b>
                 <dl>
@@ -144,6 +190,36 @@
                 <a class="btn btn-line" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> {{ $paid ? 'Unduh invoice' : 'Unduh invoice (perkiraan)' }}</a>
                 @if ($tender->document_path)
                     <a class="btn btn-line" href="{{ route('company.tenders.document', $tender) }}" target="_blank" rel="noopener"><i class="ph ph-file-pdf" aria-hidden="true"></i> Lihat dokumen tender</a>
+                @endif
+                @if ($tender->status === 'aktif')
+                    <div x-data="{ confirmClose: false }">
+                        <button class="btn btn-line" type="button" style="width:100%;min-height:44px" aria-haspopup="dialog" @click="confirmClose = true"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup tender</button>
+                        <div class="modal-bg" x-show="confirmClose" x-cloak x-transition.opacity @click.self="confirmClose = false" @keydown.escape.window="confirmClose = false">
+                            <form class="sheet close-sheet" role="alertdialog" aria-modal="true" aria-labelledby="tcl-h" aria-describedby="tcl-d" method="post" action="{{ route('company.tenders.close', $tender) }}" x-trap.noscroll="confirmClose">@csrf
+                                <header><span class="lbl take-kicker"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup tender</span><h2 id="tcl-h">Tutup tender ini?</h2></header>
+                                <div class="content">
+                                    <div class="close-sum">
+                                        <b>{{ $tender->title }}</b>
+                                        <span class="demo-note">{{ $tender->project_name }} · tayang sampai {{ $tender->closes_at?->translatedFormat('j M Y') }}</span>
+                                        <p class="close-stats">
+                                            <span><b class="mono">{{ $tender->positions->sum('applications_count') }}</b> pelamar</span>
+                                            <span><b class="mono">{{ $tender->positions->sum('filled_count') }}/{{ $headcount }}</b> terisi</span>
+                                        </p>
+                                    </div>
+                                    <ul class="close-effects" id="tcl-d">
+                                        <li><i class="ph ph-eye-slash" aria-hidden="true"></i> Tender tidak tampil lagi dan talenta tidak bisa melamar.</li>
+                                        <li><i class="ph ph-envelope-simple" aria-hidden="true"></i> Lamaran yang belum diproses ditutup, talentanya diberi tahu dengan sopan.</li>
+                                        <li><i class="ph ph-calendar-x" aria-hidden="true"></i> Sisa masa tayang tidak dikembalikan.</li>
+                                        <li class="keep"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta yang direkrut dan invoice tetap ada di Riwayat.</li>
+                                    </ul>
+                                </div>
+                                <footer>
+                                    <button type="button" class="btn btn-line" @click="confirmClose = false" autofocus>Kembali</button>
+                                    <button class="btn btn-danger" type="submit">Ya, tutup tender</button>
+                                </footer>
+                            </form>
+                        </div>
+                    </div>
                 @endif
                 @if ($tender->isCancellable())
                     <div x-data="{ confirmCancel: false }">

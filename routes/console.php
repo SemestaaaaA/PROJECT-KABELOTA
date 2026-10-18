@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
+use App\Support\TenderClosing;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -81,8 +82,9 @@ Artisan::command('kabelota:admin-email {email} {--password=} {--user=}', functio
 
 Artisan::command('kabelota:close-expired', function () {
     $closed = JobPosting::where('status', 'aktif')->whereDate('closes_at', '<', today())->update(['status' => 'ditutup']);
-    $this->info("{$closed} lowongan ditutup karena masa tayang habis.");
-})->purpose('Tutup lowongan yang masa tayangnya sudah habis');
+    $tenders = TenderClosing::expireDue();
+    $this->info("{$closed} lowongan dan {$tenders} tender ditutup karena masa tayang habis.");
+})->purpose('Tutup lowongan dan Tender Proyek yang masa tayangnya sudah habis');
 
 Artisan::command('kabelota:job-offers', function (HiringDecision $hiring) {
     $reminded = $hiring->remindDue();

@@ -6,6 +6,7 @@ use App\Models\JobApplication;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
 use App\Models\User;
+use App\Support\TenderClosing;
 use App\Support\TenderPositions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,6 +76,19 @@ class NoLazyLoadingTest extends TestCase
             $this->actingAs($talentUser)->get($url)->assertOk();
         }
         $this->actingAs($talentUser)->get('/lamaran')->assertOk()->assertSee('Tender Proyek');
+
+        // Tender Proyek, company side (W4): live tender page, applicants per position, Riwayat with hires, admin table.
+        $position = $sent->positions()->firstOrFail();
+        foreach ([route('company.tenders.show', $sent), route('company.tenders.applicants', [$sent, $position]), '/perusahaan/tender?tab=aktif'] as $url) {
+            $this->actingAs($hrd)->get($url)->assertOk();
+        }
+        JobApplication::where('job_posting_id', $position->id)->update(['status' => 'diambil', 'job_offer_position' => 'Ahli Jalan', 'status_changed_at' => now()]);
+        TenderClosing::close($sent, 'ditutup', 'Uji');
+        foreach (['/perusahaan/tender?tab=riwayat', route('company.tenders.show', $sent), '/perusahaan/talenta-direkrut', route('company.tenders.applicants', [$sent, $position])] as $url) {
+            $this->actingAs($hrd)->get($url)->assertOk();
+        }
+        $this->actingAs($talentUser)->get('/talenta/perusahaan')->assertOk();
+        $this->actingAs($admin)->get('/admin/tenders')->assertOk();
 
         foreach (['/admin', '/admin/companies', '/admin/job-postings', '/admin/talent', '/admin/job-applications', '/admin/recruitment-offers', '/admin/contact-messages'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();

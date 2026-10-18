@@ -68,9 +68,14 @@
                         @case('menunggu') Nomor antrean {{ $tender->queue_number }}. Dikirim {{ $tender->submitted_at?->translatedFormat('j M Y') }}. @break
                         @case('perlu_revisi') Perbaiki lalu kirim ulang tanpa biaya baru. @break
                         @case('aktif') Tayang{{ $tender->closes_at ? ' sampai '.$tender->closes_at->translatedFormat('j M Y') : '' }}. @break
-                        @default {{ $tender->statusLabel() }} {{ ($tender->closed_at ?? $tender->updated_at)->translatedFormat('j M Y') }}.
+                        @default {{ $tender->statusLabel() }} {{ ($tender->closed_at ?? $tender->updated_at)->translatedFormat('j M Y') }}.@if ($tender->closed_note && in_array($tender->status, ['ditutup', 'kedaluwarsa'], true)) {{ $tender->closed_note }}.@endif
                     @endswitch
+                    @if ($tender->status === 'aktif') Terisi {{ $tender->filledCount() }} dari {{ $tender->headcount() }} orang. @endif
                 </p>
+                @if ($tab === 'riwayat' && in_array($tender->status, ['ditutup', 'kedaluwarsa'], true))
+                    @include('company.tenders._fill')
+                    @include('company.tenders._hired')
+                @endif
                 @if ($tender->status === 'perlu_revisi')
                     <p class="tender-card-alert is-warn"><i class="ph ph-note-pencil" aria-hidden="true"></i><span><b>Catatan admin:</b> {{ Str::limit($tender->revision_note ?: 'Periksa lagi isian tender dan dokumen Anda.', 220) }}</span></p>
                 @elseif ($tender->status === 'ditolak')

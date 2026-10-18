@@ -1565,3 +1565,13 @@ html.cms-editing .cms-toggle { display: none; }
     .tp-pub td.tp-act::before { display: none; }
     .tp-pub td.tp-act .btn { width: 100%; }
 }
+
+/* ---- Tender Proyek, company side W4: fill summary, hired talents. ---- */
+.tender-fill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+.tender-fill > span { display: inline-flex; align-items: center; gap: 5px; color: var(--grp, var(--muted)); }
+.tender-fill .mono { color: var(--ink); }
+.tender-hired { display: grid; gap: 8px; margin-top: 12px; }
+.tender-hired-h { display: flex; align-items: center; gap: 8px; font: 700 16px/1.25 var(--f-body); }
+.tender-hired-contact { display: grid; gap: 2px; }
+.tender-hired-contact a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.tender-sum .tender-fill { margin-top: 6px; }
