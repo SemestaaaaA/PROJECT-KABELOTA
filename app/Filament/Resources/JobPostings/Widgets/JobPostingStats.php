@@ -19,13 +19,10 @@ class JobPostingStats extends StatsOverviewWidget
     {
         $waiting = JobPosting::where('status', 'menunggu_verifikasi')->whereNotNull('payment_proof_path')->count();
 
-        // One row per package, then price x count: no per-posting loop.
-        $revenue = JobPosting::query()
+        // What was paid (stored per posting), so a later price change does not rewrite the month.
+        $revenue = (int) JobPosting::query()
             ->whereBetween('approved_at', [now()->startOfMonth(), now()->endOfMonth()])
-            ->groupBy('package')
-            ->selectRaw('package, count(*) as n')
-            ->toBase()->get()
-            ->sum(fn ($row) => $row->n * (int) config("kabelota.packages.{$row->package}.price", 0));
+            ->sum('price');
 
         return [
             Stat::make('Menunggu cek bayar', $waiting)

@@ -21,6 +21,7 @@ class AdminActivity extends Model
         'skk_rejected' => 'SKK ditolak',
         'text_edited' => 'Teks situs diubah',
         'text_restored' => 'Teks situs dikembalikan',
+        'price_changed' => 'Harga lowongan diubah',
     ];
 
     protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'description'];

@@ -12,7 +12,7 @@
             </select></div>
         <div class="fld"><label for="paket">Jenis</label>
             <select class="box" id="paket" name="paket"><option value="">Semua</option>
-                @foreach (config('kabelota.packages') as $key => $pkg)<option value="{{ $key }}" @selected(($filters['paket'] ?? '') === $key)>{{ $pkg['label'] }}</option>@endforeach
+                @foreach (\App\Support\JobPrices::packages() as $key => $pkg)<option value="{{ $key }}" @selected(($filters['paket'] ?? '') === $key)>{{ $pkg['label'] }}</option>@endforeach
             </select></div>
         <button class="btn btn-ink" type="submit" style="align-self:end">Cari</button>
     </form>

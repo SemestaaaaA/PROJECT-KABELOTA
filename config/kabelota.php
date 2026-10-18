@@ -85,6 +85,13 @@ return [
         'tenaga_ahli' => ['label' => 'Tenaga Ahli', 'price' => 200000, 'days' => 30],
     ],
 
+    // Harga bawaan lain. Dengan paket yang memuat price_settings, admin bisa mengubah semua harga di /admin/harga-lowongan.
+    // Baca harga selalu lewat App\Support\JobPrices, jangan langsung dari config.
+    'job_prices' => [
+        'extra_day' => 10000, // per hari tayang di atas hari dasar paket (custom_duration)
+        'featured' => 100000, // Lowongan Disorot (featured_listing)
+    ],
+
     'per_page' => 20,
 
     // HMTS membership levels. Confirm the exact terms with HMTS AD/ART.

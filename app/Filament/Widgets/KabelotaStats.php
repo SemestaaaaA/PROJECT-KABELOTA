@@ -49,9 +49,10 @@ class KabelotaStats extends StatsOverviewWidget
         $newCompanies = $between(Company::query(), $from, $now, 'verified_at');
 
         $paid = JobPosting::whereNotNull('approved_at');
-        $revenue = (clone $paid)->where('approved_at', '>=', $from)->get()->sum(fn ($j) => $j->packagePrice());
-        $revenueBefore = (clone $paid)->where('approved_at', '>=', $prev)->where('approved_at', '<', $from)->get()->sum(fn ($j) => $j->packagePrice());
-        $revenueWeeks = Chart::weeks(8)->map(fn ($w) => (clone $paid)->where('approved_at', '>=', $w)->where('approved_at', '<', $w->addWeek())->get()->sum(fn ($j) => $j->packagePrice()))->all();
+        // Revenue = the price stored on each posting (what was paid), never today's price list.
+        $revenue = (int) (clone $paid)->where('approved_at', '>=', $from)->sum('price');
+        $revenueBefore = (int) (clone $paid)->where('approved_at', '>=', $prev)->where('approved_at', '<', $from)->sum('price');
+        $revenueWeeks = Chart::weeks(8)->map(fn ($w) => (int) (clone $paid)->where('approved_at', '>=', $w)->where('approved_at', '<', $w->addWeek())->sum('price'))->all();
 
         $open = JobPosting::open()->count();
         $closingSoon = JobPosting::open()->whereDate('closes_at', '<=', today()->addDays(7))->count();

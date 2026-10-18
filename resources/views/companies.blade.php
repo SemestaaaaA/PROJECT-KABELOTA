@@ -29,7 +29,7 @@
             <x-cms key="companies.price.free" tag="p">Profil, pencarian lowongan, melamar, dan menerima tawaran. Selamanya.</x-cms>
         </div>
         <div class="list">
-            @foreach (config('kabelota.packages') as $key => $pkg)
+            @foreach (\App\Support\JobPrices::packages() as $key => $pkg)
                 <div @class(['prow', 'hl' => $key === 'tenaga_ahli'])>
                     <div><b>{{ $key === 'tenaga_ahli' ? 'Tenaga Ahli / Tender' : $pkg['label'] }}</b>
                         <small>{{ ['magang' => 'Untuk mahasiswa semester akhir', 'reguler' => 'Posisi umum di proyek', 'tenaga_ahli' => 'Tampil paling atas dan ditandai kuning'][$key] }}</small></div>

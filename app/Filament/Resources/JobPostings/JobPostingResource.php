@@ -9,6 +9,8 @@ use App\Filament\Resources\JobPostings\Widgets\JobPostingStats;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\AdminActivity;
 use App\Models\JobPosting;
+use App\Notifications\JobPostingApproved;
+use App\Support\JobPrices;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -24,6 +26,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class JobPostingResource extends Resource
 {
@@ -56,7 +59,7 @@ class JobPostingResource extends Resource
         return $schema->columns(2)->components([
             TextInput::make('title')->label('Judul')->required()->columnSpanFull(),
             Select::make('company_id')->label('Perusahaan')->relationship('company', 'name')->required(),
-            Select::make('package')->label('Paket')->options(collect(config('kabelota.packages'))->map(fn ($p) => $p['label']))->required(),
+            Select::make('package')->label('Paket')->options(collect(JobPrices::packages())->map(fn ($p) => $p['label']))->required(),
             Select::make('status')->options(self::STATUSES)->required(),
             Select::make('location')->label('Lokasi')->options(array_combine(config('kabelota.locations'), config('kabelota.locations')))->required(),
             TextInput::make('duration_months')->label('Durasi (bulan)')->numeric()->required(),
@@ -68,14 +71,14 @@ class JobPostingResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with(['company.user']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['company.user']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('title')->label('Judul')->searchable()->wrap()->description(fn (JobPosting $r) => $r->company?->name),
                 TextColumn::make('package')->label('Paket')->badge()
-                    ->formatStateUsing(fn ($state) => config("kabelota.packages.$state.label"))
+                    ->formatStateUsing(fn ($state) => JobPrices::label((string) $state))
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
-                TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => 'Rp'.number_format($r->packagePrice(), 0, ',', '.')),
+                TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => JobPrices::rupiah($r->paidPrice()))->sortable(),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => self::STATUSES[$state] ?? $state)
                     ->color(fn ($state) => ['menunggu_verifikasi' => 'warning', 'aktif' => 'success', 'ditolak' => 'danger'][$state] ?? 'gray'),
@@ -84,15 +87,15 @@ class JobPostingResource extends Resource
             ->filters([
                 SelectFilter::make('status')->options(self::STATUSES),
                 SelectFilter::make('package')->label('Paket')
-                    ->options(collect(config('kabelota.packages'))->map(fn ($p) => $p['label'])->all()),
+                    ->options(collect(JobPrices::packages())->map(fn ($p) => $p['label'])->all()),
                 SelectFilter::make('concentration')->label('Konsentrasi')
                     ->options(array_combine(config('kabelota.concentrations'), config('kabelota.concentrations'))),
                 SelectFilter::make('location')->label('Lokasi')
                     ->options(fn () => JobPosting::query()->distinct()->orderBy('location')->pluck('location', 'location')->all()),
                 Filter::make('live')->label('Sedang tayang')
-                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->open()),
+                    ->query(fn (Builder $query) => $query->open()),
                 Filter::make('payment_pending')->label('Bukti bayar menunggu cek')
-                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->where('status', 'menunggu_verifikasi')->whereNotNull('payment_proof_path')),
+                    ->query(fn (Builder $query) => $query->where('status', 'menunggu_verifikasi')->whereNotNull('payment_proof_path')),
                 DateRangeFilter::make('created_at', 'Tanggal dibuat'),
             ])
             ->recordActions([
@@ -103,9 +106,9 @@ class JobPostingResource extends Resource
                     ->requiresConfirmation()->modalDescription('Pastikan dana sudah masuk ke rekening. Lowongan langsung tayang.')
                     ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                     ->action(function (JobPosting $r) {
-                        $r->update(['status' => 'aktif', 'approved_at' => now(), 'closes_at' => today()->addDays(config("kabelota.packages.{$r->package}.days"))]);
+                        $r->update(['status' => 'aktif', 'approved_at' => now(), 'closes_at' => today()->addDays(JobPrices::days((string) $r->package))]);
                         AdminActivity::record('job_approved', $r, $r->title.($r->company ? " ({$r->company->name})" : ''));
-                        $r->company?->user?->notify(new \App\Notifications\JobPostingApproved($r));
+                        $r->company?->user?->notify(new JobPostingApproved($r));
                         Notification::make()->title('Lowongan tayang')->success()->send();
                     }),
                 Action::make('tolak')->label('Tolak')->icon(Heroicon::OutlinedXCircle)->color('danger')

@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\JobPrices;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobPosting extends Model
 {
@@ -12,7 +14,15 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime'];
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer'];
+    }
+
+    protected static function booted(): void
+    {
+        // The price is fixed when the posting is created; later price changes do not touch it.
+        static::creating(function (JobPosting $job) {
+            $job->price ??= JobPrices::package((string) $job->package);
+        });
     }
 
     public function company(): BelongsTo
@@ -20,7 +30,7 @@ class JobPosting extends Model
         return $this->belongsTo(Company::class);
     }
 
-    public function applications(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class);
     }
@@ -37,14 +47,15 @@ class JobPosting extends Model
             ->orderBy('closes_at');
     }
 
-    public function packagePrice(): int
+    /** What the company paid (stored when the posting was created). */
+    public function paidPrice(): int
     {
-        return config("kabelota.packages.{$this->package}.price");
+        return (int) ($this->price ?? JobPrices::package((string) $this->package));
     }
 
     public function packageLabel(): string
     {
-        return config("kabelota.packages.{$this->package}.label");
+        return JobPrices::label((string) $this->package);
     }
 
     public function isHighlighted(): bool

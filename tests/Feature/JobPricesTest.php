@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\JobPriceSettings;
+use App\Filament\Resources\JobPostings\Widgets\JobPostingStats;
+use App\Models\AdminActivity;
+use App\Models\JobPosting;
+use App\Models\User;
+use App\Support\JobPrices;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/** N6 Harga lowongan: admin overrides the config prices; postings keep the price they were created with. */
+class JobPricesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    public static function packages(): array
+    {
+        return ['basic' => ['basic', false], 'standard' => ['standard', true], 'pro' => ['pro', true]];
+    }
+
+    private function admin(): User
+    {
+        return User::where('role', 'admin')->firstOrFail();
+    }
+
+    private function hrd(): User
+    {
+        return User::where('email', 'hrd@demo.kabelota.test')->firstOrFail();
+    }
+
+    private function postJob(string $title, string $package = 'reguler'): JobPosting
+    {
+        Storage::fake('local');
+        $this->actingAs($this->hrd())->post('/lowongan/pasang', [
+            'title' => $title, 'location' => 'Palu', 'duration_months' => 6,
+            'description' => 'Mengawasi pekerjaan jalan dan menyusun laporan harian untuk paket uji coba.',
+            'package' => $package, 'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertRedirect();
+
+        return JobPosting::where('title', $title)->firstOrFail();
+    }
+
+    public function test_defaults_come_from_config(): void
+    {
+        $this->assertSame(50000, JobPrices::package('magang'));
+        $this->assertSame(100000, JobPrices::package('reguler'));
+        $this->assertSame(200000, JobPrices::package('tenaga_ahli'));
+        $this->assertSame(10000, JobPrices::extraDay());
+        $this->assertSame(100000, JobPrices::featured());
+        $this->assertSame(30, JobPrices::days('reguler'));
+        $this->assertSame(['label' => 'Magang', 'price' => 50000, 'days' => 14], JobPrices::packages()['magang']);
+        $this->assertSame('Rp1.250.000', JobPrices::rupiah(1250000));
+    }
+
+    public function test_existing_postings_were_backfilled_with_their_price(): void
+    {
+        $this->assertSame(0, JobPosting::whereNull('price')->count());
+        $this->assertSame(200000, JobPosting::where('package', 'tenaga_ahli')->first()->paidPrice());
+    }
+
+    #[DataProvider('packages')]
+    public function test_override_applies_only_inside_the_package(string $package, bool $on): void
+    {
+        JobPrices::save(['packages' => ['reguler' => 150000], 'extra_day' => 15000, 'featured' => 120000], $this->admin());
+        config(['kabelota.package' => $package]);
+        JobPrices::flush();
+
+        $this->assertSame($on ? 150000 : 100000, JobPrices::package('reguler'));
+        $this->assertSame($on ? 15000 : 10000, JobPrices::extraDay());
+        $this->assertSame($on ? 120000 : 100000, JobPrices::featured());
+        $this->assertSame(50000, JobPrices::package('magang'));
+
+        // The public price list and the posting wizard read the same values.
+        $this->get('/untuk-perusahaan')->assertOk()->assertSee($on ? 'Rp150.000' : 'Rp100.000');
+        $this->actingAs($this->hrd())->get('/lowongan/pasang')->assertOk()->assertSee($on ? 'Rp150.000' : 'Rp100.000');
+    }
+
+    #[DataProvider('packages')]
+    public function test_price_page_is_absent_outside_the_package(string $package, bool $on): void
+    {
+        config(['kabelota.package' => $package]);
+        $this->actingAs($this->admin());
+
+        $this->get('/admin/harga-lowongan')->assertStatus($on ? 200 : 404);
+        $nav = $this->get('/admin')->assertOk();
+        $on ? $nav->assertSee('Harga lowongan') : $nav->assertDontSee('Harga lowongan');
+        $this->assertSame($on, JobPriceSettings::canAccess());
+    }
+
+    public function test_steps_change_the_draft_and_never_go_below_zero(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(JobPriceSettings::class)
+            ->assertSee('Rp50.000')
+            ->call('step', 'packages.magang', 5000)->assertSet('values.packages.magang', 55000)
+            ->call('step', 'packages.magang', 100000)->assertSet('values.packages.magang', 155000)
+            ->call('step', 'packages.magang', -100000)->call('step', 'packages.magang', -100000)->assertSet('values.packages.magang', 0)
+            ->call('step', 'extra_day', -20000)->assertSet('values.extra_day', 0)
+            // Only the offered steps and known prices.
+            ->call('step', 'packages.magang', 7000)->assertSet('values.packages.magang', 0)
+            ->call('step', 'packages.premium', 5000)->assertSet('values.packages', ['magang' => 0, 'reguler' => 100000, 'tenaga_ahli' => 200000]);
+
+        // Nothing is stored until Simpan.
+        $this->assertSame(50000, JobPrices::package('magang'));
+    }
+
+    public function test_saving_is_logged_with_old_and_new_values(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+
+        Livewire::test(JobPriceSettings::class)
+            ->call('step', 'packages.reguler', 20000)
+            ->call('step', 'featured', -50000)
+            ->callAction('save')
+            ->assertHasNoErrors()
+            ->assertNotified('Harga lowongan disimpan');
+
+        $this->assertSame(120000, JobPrices::package('reguler'));
+        $this->assertSame(50000, JobPrices::featured());
+
+        $activity = AdminActivity::where('action', 'price_changed')->sole();
+        $this->assertSame($admin->id, $activity->user_id);
+        $this->assertSame('Harga lowongan diubah', $activity->actionLabel());
+        $this->assertStringContainsString('Reguler: Rp100.000 → Rp120.000', $activity->description);
+        $this->assertStringContainsString('Harga Disorot: Rp100.000 → Rp50.000', $activity->description);
+        $this->assertStringNotContainsString('Magang', $activity->description);
+
+        // Saving again without changes writes nothing.
+        Livewire::test(JobPriceSettings::class)->callAction('save')->assertNotified('Tidak ada perubahan harga');
+        $this->assertSame(1, AdminActivity::where('action', 'price_changed')->count());
+    }
+
+    public function test_server_rejects_negative_or_non_numeric_values(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(JobPriceSettings::class)
+            ->set('values.packages.magang', -5000)
+            ->callAction('save')
+            ->assertHasErrors(['values.packages.magang']);
+        Livewire::test(JobPriceSettings::class)
+            ->set('values.extra_day', 'gratis')
+            ->callAction('save')
+            ->assertHasErrors(['values.extra_day']);
+
+        $this->assertSame(50000, JobPrices::package('magang'));
+        $this->assertSame(0, AdminActivity::where('action', 'price_changed')->count());
+
+        $this->expectException(ValidationException::class);
+        JobPrices::save(['packages' => ['reguler' => -1]], $this->admin());
+    }
+
+    public function test_price_change_does_not_touch_existing_postings_or_revenue(): void
+    {
+        $old = $this->postJob('Lowongan Harga Lama');
+        $this->assertSame(100000, $old->paidPrice());
+        $old->update(['status' => 'aktif', 'approved_at' => now()]);
+        $before = $this->revenue();
+
+        JobPrices::save(['packages' => ['reguler' => 175000]], $this->admin());
+
+        $this->assertSame(100000, $old->fresh()->paidPrice());
+        $this->assertSame($before, $this->revenue());
+        $this->actingAs($this->hrd())->get(route('jobs.posting.status', $old))->assertSee('Rp100.000');
+
+        $new = $this->postJob('Lowongan Harga Baru');
+        $this->assertSame(175000, $new->paidPrice());
+        $this->get(route('jobs.posting.status', $new))->assertSee('Rp175.000');
+    }
+
+    private function revenue(): string
+    {
+        $this->actingAs($this->admin());
+        $html = Livewire::test(JobPostingStats::class)->html();
+        preg_match('/Pendapatan bulan ini.*?(Rp[\d.]+)/s', $html, $m);
+
+        return $m[1];
+    }
+}

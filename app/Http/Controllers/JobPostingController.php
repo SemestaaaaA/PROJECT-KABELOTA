@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\JobPosting;
+use App\Support\JobPrices;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -14,7 +16,7 @@ class JobPostingController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
             'lokasi' => ['nullable', Rule::in(config('kabelota.locations'))],
-            'paket' => ['nullable', Rule::in(array_keys(config('kabelota.packages')))],
+            'paket' => ['nullable', Rule::in(array_keys(JobPrices::packages()))],
         ]);
 
         $jobs = JobPosting::with('company')->withCount('applications')
@@ -29,7 +31,7 @@ class JobPostingController extends Controller
         return view('jobs.index', compact('jobs', 'filters'));
     }
 
-    public function show(\App\Models\JobPosting $job): View
+    public function show(JobPosting $job): View
     {
         abort_unless($job->status === 'aktif', 404);
 
@@ -39,7 +41,7 @@ class JobPostingController extends Controller
         ]);
     }
 
-    public function company(\App\Models\Company $company): View
+    public function company(Company $company): View
     {
         abort_unless($company->isVerified(), 404);
 

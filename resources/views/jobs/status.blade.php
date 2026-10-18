@@ -2,7 +2,7 @@
     $live = $job->status === 'aktif';
     $steps = [
         ['Lowongan dibuat', $job->created_at->translatedFormat('j M Y, H:i'), true],
-        ['Bukti transfer diunggah', 'Rp'.number_format($job->packagePrice(), 0, ',', '.').' · paket '.$job->packageLabel(), true],
+        ['Bukti transfer diunggah', \App\Support\JobPrices::rupiah($job->paidPrice()).' · paket '.$job->packageLabel(), true],
         ['Diverifikasi admin', $live ? $job->approved_at->translatedFormat('j M Y, H:i') : 'Biasanya di hari kerja yang sama', $live],
         ['Tayang di Kabelota', $live ? 'Sampai '.$job->closes_at->translatedFormat('j M Y') : 'Menunggu verifikasi', $live],
     ];

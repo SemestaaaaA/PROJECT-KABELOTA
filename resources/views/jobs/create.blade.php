@@ -1,5 +1,5 @@
 @php
-    $pkgs = config('kabelota.packages');
+    $pkgs = \App\Support\JobPrices::packages();
     $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package'], 3 => ['payment_proof']])
         ->search(fn ($keys) => collect($errors->keys())->intersect($keys)->isNotEmpty());
 @endphp

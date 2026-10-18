@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\AdminActivity;
+use App\Models\AppSetting;
+use App\Models\User;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+
+/**
+ * The one place that answers "what does a job posting cost". Defaults live in config/kabelota.php (packages,
+ * job_prices); with `price_settings` in the package, the admin's overrides (app_settings 'job_prices') win.
+ * Read once per request. A posting stores what it cost when it was created (job_postings.price), so changing a
+ * price here never rewrites history or revenue.
+ */
+class JobPrices
+{
+    public const SETTING = 'job_prices';
+
+    /** Step buttons on the admin page. */
+    public const STEPS = [5000, 10000, 20000, 50000, 100000];
+
+    public const MAX = 100_000_000;
+
+    private const MEMO = 'kabelota.job-prices';
+
+    /** @return array{packages: array<string, int>, extra_day: int, featured: int} */
+    public static function defaults(): array
+    {
+        return [
+            'packages' => collect(config('kabelota.packages'))->map(fn (array $p) => (int) $p['price'])->all(),
+            'extra_day' => (int) config('kabelota.job_prices.extra_day', 10000),
+            'featured' => (int) config('kabelota.job_prices.featured', 100000),
+        ];
+    }
+
+    /** Current values: defaults with the stored overrides on top (only for the keys the defaults know). */
+    public static function all(): array
+    {
+        $app = app();
+        if (! $app->bound(self::MEMO)) {
+            $app->instance(self::MEMO, self::load());
+        }
+
+        return $app->make(self::MEMO);
+    }
+
+    /** Forget the per-request copy (after a save, or when a test switches the package). */
+    public static function flush(): void
+    {
+        app()->forgetInstance(self::MEMO);
+    }
+
+    public static function package(string $package): int
+    {
+        return self::all()['packages'][$package] ?? 0;
+    }
+
+    /** Base days on air of a package (not editable). */
+    public static function days(string $package): int
+    {
+        return (int) config("kabelota.packages.$package.days", 30);
+    }
+
+    public static function label(string $package): string
+    {
+        return (string) config("kabelota.packages.$package.label", $package);
+    }
+
+    /** @return array<string, array{label: string, price: int, days: int}> */
+    public static function packages(): array
+    {
+        return collect(config('kabelota.packages'))->map(fn (array $p, string $key) => [
+            'label' => $p['label'], 'price' => self::package($key), 'days' => self::days($key),
+        ])->all();
+    }
+
+    public static function extraDay(): int
+    {
+        return self::all()['extra_day'];
+    }
+
+    public static function featured(): int
+    {
+        return self::all()['featured'];
+    }
+
+    /** Labels for the admin page and the activity log, keyed like Arr::dot(all()). */
+    public static function labels(): array
+    {
+        return collect(config('kabelota.packages'))->mapWithKeys(fn (array $p, string $key) => ["packages.$key" => 'Paket '.$p['label']])->all() + [
+            'extra_day' => 'Tarif per tambahan hari',
+            'featured' => 'Harga Disorot',
+        ];
+    }
+
+    public static function rupiah(int $amount): string
+    {
+        return 'Rp'.number_format($amount, 0, ',', '.');
+    }
+
+    /**
+     * Store new values (a partial array is merged onto the current ones). Validated here as well as on the page:
+     * whole rupiah, 0 or more. Returns the changes as [dot.key => [old, new]]; nothing is written when it is empty.
+     *
+     * @return array<string, array{0: int, 1: int}>
+     */
+    public static function save(array $values, User $user): array
+    {
+        $changes = DB::transaction(function () use ($values, $user) {
+            $row = AppSetting::where('key', self::SETTING)->lockForUpdate()->first();
+            $current = self::merge(self::defaults(), $row?->value ?? []);
+            $next = Arr::dot(array_replace_recursive($current, $values));
+            $known = Arr::dot($current);
+
+            Validator::make(Arr::undot($next), collect($known)->map(fn () => ['required', 'integer', 'min:0', 'max:'.self::MAX])->all(), [
+                'min' => 'Harga tidak boleh negatif.',
+                'integer' => 'Isi angka rupiah tanpa titik atau koma.',
+                'required' => 'Harga wajib diisi.',
+                'max' => 'Harga terlalu besar.',
+            ])->validate();
+
+            $changes = collect($known)
+                ->map(fn ($old, string $key) => [(int) $old, (int) $next[$key]])
+                ->filter(fn (array $pair) => $pair[0] !== $pair[1])
+                ->all();
+            if ($changes === []) {
+                return [];
+            }
+
+            $stored = Arr::undot(collect($known)->map(fn ($old, string $key) => (int) $next[$key])->all());
+            $row ??= new AppSetting(['key' => self::SETTING]);
+            $row->fill(['value' => $stored, 'updated_by' => $user->id])->save();
+
+            $labels = self::labels();
+            AdminActivity::record('price_changed', $row, collect($changes)
+                ->map(fn (array $pair, string $key) => ($labels[$key] ?? $key).': '.self::rupiah($pair[0]).' → '.self::rupiah($pair[1]))
+                ->implode('; '), $user->id);
+
+            return $changes;
+        });
+
+        self::flush();
+
+        return $changes;
+    }
+
+    private static function load(): array
+    {
+        $defaults = self::defaults();
+        if (! Package::has('price_settings')) {
+            return $defaults;
+        }
+
+        return self::merge($defaults, AppSetting::where('key', self::SETTING)->value('value') ?? []);
+    }
+
+    /** Overrides for known keys only, as integers; anything else stored is ignored. */
+    private static function merge(array $defaults, array|string $stored): array
+    {
+        $stored = is_string($stored) ? (array) json_decode($stored, true) : $stored;
+        $flat = Arr::dot($stored);
+
+        return Arr::undot(collect(Arr::dot($defaults))->map(fn (int $value, string $key) => is_numeric($flat[$key] ?? null) ? (int) $flat[$key] : $value)->all());
+    }
+}

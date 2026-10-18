@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Resources\JobPostings\JobPostingResource;
 use App\Models\JobPosting;
+use App\Support\JobPrices;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -29,7 +30,7 @@ class ExpiringJobsTable extends TableWidget
             ->recordUrl(fn (JobPosting $r) => JobPostingResource::getUrl('edit', ['record' => $r]))
             ->columns([
                 TextColumn::make('title')->label('Lowongan')->wrap()->description(fn (JobPosting $r) => $r->company->name),
-                TextColumn::make('package')->label('Paket')->badge()->formatStateUsing(fn ($state) => config("kabelota.packages.$state.label")),
+                TextColumn::make('package')->label('Paket')->badge()->formatStateUsing(fn ($state) => JobPrices::label((string) $state)),
                 TextColumn::make('applications_count')->label('Pelamar')->numeric()->alignEnd()
                     ->color(fn ($state) => $state ? null : 'danger')
                     ->description(fn (JobPosting $r) => $r->applications_count ? null : 'belum ada', position: 'below'),

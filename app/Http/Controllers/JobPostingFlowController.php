@@ -4,8 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Filament\Resources\JobPostings\JobPostingResource;
 use App\Models\Company;
-use App\Support\AdminAlerts;
 use App\Models\JobPosting;
+use App\Support\AdminAlerts;
+use App\Support\JobPrices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -49,7 +50,7 @@ class JobPostingFlowController extends Controller
             'duration_months' => ['required', 'integer', 'between:1,36'],
             'location' => ['required', Rule::in(config('kabelota.locations'))],
             'description' => ['required', 'string', 'min:30', 'max:3000'],
-            'package' => ['required', Rule::in(array_keys(config('kabelota.packages')))],
+            'package' => ['required', Rule::in(array_keys(JobPrices::packages()))],
             'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
         ], [
             'payment_proof.required' => 'Unggah bukti transfer supaya admin bisa memverifikasi.',
@@ -61,10 +62,11 @@ class JobPostingFlowController extends Controller
         $job = $this->company($request)->jobPostings()->create(collect($data)->except('payment_proof')->all() + [
             'status' => 'menunggu_verifikasi',
             'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
-            'closes_at' => today()->addDays(config("kabelota.packages.{$data['package']}.days")),
+            'price' => JobPrices::package($data['package']),
+            'closes_at' => today()->addDays(JobPrices::days($data['package'])),
         ]);
 
-        $package = config("kabelota.packages.{$job->package}.label", $job->package);
+        $package = JobPrices::label($job->package);
         AdminAlerts::send('payment_proof', 'Bukti bayar lowongan masuk', "{$this->company($request)->name}: {$job->title} ({$package}).", JobPostingResource::getUrl('index'));
 
         return redirect()->route('jobs.posting.status', $job);
