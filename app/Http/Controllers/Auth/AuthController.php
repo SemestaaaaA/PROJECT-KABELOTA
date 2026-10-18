@@ -37,11 +37,19 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.'])->errorBag('login');
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::validate($credentials)) {
             RateLimiter::hit($key);
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.'])->errorBag('login');
         }
 
+        // Admins sign in only at /admin/login (Filament). No session is created here.
+        $user = Auth::getLastAttempted();
+        if ($user->isAdmin()) {
+            RateLimiter::hit($key);
+            throw ValidationException::withMessages(['email' => 'Akun admin masuk lewat halaman admin (/admin).'])->errorBag('login');
+        }
+
+        Auth::login($user, $request->boolean('remember'));
         RateLimiter::clear($key);
         $request->session()->regenerate();
 

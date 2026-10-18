@@ -41,13 +41,20 @@ class PasswordResetController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::min(8)],
         ], [], ['password' => 'kata sandi']);
 
-        $status = Password::reset($request->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) {
+        $isAdmin = false;
+        $status = Password::reset($request->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) use (&$isAdmin) {
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
             event(new PasswordReset($user));
+            $isAdmin = $user->isAdmin();
         });
 
-        return $status === Password::PASSWORD_RESET
-            ? redirect()->route('home')->with(['status' => __($status), 'open_auth' => 'masuk'])
-            : back()->withErrors(['email' => __($status)])->withInput($request->only('email'));
+        if ($status !== Password::PASSWORD_RESET) {
+            return back()->withErrors(['email' => __($status)])->withInput($request->only('email'));
+        }
+
+        // Admins sign in at the admin panel, not through the public popup.
+        return $isAdmin
+            ? redirect()->route('filament.admin.auth.login')->with('status', __($status))
+            : redirect()->route('home')->with(['status' => __($status), 'open_auth' => 'masuk']);
     }
 }
