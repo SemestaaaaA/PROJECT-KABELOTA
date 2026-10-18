@@ -186,6 +186,21 @@ class WarTenderTalentTest extends TestCase
         $this->actingAs($student)->get(route('tenders.show', $tender))->assertSee('Khusus alumni');
     }
 
+    public function test_cards_warn_in_the_last_week_and_show_fill_progress(): void
+    {
+        $tender = $this->live(['title' => 'Tender Hampir Tutup']);
+        $this->get('/tender')->assertOk()->assertSee('data-days-left="30"', false)
+            ->assertDontSee('days-chip is-soon', false)->assertDontSee('data-progress', false);
+
+        $tender->update(['closes_at' => today()->addDays(5)]);
+        $this->position($tender, 'Quality Engineer')->update(['filled_count' => 2]);
+
+        $this->get('/tender')->assertOk()->assertSee('data-days-left="5"', false)->assertSee('days-chip is-soon', false)
+            ->assertSee('data-progress', false)->assertSee('dari 16 orang sudah terisi');
+        $this->get(route('tenders.show', $tender))->assertOk()->assertSee('Cara melamar')
+            ->assertSee('aria-label="Breadcrumb"', false)->assertSee('data-progress', false);
+    }
+
     public function test_a_full_position_refuses_new_applications(): void
     {
         $tender = $this->live();
