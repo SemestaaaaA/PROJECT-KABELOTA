@@ -23,6 +23,12 @@
         <env name="APP_ENV" value="testing"/>
         <env name="KABELOTA_QUICK_LOGIN" value="false"/>
         <env name="KABELOTA_PACKAGE" value="pro"/>
+        <!-- Empty so the tests see the config defaults, not a local .env. -->
+        <env name="KABELOTA_ADMIN_EMAIL" value=""/>
+        <env name="KABELOTA_OPS_EMAIL" value=""/>
+        <env name="KABELOTA_CONTACT_EMAIL" value=""/>
+        <env name="KABELOTA_CONTACT_WHATSAPP" value=""/>
+        <env name="MAIL_FROM_ADDRESS" value=""/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

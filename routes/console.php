@@ -8,6 +8,7 @@ use App\Services\HiringDecision;
 use App\Support\Package;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 Artisan::command('kabelota:make-admin {email}', function (string $email) {
@@ -22,6 +23,59 @@ Artisan::command('kabelota:make-admin {email}', function (string $email) {
     $user->forceFill(['role' => 'admin', 'email_verified_at' => $user->email_verified_at ?? now()])->save();
     $this->info("{$email} sekarang admin. Panel: ".url('/admin'));
 })->purpose('Jadikan akun yang sudah terdaftar sebagai admin (untuk anggota QA)');
+
+/*
+ * Move the existing admin account to a new email (ProductionSeeder never touches an admin that already exists).
+ * Without --password a random 16-character password is generated and printed once. It is never logged.
+ */
+Artisan::command('kabelota:admin-email {email} {--password=} {--user=}', function (string $email) {
+    if (Validator::make(['email' => $email], ['email' => ['required', 'email', 'max:120']])->fails()) {
+        $this->error("{$email} bukan alamat email yang valid.");
+
+        return 1;
+    }
+
+    $admins = User::where('role', 'admin')->when($this->option('user'), fn ($q, $id) => $q->whereKey($id))->get();
+    if ($admins->isEmpty()) {
+        $this->error($this->option('user') ? 'Akun admin dengan ID '.$this->option('user').' tidak ditemukan.' : 'Belum ada akun admin.');
+
+        return 1;
+    }
+    if ($admins->count() > 1) {
+        $this->error('Ada '.$admins->count().' akun admin. Pilih salah satu dengan --user=ID:');
+        $admins->each(fn (User $u) => $this->line("  {$u->id}  {$u->email}"));
+
+        return 1;
+    }
+    $admin = $admins->first();
+
+    if (User::where('email', $email)->whereKeyNot($admin->id)->exists()) {
+        $this->error("{$email} sudah dipakai akun lain.");
+
+        return 1;
+    }
+
+    $given = $this->option('password');
+    if (filled($given) && strlen($given) < 12) {
+        $this->error('Sandi minimal 12 karakter.');
+
+        return 1;
+    }
+    $password = filled($given) ? $given : Str::password(16);
+
+    $old = $admin->email;
+    $admin->forceFill(['email' => $email, 'email_verified_at' => now(), 'password' => $password, 'remember_token' => Str::random(60)])->save();
+
+    $this->info("Akun admin dipindah: {$old} -> {$email} (email terverifikasi). Masuk di ".url('/admin/login'));
+    if (blank($given)) {
+        $this->warn('Sandi baru, ditampilkan sekali. Simpan di pengelola sandi:');
+        $this->line('  '.$password);
+    } else {
+        $this->info('Sandi diganti dengan nilai --password.');
+    }
+
+    return 0;
+})->purpose('Pindahkan akun admin ke email baru dan atur sandi kuat');
 
 Artisan::command('kabelota:close-expired', function () {
     $closed = JobPosting::where('status', 'aktif')->whereDate('closes_at', '<', today())->update(['status' => 'ditutup']);
@@ -103,7 +157,7 @@ Artisan::command('kabelota:preflight', function () {
         $add('fail', 'BREVO_API_KEY kosong');
     }
     $placeholder(config('mail.from.address'), ['example.com', '.test', 'hello@']) ? $add('fail', 'MAIL_FROM_ADDRESS belum diisi alamat asli') : $add('ok', 'Pengirim email: '.config('mail.from.address'));
-    config('kabelota.ops_email') === 'admin@kabelota.id' ? $add('warn', 'KABELOTA_OPS_EMAIL masih default', 'Isi email yang benar-benar dibaca admin') : $add('ok', 'Alert ke '.config('kabelota.ops_email'));
+    config('kabelota.ops_email') === 'admin@kabelota.id' ? $add('warn', 'KABELOTA_OPS_EMAIL masih alamat placeholder lama', 'Kosongkan (bawaan kabelotaprojects@gmail.com) atau isi email yang dibaca admin') : $add('ok', 'Alert ke '.config('kabelota.ops_email'));
 
     $placeholder(config('kabelota.bank.holder'), ['placeholder']) || str_contains((string) config('kabelota.bank.number'), '0000000')
         ? $add('fail', 'Rekening pembayaran masih placeholder', 'Isi KABELOTA_BANK_NAME/NUMBER/HOLDER')

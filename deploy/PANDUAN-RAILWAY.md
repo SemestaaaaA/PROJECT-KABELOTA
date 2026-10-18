@@ -49,14 +49,14 @@ Service → **Variables** → **Raw Editor**. Tempel isi [railway/variables.qa.e
 
 - `APP_KEY` = hasil langkah 1;
 - `KABELOTA_ADMIN_PASSWORD` = sandi baru, minimal 12 karakter (bukan sandi pribadimu);
-- `KABELOTA_OPS_EMAIL` = emailmu;
+- `KABELOTA_OPS_EMAIL` = `kabelotaprojects@gmail.com` (email admin utama; kosong juga memakai alamat ini);
 - `KABELOTA_PACKAGE` = paket klien (`basic`, `standard`, atau `pro`). Wajib diisi: kalau kosong, server memakai `basic` dan `php artisan kabelota:preflight` gagal. Fitur di luar paket tidak tampil sama sekali, datanya tetap tersimpan.
 
 Klik **Update Variables**.
 
 ## 5. Domain
 
-Service → **Settings → Networking → Generate Domain** (isi port `8080` kalau ditanya). Setelah domain `xxxx.up.railway.app` muncul dan service **Active**, buka dari HP. Login admin: email `admin@kabelota.id` (atau nilai `KABELOTA_ADMIN_EMAIL`) dan sandi dari langkah 4. Admin wajib mengaktifkan 2FA (aplikasi authenticator) saat login pertama.
+Service → **Settings → Networking → Generate Domain** (isi port `8080` kalau ditanya). Setelah domain `xxxx.up.railway.app` muncul dan service **Active**, buka dari HP. Login admin di `/admin/login` (form Masuk biasa menolak akun admin): email `kabelotaprojects@gmail.com` (atau nilai `KABELOTA_ADMIN_EMAIL`) dan sandi dari langkah 4. Server lama yang adminnya masih `admin@kabelota.id`: pindahkan dengan `php artisan kabelota:admin-email kabelotaprojects@gmail.com` (lihat docs/CATATAN-MANUAL.md). Admin wajib mengaktifkan 2FA (aplikasi authenticator) saat login pertama.
 
 Deploy pertama memakan 3–6 menit. Lihat **Deployments → View logs** kalau macet.
 
@@ -72,9 +72,9 @@ Service → **Settings → Deploy → Serverless** → aktifkan, lalu **Redeploy
 ## 7. Email lewat Brevo (gratis 300 email/hari)
 
 1. Daftar di **brevo.com**.
-2. **Senders → Add a sender**: pakai Gmail-mu, lalu klik link verifikasi di Gmail itu.
+2. **Senders → Add a sender**: pakai `kabelotaprojects@gmail.com`, lalu klik link verifikasi di Gmail itu.
 3. **SMTP & API → API Keys → Generate a new API key** (diawali `xkeysib-`).
-4. Di Variables service: isi `BREVO_API_KEY` dan `MAIL_FROM_ADDRESS` (Gmail yang sudah diverifikasi). `MAIL_MAILER` sudah `brevo`.
+4. Di Variables service: isi `BREVO_API_KEY` dan `MAIL_FROM_ADDRESS=kabelotaprojects@gmail.com` (Gmail yang sudah diverifikasi). `MAIL_MAILER` sudah `brevo`.
 5. Tes: daftar akun baru di link Railway. Email verifikasi harus masuk (cek folder spam).
 
 ## 8. Google Form QA

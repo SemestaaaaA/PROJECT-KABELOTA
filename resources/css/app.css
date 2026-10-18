@@ -359,6 +359,7 @@ footer.site .base { border-top: 1px solid #2E2E33; padding-block: 16px 24px; fon
 footer.site .in { grid-template-columns: 1.3fr .8fr .8fr 1.2fr; }
 footer.site .in img { height: 36px; width: auto; }
 footer.site #kontak li { color: #C9C9C4; }
+footer.site #kontak a { overflow-wrap: anywhere; }
 .credits { display: flex; gap: 40px; flex-wrap: wrap; padding-block: 22px; border-top: 1px solid #2E2E33; }
 .credit { display: grid; gap: 10px; }
 .credit .cap { font: 600 11.5px var(--f-label); letter-spacing: .08em; text-transform: uppercase; color: #8E8E95; }

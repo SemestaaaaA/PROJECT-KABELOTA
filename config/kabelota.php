@@ -1,5 +1,9 @@
 <?php
 
+// WhatsApp admin as shown to people; the wa.me link uses the same number in international form (0 becomes 62).
+$whatsapp = env('KABELOTA_CONTACT_WHATSAPP') ?: '0895-4024-50029';
+$whatsappDigits = preg_replace('/\D+/', '', $whatsapp);
+
 return [
     'tagline' => 'Kebaikan untuk bersama',
 
@@ -51,9 +55,10 @@ return [
     ],
 
     // Receives alerts: failed jobs and failed backups.
-    'ops_email' => env('KABELOTA_OPS_EMAIL') ?: 'admin@kabelota.id',
+    'ops_email' => env('KABELOTA_OPS_EMAIL') ?: 'kabelotaprojects@gmail.com',
 
-    'admin_email' => env('KABELOTA_ADMIN_EMAIL', 'admin@kabelota.id'),
+    // The admin account ProductionSeeder creates on an empty database. To move an existing admin: kabelota:admin-email.
+    'admin_email' => env('KABELOTA_ADMIN_EMAIL') ?: 'kabelotaprojects@gmail.com',
     'admin_password' => env('KABELOTA_ADMIN_PASSWORD'),
 
     'concentrations' => ['Struktur', 'Transportasi', 'Keairan', 'Geoteknik', 'Manajemen Konstruksi'],
@@ -126,8 +131,9 @@ return [
     'contact' => [
         'instagram' => 'https://www.instagram.com/hmts.tadulako/',
         'instagram_handle' => '@hmts.tadulako',
-        'email' => env('KABELOTA_CONTACT_EMAIL', 'admin@kabelota.id'), // placeholder until the client confirms
-        'whatsapp' => env('KABELOTA_CONTACT_WHATSAPP', '+62 812-0000-0000'), // placeholder until the client confirms
+        'email' => env('KABELOTA_CONTACT_EMAIL') ?: 'kabelotaprojects@gmail.com',
+        'whatsapp' => $whatsapp,
+        'whatsapp_url' => 'https://wa.me/'.(str_starts_with($whatsappDigits, '0') ? '62'.substr($whatsappDigits, 1) : $whatsappDigits),
     ],
 
     'faq' => [

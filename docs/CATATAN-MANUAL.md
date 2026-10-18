@@ -30,6 +30,22 @@ Semua baris **GAGAL** harus hilang sebelum link dibagikan ke publik. Baris **CEK
   php artisan kabelota:make-admin email@anggota.com
   ```
 
+## 1b. Email admin `kabelotaprojects@gmail.com`
+
+Email utama admin, pengirim email aplikasi, penerima alert, dan kontak di halaman Kontak/footer sekarang `kabelotaprojects@gmail.com` (bawaan di `config/kabelota.php`, `config/mail.php`, `config/backup.php`). WhatsApp admin `0895-4024-50029`.
+
+- [ ] **Sandi aplikasi Gmail** (untuk SMTP Gmail di laptop/VPS). Masuk ke `kabelotaprojects@gmail.com`, aktifkan Verifikasi 2 Langkah, lalu buka myaccount.google.com/apppasswords dan buat sandi aplikasi "Kabelota". Isi di `.env` server: `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME=kabelotaprojects@gmail.com`, `MAIL_PASSWORD=` sandi aplikasi 16 huruf tanpa spasi, `MAIL_FROM_ADDRESS=kabelotaprojects@gmail.com`. Sandi aplikasi bukan sandi akun Gmail dan jangan ditaruh di repo.
+- [ ] **Brevo di Railway** (Railway memblokir SMTP). Di brevo.com: **Senders → Add a sender** `kabelotaprojects@gmail.com`, klik link verifikasi di Gmail, lalu **SMTP & API → API Keys**. Isi Variables Railway: `MAIL_MAILER=brevo`, `BREVO_API_KEY=xkeysib-...`, `MAIL_FROM_ADDRESS=kabelotaprojects@gmail.com`, `MAIL_FROM_NAME=Kabelota`, `KABELOTA_OPS_EMAIL=kabelotaprojects@gmail.com`, `KABELOTA_CONTACT_EMAIL=kabelotaprojects@gmail.com`, `KABELOTA_CONTACT_WHATSAPP=0895-4024-50029`.
+- [ ] **Pindahkan akun admin yang sudah ada.** ProductionSeeder tidak menimpa admin lama, jadi server yang adminnya masih `admin@kabelota.id` perlu perintah ini (lewat `railway ssh`, atau di VPS dari folder app):
+
+  ```bash
+  php artisan kabelota:admin-email kabelotaprojects@gmail.com
+  ```
+
+  Perintah ini mengganti email admin, menandainya terverifikasi, dan membuat **sandi acak 16 karakter yang dicetak sekali** di terminal. Salin ke pengelola sandi saat itu juga; sandi tidak dicatat di log dan tidak bisa ditampilkan lagi. Mau memakai sandi sendiri: `--password="..."` (minimal 12 karakter). Kalau ada lebih dari satu admin, perintah menampilkan daftarnya; pilih dengan `--user=ID`. Setelah itu ubah juga `KABELOTA_ADMIN_EMAIL=kabelotaprojects@gmail.com` di Variables supaya ProductionSeeder tidak membuat admin kedua.
+- [ ] **Sandi admin harus kuat.** Panel admin terbuka di internet. Jangan memakai sandi umum atau mudah ditebak; pakai sandi acak dari perintah di atas. Akun uji lokal dari DemoSeeder (`admin@kabelota.test`) tidak berubah dan hanya untuk laptop.
+- [ ] **Login admin hanya di `/admin/login`.** Form Masuk di situs publik menolak akun admin dengan pesan "Akun admin masuk lewat halaman admin (/admin)." Setelah login di `/admin`, admin tetap bisa membuka halaman publik (Mode CMS).
+
 ## 2. Umami (statistik pengunjung, tanpa cookie)
 
 Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, dan izin CSP-nya ikut otomatis.
@@ -61,7 +77,7 @@ Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, da
 |---|---|---|
 | [ ] | Paket yang dibeli klien (basic, standard, atau pro) | `KABELOTA_PACKAGE` (wajib di server; kosong = basic dan preflight gagal). Daftar fitur per paket: `features` di `config/kabelota.php` |
 | [ ] | Rekening badan usaha untuk transfer pasang lowongan | `KABELOTA_BANK_NAME`, `KABELOTA_BANK_NUMBER`, `KABELOTA_BANK_HOLDER` |
-| [ ] | Nomor WhatsApp Bisnis dan email kontak resmi | `KABELOTA_CONTACT_WHATSAPP`, `KABELOTA_CONTACT_EMAIL` |
+| [x] | WhatsApp admin `0895-4024-50029` dan email `kabelotaprojects@gmail.com` (bawaan di `config/kabelota.php`; tautan wa.me dibuat otomatis) | `KABELOTA_CONTACT_WHATSAPP`, `KABELOTA_CONTACT_EMAIL` |
 | [ ] | 9 isian `[kurung siku]` di Kebijakan Privasi dan Syarat Penggunaan (nama badan usaha, tanggal berlaku, jangka waktu, refund, pengadilan) + kalimat Umami, lalu ditinjau ahli hukum | `resources/views/legal/privacy.blade.php`, `terms.blade.php`. Setelah final, hapus banner draf di `components/legal-page.blade.php` |
 | [ ] | Foto asli untuk beranda dan halaman lain + izin pakai logo UNTAD dan HMTS | Taruh di `public/images`, lalu ubah `photos` di `config/kabelota.php` |
 | [ ] | Konfirmasi narasi Tentang Kami dan istilah status keanggotaan HMTS | `about.blade.php` (hapus catatan draf), `hmts_statuses` di `config/kabelota.php` |
@@ -81,8 +97,8 @@ Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, da
 |---|---|---|
 | [ ] | Railway **Hobby** (US$5/bulan, perlu kartu; Jenius biasanya diterima) + service `kabelota-prod` dari branch `main`. Data asli tidak boleh di akun Trial karena volume Trial dihapus setelah kreditnya habis | [railway/variables.production.env](../deploy/railway/variables.production.env) |
 | [ ] | Beli domain (mis. `kabelota.id`), arahkan ke Railway: Settings → Networking → Custom Domain. HTTPS otomatis | `APP_URL` |
-| [ ] | Brevo: verifikasi domain (SPF + DKIM) supaya bisa mengirim dari `noreply@kabelota.id` tanpa masuk spam | `BREVO_API_KEY`, `MAIL_FROM_ADDRESS` |
-| [ ] | Email yang benar-benar dibaca admin, untuk alert dan pesan Kontak | `KABELOTA_OPS_EMAIL` |
+| [ ] | Brevo: verifikasi `kabelotaprojects@gmail.com` sebagai pengirim (sekarang). Nanti setelah punya domain, verifikasi domain (SPF + DKIM) supaya bisa mengirim dari alamat domain tanpa masuk spam | `BREVO_API_KEY`, `MAIL_FROM_ADDRESS` |
+| [x] | Email yang benar-benar dibaca admin, untuk alert dan pesan Kontak: `kabelotaprojects@gmail.com` (bawaan) | `KABELOTA_OPS_EMAIL` |
 | [ ] | Backup di luar server: bucket Cloudflare R2 (gratis 10 GB). Isi kredensial, lalu `BACKUP_DISK=backups,s3` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_DEFAULT_REGION=auto` |
 | [ ] | Umami untuk domain produksi (bagian 2) | `UMAMI_HOST`, `UMAMI_WEBSITE_ID`, `UMAMI_SHARE_URL` |
 | [ ] | Google Search Console: tambah domain, kirim `https://domain/sitemap.xml` | - |

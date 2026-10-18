@@ -230,6 +230,8 @@
             </ul></div>
             <div id="kontak"><h4>Kontak</h4><ul>
                 <li>Sekretariat HMTS, Fakultas Teknik Universitas Tadulako, Palu</li>
+                <li><a href="{{ config('kabelota.contact.whatsapp_url') }}" target="_blank" rel="noopener">WhatsApp {{ config('kabelota.contact.whatsapp') }}</a></li>
+                <li><a href="mailto:{{ config('kabelota.contact.email') }}">{{ config('kabelota.contact.email') }}</a></li>
                 <li><a href="{{ config('kabelota.contact.instagram') }}" target="_blank" rel="noopener">Instagram {{ config('kabelota.contact.instagram_handle') }}</a></li>
                 <li><a href="{{ route('contact') }}">Kirim pesan</a></li>
             </ul></div>
