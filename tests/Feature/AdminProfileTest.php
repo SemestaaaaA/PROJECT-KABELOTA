@@ -6,11 +6,9 @@ use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Resources\AdminActivities\Pages\ListAdminActivities;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\JobPostings\Pages\ListJobPostings;
-use App\Filament\Resources\Talent\Pages\ListTalent;
 use App\Models\AdminActivity;
 use App\Models\Company;
 use App\Models\JobPosting;
-use App\Models\Talent;
 use App\Models\User;
 use App\Notifications\AdminAlertMail;
 use App\Support\AdminAlerts;
@@ -20,6 +18,7 @@ use Filament\Notifications\DatabaseNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -71,7 +70,7 @@ class AdminProfileTest extends TestCase
         $this->assertStringContainsString('PT Uji Riwayat', $activity->description);
     }
 
-    public function test_approving_a_job_and_rejecting_skk_record_activities(): void
+    public function test_approving_a_job_records_activity(): void
     {
         $admin = $this->admin();
         $this->actingAs($admin);
@@ -79,18 +78,12 @@ class AdminProfileTest extends TestCase
             'company_id' => $this->pendingCompany()->id, 'title' => 'Lowongan Uji Riwayat', 'package' => 'reguler', 'status' => 'menunggu_verifikasi',
             'location' => 'Palu', 'duration_months' => 3, 'description' => 'Uji.', 'closes_at' => today()->addDays(10),
         ]);
-        $talent = Talent::factory()->create(['skk_scan_path' => 'skk/uji.pdf', 'skk_review_note' => null]);
 
         Livewire::test(ListJobPostings::class)->callTableAction('setujui', $job);
-        Livewire::test(ListTalent::class)->callTableAction('tolak_skk', $talent, data: ['note' => 'Nomor registrasi tidak terbaca.']);
 
         $approved = AdminActivity::where('action', 'job_approved')->sole();
         $this->assertTrue($approved->subject->is($job));
         $this->assertSame($admin->id, $approved->user_id);
-
-        $rejected = AdminActivity::where('action', 'skk_rejected')->sole();
-        $this->assertTrue($rejected->subject->is($talent));
-        $this->assertStringContainsString('Nomor registrasi tidak terbaca.', $rejected->description);
     }
 
     public function test_activity_log_page_lists_entries_for_admins_only(): void
@@ -369,7 +362,7 @@ class AdminProfileTest extends TestCase
             ->assertHasNoActionErrors();
 
         $fresh = $admin->fresh();
-        $queued = \Illuminate\Support\Facades\Cookie::queued($recaller);
+        $queued = Cookie::queued($recaller);
         $this->assertNotNull($queued, 'A new recaller cookie is queued for this device.');
         [$id, $token] = explode('|', $queued->getValue());
         $this->assertSame((string) $admin->id, $id);

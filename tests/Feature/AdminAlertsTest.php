@@ -2,11 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\ContactMessages\ContactMessageResource;
+use App\Filament\Resources\ContactMessages\Pages\ListContactMessages;
+use App\Filament\Widgets\AdminNotificationsWidget;
+use App\Models\ContactMessage;
 use App\Models\User;
 use App\Support\AdminAlerts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminAlertsTest extends TestCase
@@ -100,7 +105,7 @@ class AdminAlertsTest extends TestCase
         $this->assertSame(0, $this->admin()->notifications()->count());
     }
 
-    public function test_changed_skk_raises_an_alert(): void
+    public function test_saving_skk_raises_no_alert(): void
     {
         Storage::fake('public');
         Storage::fake('local');
@@ -110,39 +115,38 @@ class AdminAlertsTest extends TestCase
             'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
             'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => 'SKK-001', 'expires_at' => now()->addYears(2)->toDateString()]],
-            'skk_scan' => UploadedFile::fake()->create('skk.pdf', 100, 'application/pdf'),
+            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'expires_at' => now()->addYears(2)->toDateString()]],
         ])->assertSessionHasNoErrors();
 
-        $this->assertStringContainsString('SKK', $this->latestAdminTitle());
-        $this->assertStringContainsString('Sari Uji', $this->admin()->notifications()->latest()->first()->data['body']);
+        // SKK is self-declared now: no admin review, so no bell.
+        $this->assertSame(0, $this->admin()->notifications()->count());
     }
 
     public function test_contact_messages_track_read_state(): void
     {
-        $message = \App\Models\ContactMessage::create(['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.']);
-        $this->assertSame(1, \App\Models\ContactMessage::unread()->count());
+        $message = ContactMessage::create(['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.']);
+        $this->assertSame(1, ContactMessage::unread()->count());
 
         $message->markAsRead();
 
         $this->assertNotNull($message->fresh()->read_at);
-        $this->assertSame(0, \App\Models\ContactMessage::unread()->count());
-        $this->assertNull(\App\Filament\Resources\ContactMessages\ContactMessageResource::getNavigationBadge());
+        $this->assertSame(0, ContactMessage::unread()->count());
+        $this->assertNull(ContactMessageResource::getNavigationBadge());
     }
 
     public function test_opening_a_contact_message_marks_it_read(): void
     {
-        $first = \App\Models\ContactMessage::create(['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.']);
-        $second = \App\Models\ContactMessage::create(['name' => 'Budi', 'email' => 'budi@contoh.id', 'topic' => 'Kendala akun', 'message' => 'Tidak bisa masuk ke akun saya.']);
-        $this->assertSame('2', \App\Filament\Resources\ContactMessages\ContactMessageResource::getNavigationBadge());
+        $first = ContactMessage::create(['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.']);
+        $second = ContactMessage::create(['name' => 'Budi', 'email' => 'budi@contoh.id', 'topic' => 'Kendala akun', 'message' => 'Tidak bisa masuk ke akun saya.']);
+        $this->assertSame('2', ContactMessageResource::getNavigationBadge());
 
         $this->actingAs($this->admin());
-        $list = \App\Filament\Resources\ContactMessages\Pages\ListContactMessages::class;
-        \Livewire\Livewire::test($list)
+        $list = ListContactMessages::class;
+        Livewire::test($list)
             ->assertSee('Baru')
             ->mountTableAction('view', $first)
             ->assertSee('Halo, mau tanya soal pilot.');
-        \Livewire\Livewire::test($list)->callTableAction('baca', $second);
+        Livewire::test($list)->callTableAction('baca', $second);
 
         $this->assertNotNull($first->fresh()->read_at);
         $this->assertNotNull($second->fresh()->read_at);
@@ -158,7 +162,7 @@ class AdminAlertsTest extends TestCase
         $this->assertStringNotContainsString('<a', $data['title'].$data['body']);
 
         $this->actingAs($this->admin());
-        \Livewire\Livewire::test(\App\Filament\Widgets\AdminNotificationsWidget::class)
+        Livewire::test(AdminNotificationsWidget::class)
             ->assertDontSee('href="https://evil.example', false)
             ->assertSee('Pesan kontak: Pertanyaan umum');
     }
@@ -193,7 +197,6 @@ class AdminAlertsTest extends TestCase
             'type' => 'mahasiswa', 'semester' => 5, 'hmts_member' => '0', 'hmts_status' => 'pengurus',
             'name' => 'Rahmat Uji', 'phone' => '081200000000', 'email' => 'rahmat@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk_scan' => UploadedFile::fake()->create('skk.pdf', 100, 'application/pdf'),
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(0, $this->admin()->notifications()->count());

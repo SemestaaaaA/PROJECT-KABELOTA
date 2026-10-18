@@ -24,10 +24,9 @@ class JenjangChart extends ChartWidget
     public function getDescription(): ?string
     {
         $withSkk = Talent::whereHas('certifications')->count();
-        $verified = Talent::whereHas('certifications')->whereNotNull('skk_verified_at')->count();
         $expired = Certification::whereDate('expires_at', '<', today())->count();
 
-        return $withSkk.' alumni ber-SKK · '.($withSkk ? round($verified / $withSkk * 100) : 0).'% terverifikasi · '.$expired.' SKK kedaluwarsa';
+        return $withSkk.' alumni ber-SKK · '.$expired.' SKK kedaluwarsa';
     }
 
     protected function getType(): string

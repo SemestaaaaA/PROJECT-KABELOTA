@@ -29,15 +29,10 @@ class TalentController extends Controller
             'status' => ['nullable', 'array'],
             'status.*' => [Rule::enum(Availability::class)],
             'view' => ['nullable', Rule::in(['grid', 'list'])],
-            'terverifikasi' => ['nullable', 'boolean'],
             'direkomendasikan' => ['nullable', 'boolean'],
             'urut' => ['nullable', Rule::in(['relevan', 'jenjang', 'pengalaman', 'terbaru'])],
         ]);
 
-        // "Only verified SKK" belongs to the SKK verification feature; outside the package the query is ignored.
-        if (! Package::has('skk_verification')) {
-            unset($filters['terverifikasi']);
-        }
         if (! Package::has('endorsement')) {
             unset($filters['direkomendasikan']);
         }
@@ -76,7 +71,6 @@ class TalentController extends Controller
             'pool' => Cache::remember('talent-pool-stats', now()->addMinutes(10), fn () => [
                 'total' => Talent::where('is_visible', true)->count(),
                 'tersedia' => Talent::where('is_visible', true)->where('availability', 'tersedia')->count(),
-                'verified' => Talent::where('is_visible', true)->whereNotNull('skk_verified_at')->count(),
             ]),
         ]);
     }
@@ -95,7 +89,7 @@ class TalentController extends Controller
     /** Private documents: the owner, admins, or a verified company while the profile is visible. */
     public function document(Request $request, Talent $talent, string $type)
     {
-        $column = ['cv' => 'cv_path', 'skk' => 'skk_scan_path', 'transkrip' => 'transcript_path'][$type] ?? abort(404);
+        $column = ['cv' => 'cv_path', 'transkrip' => 'transcript_path'][$type] ?? abort(404);
         $user = $request->user();
         $isOwnerOrAdmin = $talent->user_id === $user->id || $user->isAdmin();
         // Hidden profiles keep their documents private, even from verified companies.

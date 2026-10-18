@@ -1,10 +1,10 @@
 @php
     $t = $talent;
     $val = fn ($key, $default = '') => old($key, $t?->{$key} ?? $default);
-    $skk = old('skk', $t?->certifications->map(fn ($c) => [
-        'jabatan_kerja' => $c->jabatan_kerja, 'jenjang' => $c->jenjang,
-        'registration_number' => $c->registration_number, 'expires_at' => $c->expires_at->toDateString(),
-    ])->all() ?: [['jabatan_kerja' => '', 'jenjang' => '', 'registration_number' => '', 'expires_at' => '']]);
+    // One SKK per talent: the highest (or most relevant) one, no registration number and no scan.
+    $cert = $t?->certifications->sortByDesc('jenjang')->first();
+    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $cert->jabatan_kerja, 'jenjang' => $cert->jenjang, 'expires_at' => $cert->expires_at->toDateString()] : []))
+        + ['jabatan_kerja' => '', 'jenjang' => '', 'expires_at' => ''];
     $projects = old('projects', $t?->projects->map(fn ($p) => [
         'name' => $p->name, 'position' => $p->position, 'location' => $p->location,
         'year_start' => $p->year_start, 'description' => $p->description,
@@ -14,7 +14,7 @@
     $errorStep = collect([
         1 => ['type', 'name', 'phone', 'email', 'city', 'bio', 'photo'],
         2 => ['concentration', 'gpa', 'graduation_year', 'experience_since', 'semester', 'thesis_topic', 'cv', 'transcript', 'skills'],
-        3 => ['skk', 'projects', 'skk_scan'],
+        3 => ['skk', 'projects'],
         4 => ['availability', 'preferred_locations', 'consent'],
     ])->search(fn ($keys) => collect($errors->keys())->contains(fn ($e) => collect($keys)->contains(fn ($k) => str_starts_with($e, $k))));
     $hasFile = fn ($col) => (bool) $t?->{$col};
@@ -37,18 +37,17 @@
         member: @js((bool) old('hmts_member', $t && $t->hmts_status !== 'pasif')),
         hmts: @js(old('hmts_status', $t && $t->hmts_status !== 'pasif' ? $t->hmts_status : '')),
         skills: @js(array_values($skills)),
-        skk: @js(array_values($skk)),
+        skk: @js($skk),
         projects: @js(array_values($projects)),
         photo: @js($t?->photoUrl()),
-        files: { cv: @js($hasFile('cv_path')), transcript: @js($hasFile('transcript_path')), skk_scan: @js($hasFile('skk_scan_path')) },
+        files: { cv: @js($hasFile('cv_path')), transcript: @js($hasFile('transcript_path')) },
         go(n) { this.step = n; window.scrollTo({ top: 0, behavior: 'smooth' }) },
         initials() { return (this.name || 'Nama Anda').replace(/^(Muh\.|Moh\.)\s*/, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() },
         headline() {
-            const j = this.skk.find(c => c.jabatan_kerja);
-            if (this.type === 'alumni') return j ? j.jabatan_kerja : (this.conc ? 'Tenaga ahli ' + this.conc.toLowerCase() : 'Jabatan atau keahlian utama');
+            if (this.type === 'alumni') return this.skk.jabatan_kerja ? this.skk.jabatan_kerja : (this.conc ? 'Tenaga ahli ' + this.conc.toLowerCase() : 'Jabatan atau keahlian utama');
             return this.conc ? 'Mahasiswa Teknik Sipil, konsentrasi ' + this.conc.toLowerCase() : 'Mahasiswa Teknik Sipil';
         },
-        topJenjang() { const l = this.skk.map(c => +c.jenjang).filter(Boolean); return l.length ? Math.max(...l) : null },
+        topJenjang() { return +this.skk.jenjang || null },
         years() { return this.since ? Math.max(0, {{ now()->year }} - +this.since) : null },
         checklist() {
             const alumni = this.type === 'alumni';
@@ -57,7 +56,7 @@
                 ['Ringkasan singkat', !!this.bio.trim()],
                 ['CV (PDF)', this.files.cv],
                 ['Keahlian software', this.skills.length > 0],
-                [alumni ? 'Sertifikat SKK' : 'Transkrip nilai', alumni ? this.skk.some(c => c.jabatan_kerja) : this.files.transcript],
+                [alumni ? 'SKK' : 'Transkrip nilai', alumni ? !!this.skk.jabatan_kerja : this.files.transcript],
                 [alumni ? 'Riwayat proyek' : 'Organisasi atau kerja praktik', this.projects.some(p => p.name)],
             ];
         },
@@ -204,31 +203,24 @@
         {{-- 3. Pengalaman --}}
         <div data-step="3" x-show="step === 3" x-cloak class="stack" style="gap:20px">
             <div x-show="type === 'alumni'" class="stack" style="gap:14px">
-                <span class="fld-legend">Sertifikat SKK Konstruksi <span class="demo-note">(lewati kalau belum punya)</span></span>
-                <template x-for="(c, i) in skk" :key="i">
-                    <div class="rep">
-                        <div class="two">
-                            <div class="fld"><label :for="'skk-j-' + i">Jabatan kerja</label>
-                                <select class="box" :id="'skk-j-' + i" :name="'skk[' + i + '][jabatan_kerja]'" x-model="c.jabatan_kerja">
-                                    <option value="">Pilih jabatan kerja</option>
-                                    @foreach (array_keys(config('kabelota.jabatan_kerja')) as $j)<option>{{ $j }}</option>@endforeach
-                                </select></div>
-                            <div class="fld"><label :for="'skk-l-' + i">Jenjang</label>
-                                <select class="box" :id="'skk-l-' + i" :name="'skk[' + i + '][jenjang]'" x-model="c.jenjang">
-                                    <option value="">Pilih jenjang</option>
-                                    @foreach (config('kabelota.jenjang') as $lvl => $label)<option value="{{ $lvl }}">{{ $lvl }} · {{ $label }}</option>@endforeach
-                                </select></div>
-                        </div>
-                        <div class="two">
-                            <div class="fld"><label :for="'skk-r-' + i">Nomor registrasi</label><input class="box mono" :id="'skk-r-' + i" :name="'skk[' + i + '][registration_number]'" x-model="c.registration_number"></div>
-                            <div class="fld"><label :for="'skk-e-' + i">Berlaku sampai</label><input class="box" type="date" :id="'skk-e-' + i" :name="'skk[' + i + '][expires_at]'" x-model="c.expires_at"></div>
-                        </div>
-                        <button type="button" class="linkbtn" x-show="skk.length > 1" @click="skk.splice(i, 1)"><i class="ph ph-trash" aria-hidden="true"></i> Hapus sertifikat ini</button>
+                <span class="fld-legend">SKK Konstruksi <span class="demo-note">(lewati kalau belum punya)</span></span>
+                <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Kami tidak meminta nomor registrasi atau scan sertifikat.</p>
+                <div class="rep">
+                    <div class="two">
+                        <div class="fld"><label for="skk-j">Jabatan kerja</label>
+                            <select class="box" id="skk-j" name="skk[0][jabatan_kerja]" x-model="skk.jabatan_kerja">
+                                <option value="">Pilih jabatan kerja</option>
+                                @foreach (array_keys(config('kabelota.jabatan_kerja')) as $j)<option>{{ $j }}</option>@endforeach
+                            </select></div>
+                        <div class="fld"><label for="skk-l">Jenjang</label>
+                            <select class="box" id="skk-l" name="skk[0][jenjang]" x-model="skk.jenjang">
+                                <option value="">Pilih jenjang</option>
+                                @foreach (config('kabelota.jenjang') as $lvl => $label)<option value="{{ $lvl }}">{{ $lvl }} · {{ $label }}</option>@endforeach
+                            </select></div>
                     </div>
-                </template>
-                @foreach ($errors->get('skk.*') as $msgs)<span class="err">{{ $msgs[0] }}</span>@endforeach
-                <button type="button" class="btn btn-line btn-sm" style="justify-self:start" @click="skk.push({ jabatan_kerja: '', jenjang: '', registration_number: '', expires_at: '' })"><i class="ph ph-plus" aria-hidden="true"></i> Tambah SKK</button>
-                <x-doc-input name="skk_scan" label="Scan SKK" hint="Gabungkan semua sertifikat dalam satu PDF" :has="$hasFile('skk_scan_path')" />
+                    <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
+                </div>
+                @foreach (collect($errors->get('skk'))->merge($errors->get('skk.*'))->flatten()->unique() as $msg)<span class="err">{{ $msg }}</span>@endforeach
             </div>
 
             <div style="display:grid;gap:10px">

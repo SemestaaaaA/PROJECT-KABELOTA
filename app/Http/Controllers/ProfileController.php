@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Availability;
-use App\Filament\Resources\Talent\TalentResource;
 use App\Models\Talent;
-use App\Support\AdminAlerts;
+use App\Support\ImageStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -46,10 +46,10 @@ class ProfileController extends Controller
             'experience_since' => [Rule::requiredIf($alumni), 'nullable', 'integer', 'between:1990,'.$year],
             'semester' => [Rule::requiredIf(! $alumni), 'nullable', 'integer', 'between:1,14'],
             'thesis_topic' => ['nullable', 'string', 'max:160'],
-            'skk' => ['array'],
+            // One SKK per talent (the highest or most relevant). No registration number and no scan (UU PDP).
+            'skk' => ['array', 'max:1'],
             'skk.*.jabatan_kerja' => ['nullable', Rule::in(array_keys(config('kabelota.jabatan_kerja')))],
             'skk.*.jenjang' => ['nullable', 'required_with:skk.*.jabatan_kerja', Rule::in(array_keys(config('kabelota.jenjang')))],
-            'skk.*.registration_number' => ['nullable', 'required_with:skk.*.jabatan_kerja', 'string', 'max:40'],
             'skk.*.expires_at' => ['nullable', 'required_with:skk.*.jabatan_kerja', 'date'],
             'projects' => ['array'],
             'projects.*.name' => ['nullable', 'string', 'max:160'],
@@ -65,7 +65,6 @@ class ProfileController extends Controller
             'skills.*' => [Rule::in(config('kabelota.skills'))],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.config('kabelota.upload.photo_kb')],
             'cv' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('kabelota.upload.document_kb')],
-            'skk_scan' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('kabelota.upload.document_kb')],
             'transcript' => ['nullable', 'file', 'mimes:pdf', 'max:'.config('kabelota.upload.document_kb')],
             'hmts_member' => ['boolean'],
             'hmts_status' => ['nullable', 'required_if:hmts_member,1', Rule::in(array_keys(config('kabelota.hmts_statuses')))],
@@ -73,13 +72,14 @@ class ProfileController extends Controller
         ], [
             'consent.accepted' => 'Centang persetujuan data untuk melanjutkan.',
             'preferred_locations.min' => 'Pilih minimal satu lokasi kerja.',
+            'skk.max' => 'Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan.',
         ], [
             'name' => 'nama lengkap', 'phone' => 'nomor HP', 'city' => 'domisili', 'concentration' => 'konsentrasi',
             'gpa' => 'IPK', 'graduation_year' => 'tahun lulus', 'experience_since' => 'mulai bekerja', 'semester' => 'semester',
-            'skk.*.jenjang' => 'jenjang', 'skk.*.registration_number' => 'nomor registrasi', 'skk.*.expires_at' => 'masa berlaku',
+            'skk.*.jenjang' => 'jenjang', 'skk.*.expires_at' => 'masa berlaku',
             'projects.*.position' => 'posisi', 'projects.*.year_start' => 'tahun',
             'hmts_status' => 'status keanggotaan', 'hmts_position' => 'jabatan',
-            'photo' => 'foto', 'cv' => 'CV', 'skk_scan' => 'scan SKK', 'transcript' => 'transkrip',
+            'photo' => 'foto', 'cv' => 'CV', 'transcript' => 'transkrip',
         ]);
 
         $talent = DB::transaction(function () use ($data, $alumni, $request) {
@@ -87,7 +87,8 @@ class ProfileController extends Controller
                 'user_id' => $request->user()->id,
                 'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
             ]);
-            $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']));
+            $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
+                ->map(fn ($c) => ['jabatan_kerja' => $c['jabatan_kerja'], 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at']]);
 
             $talent->fill([
                 'type' => $data['type'],
@@ -115,7 +116,7 @@ class ProfileController extends Controller
                 $talent->photo_path && Storage::disk('public')->delete($talent->photo_path);
                 $talent->photo_path = $this->storePhoto($request->file('photo'));
             }
-            foreach (['cv' => 'cv_path', 'skk_scan' => 'skk_scan_path', 'transcript' => 'transcript_path'] as $field => $column) {
+            foreach (['cv' => 'cv_path', 'transcript' => 'transcript_path'] as $field => $column) {
                 if ($request->hasFile($field)) {
                     $talent->{$column} && Storage::disk('local')->delete($talent->{$column});
                     $talent->{$column} = $request->file($field)->store("documents/{$field}", 'local');
@@ -123,23 +124,10 @@ class ProfileController extends Controller
             }
             $talent->save();
 
-            $signature = fn () => $talent->certifications()->get()
-                ->map(fn ($c) => $c->jabatan_kerja.'|'.$c->jenjang.'|'.$c->registration_number.'|'.$c->expires_at->toDateString())
-                ->sort()->implode(';');
-            $before = $signature();
-
             $talent->certifications()->delete();
             if ($alumni) {
                 foreach ($skk as $c) {
                     $talent->certifications()->create($c + ['issued_at' => now()->subYear()->toDateString()]);
-                }
-            }
-
-            // A new scan or changed SKK data needs a fresh admin check.
-            if ($request->hasFile('skk_scan') || $signature() !== $before) {
-                $talent->update(['skk_verified_at' => null, 'skk_review_note' => null]);
-                if ($talent->certifications()->exists()) {
-                    AdminAlerts::send('skk_review', 'SKK perlu dicek', "{$talent->name} memperbarui data SKK.", TalentResource::getUrl('index'));
                 }
             }
 
@@ -188,9 +176,9 @@ class ProfileController extends Controller
     }
 
     /** Up to 5 MB in, ~600px WebP out, so cards stay light. Falls back to the original file. */
-    private function storePhoto(\Illuminate\Http\UploadedFile $file): string
+    private function storePhoto(UploadedFile $file): string
     {
         // Undecodable images are rejected by validation first; the fallback keeps odd formats working.
-        return \App\Support\ImageStore::square($file, 'photos') ?? $file->store('photos', 'public');
+        return ImageStore::square($file, 'photos') ?? $file->store('photos', 'public');
     }
 }

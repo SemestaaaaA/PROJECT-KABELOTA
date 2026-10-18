@@ -20,7 +20,6 @@ return [
     // Fitur => paket minimal (urutan basic < standard < pro). Dicek lewat App\Support\Package::has().
     'features' => [
         'cms' => 'standard',                  // Mode edit teks halaman marketing
-        'skk_verification' => 'standard',     // Antrean dan aksi verifikasi SKK admin, tanda "SKK Terverifikasi"
         'profile_completeness' => 'standard', // Indikator kelengkapan profil, tanda dan pengingat masa berlaku SKK
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
@@ -202,6 +201,7 @@ return [
         ['Apakah alumni dan mahasiswa perlu membayar?', 'Tidak. Talenta tidak pernah dipungut biaya, termasuk untuk melamar lowongan. Biaya hanya dikenakan ke perusahaan saat memasang lowongan.'],
         ['Bagaimana nomor HP dan email saya dilindungi?', 'Kontak tidak tampil di profil. Perusahaan mengirim tawaran lewat sistem, Anda memilih Terima atau Tolak, dan kontak hanya terbuka untuk perusahaan yang Anda terima.'],
         ['Apa itu SKK dan jenjang?', 'SKK (Sertifikat Kompetensi Kerja) Konstruksi menunjukkan jabatan kerja dan tingkat keahlian. Jenjang 4 sampai 6 untuk teknisi atau analis, jenjang 7 (Ahli Muda), 8 (Ahli Madya), dan 9 (Ahli Utama) untuk tenaga ahli. Dokumen tender biasanya menyebut jabatan dan jenjang minimal.'],
+        ['Apakah Kabelota memeriksa SKK talenta?', 'Tidak. Talenta mengisi sendiri satu SKK: jabatan kerja, jenjang, dan masa berlaku. Kami tidak mengumpulkan scan maupun nomor registrasi SKK. Perusahaan sebaiknya meminta sertifikat asli dan mengeceknya ke sistem LPJK saat seleksi.'],
         ['Bagaimana perusahaan diverifikasi?', 'Saat mendaftar, perusahaan mengunggah NIB atau SBU. Admin Kabelota mengeceknya sebelum akun bisa melihat profil lengkap dan mengunduh CV.'],
         ['Bagaimana cara membayar lowongan?', 'Pilih paket, transfer ke rekening Kabelota, lalu unggah bukti transfer. Lowongan tayang setelah admin mengecek bukti, biasanya di hari kerja yang sama.'],
         ['Saya belum punya SKK. Apakah tetap bisa mendaftar?', 'Bisa. Isi riwayat proyek dan pendidikan Anda. Banyak lowongan magang dan posisi pelaksana tidak mensyaratkan SKK, dan Anda bisa menambahkannya kapan saja.'],

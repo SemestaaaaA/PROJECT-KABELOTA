@@ -67,9 +67,9 @@ class AccountController extends Controller
         $data = [
             'diunduh_pada' => now()->toIso8601String(),
             'akun' => $user->only(['name', 'email', 'role', 'created_at', 'email_verified_at', 'consented_at']),
-            'profil_talenta' => $talent?->makeVisible(['email', 'phone'])->makeHidden(['cv_path', 'skk_scan_path', 'transcript_path'])->toArray(),
+            'profil_talenta' => $talent?->makeVisible(['email', 'phone'])->makeHidden(['cv_path', 'transcript_path'])->toArray(),
             'perusahaan' => $company?->makeHidden(['legal_doc_path'])->toArray(),
-            'catatan' => 'File CV, scan SKK, transkrip, dan dokumen legalitas bisa diunduh dari profil masing-masing.',
+            'catatan' => 'File CV, transkrip, dan dokumen legalitas bisa diunduh dari profil masing-masing.',
         ];
 
         return response()->streamDownload(
@@ -109,7 +109,7 @@ class AccountController extends Controller
             // Certifications, projects, offers, applications and job postings cascade from there.
             if ($talent = Talent::where('user_id', $user->id)->first()) {
                 $files['public'][] = $talent->photo_path;
-                array_push($files['local'], $talent->cv_path, $talent->skk_scan_path, $talent->transcript_path);
+                array_push($files['local'], $talent->cv_path, $talent->transcript_path);
                 $talent->delete();
             }
 

@@ -69,7 +69,7 @@
                 @if ($user->isCompany())
                     Profil perusahaan, semua lowongan, bukti transfer, dan dokumen legalitas ikut terhapus permanen.
                 @else
-                    Profil, foto, CV, scan SKK, transkrip, tawaran, dan lamaran Anda ikut terhapus permanen.
+                    Profil, foto, CV, transkrip, tawaran, dan lamaran Anda ikut terhapus permanen.
                 @endif
                 Tindakan ini tidak bisa dibatalkan.
             </p>

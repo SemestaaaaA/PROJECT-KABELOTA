@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Resources\AdminActivities\AdminActivityResource;
-use App\Filament\Resources\Talent\Pages\ListTalent;
-use App\Filament\Resources\Talent\Widgets\TalentStats;
 use App\Filament\Widgets;
 use App\Models\AdminActivity;
 use App\Models\Certification;
@@ -13,13 +11,11 @@ use App\Models\JobApplication;
 use App\Models\Talent;
 use App\Models\User;
 use App\Notifications\SkkExpiring;
-use App\Support\AdminAlerts;
 use App\Support\JobPrices;
 use App\Support\Package;
 use App\Support\SiteText;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,8 +31,8 @@ class PackageTest extends TestCase
     /** Features each package includes (existing plus reserved keys). */
     private const INCLUDED = [
         'basic' => ['war_tender'],
-        'standard' => ['war_tender', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
-        'pro' => ['war_tender', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
+        'standard' => ['war_tender', 'cms', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
+        'pro' => ['war_tender', 'cms', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
     ];
 
     public static function packages(): array
@@ -59,16 +55,15 @@ class PackageTest extends TestCase
         return User::where('role', 'admin')->firstOrFail();
     }
 
-    /** A visible alumni with a verified SKK scan and one expired certificate. */
+    /** A visible alumni with one expired certificate. */
     private function talent(): Talent
     {
         $user = User::factory()->create(['role' => 'talenta']);
         $talent = Talent::factory()->create([
             'user_id' => $user->id, 'name' => 'Talenta Uji Paket', 'type' => 'alumni', 'is_visible' => true,
-            'skk_scan_path' => 'skk/uji.pdf', 'skk_verified_at' => now(),
         ]);
         Certification::create([
-            'talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7, 'registration_number' => 'REG-UJI-1',
+            'talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7,
             'issued_at' => today()->subYears(6), 'expires_at' => today()->subMonth(),
         ]);
 
@@ -107,7 +102,6 @@ class PackageTest extends TestCase
     {
         $this->assertSame([
             'cms' => 'standard',
-            'skk_verification' => 'standard',
             'profile_completeness' => 'standard',
             'admin_profile' => 'standard',
             'admin_dashboard' => 'pro',
@@ -190,54 +184,6 @@ class PackageTest extends TestCase
         return $m[1];
     }
 
-    // ---- SKK verification ----
-
-    #[DataProvider('packages')]
-    public function test_skk_verification(string $package): void
-    {
-        $verified = $this->talent();
-        $pending = Talent::factory()->create(['name' => 'Talenta Antre Paket', 'skk_scan_path' => 'skk/antre.pdf', 'skk_verified_at' => null, 'skk_review_note' => null]);
-        Certification::create([
-            'talent_id' => $pending->id, 'jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7, 'registration_number' => 'REG-UJI-2',
-            'issued_at' => today()->subYear(), 'expires_at' => today()->addYears(4),
-        ]);
-        $this->use($package);
-        $on = $this->on($package, 'skk_verification');
-
-        // Public pages: the badge, the filter and the pool number.
-        $show = $this->get(route('talents.show', $verified))->assertOk();
-        $index = $this->get(route('talents.index', ['q' => 'Talenta']))->assertOk();
-        foreach ([[$show, 'SKK Terverifikasi'], [$show, 'Dicocokkan dengan scan SKK'], [$index, 'Hanya SKK terverifikasi'], [$index, 'verified-mark'], [$index, '<dt>SKK terverifikasi</dt>']] as [$response, $text]) {
-            $on ? $response->assertSee($text, false) : $response->assertDontSee($text, false);
-        }
-        // The "only verified" query is ignored when the feature is off.
-        $filtered = $this->get(route('talents.index', ['q' => 'Talenta', 'terverifikasi' => 1]))->assertOk()->assertSee('Talenta Uji Paket');
-        $on ? $filtered->assertDontSee('Talenta Antre Paket') : $filtered->assertSee('Talenta Antre Paket');
-
-        // Admin: actions, queue filter, column, queue cards.
-        $this->actingAs($this->admin());
-        $list = Livewire::test(ListTalent::class);
-        if ($on) {
-            $list->assertTableActionVisible('verifikasi_skk', $pending)->assertTableActionVisible('tolak_skk', $pending)
-                ->assertTableFilterVisible('skk_queue')->assertTableColumnVisible('skk');
-        } else {
-            $list->assertTableActionHidden('verifikasi_skk', $pending)->assertTableActionHidden('tolak_skk', $pending)
-                ->assertTableFilterHidden('skk_queue')->assertTableColumnHidden('skk');
-        }
-        $queue = Livewire::test(Widgets\ActionQueue::class)->assertSee('Verifikasi perusahaan');
-        $on ? $queue->assertSee('Scan SKK perlu dicek') : $queue->assertDontSee('Scan SKK perlu dicek');
-        $stats = Livewire::test(TalentStats::class)->assertSee('Total talenta');
-        $on ? $stats->assertSee('SKK perlu dicek') : $stats->assertDontSee('SKK perlu dicek');
-
-        // The bell event is skipped, nothing crashes.
-        $before = DB::table('notifications')->count();
-        AdminAlerts::send('skk_review', 'SKK perlu dicek', 'Uji.', '/admin');
-        $this->assertSame($on ? 1 : 0, DB::table('notifications')->count() - $before);
-
-        // Data stays intact.
-        $this->assertNotNull($verified->fresh()->skk_verified_at);
-    }
-
     // ---- Profile completeness + SKK validity ----
 
     #[DataProvider('packages')]
@@ -246,7 +192,7 @@ class PackageTest extends TestCase
         Notification::fake();
         $talent = $this->talent();
         $expiring = Certification::create([
-            'talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Geoteknik', 'jenjang' => 6, 'registration_number' => 'REG-UJI-3',
+            'talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Geoteknik', 'jenjang' => 6,
             'issued_at' => today()->subYears(4), 'expires_at' => today()->addDays(10),
         ]);
         $this->use($package);
@@ -408,13 +354,12 @@ class PackageTest extends TestCase
     }
 
     #[DataProvider('packages')]
-    public function test_action_queue_last_card_fills_the_row_when_one_is_hidden(string $package): void
+    public function test_action_queue_last_of_three_cards_fills_the_row(string $package): void
     {
         $this->use($package);
         $this->actingAs($this->admin());
-        $on = $this->on($package, 'skk_verification');
 
         $html = Livewire::test(Widgets\ActionQueue::class)->html();
-        $on ? $this->assertStringNotContainsString('grid-column: 1 / -1', $html) : $this->assertSame(1, substr_count($html, 'grid-column: 1 / -1'));
+        $this->assertSame(1, substr_count($html, 'grid-column: 1 / -1'));
     }
 }

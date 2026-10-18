@@ -11,7 +11,7 @@
 <h2>Untuk talenta</h2>
 <ul>
     <li>Layanan gratis untuk talenta.</li>
-    <li>Sertifikat SKK dan dokumen yang diunggah harus asli dan masih berlaku. Dokumen palsu menjadi alasan penutupan akun.</li>
+    <li>Data SKK yang Anda isi dan dokumen yang diunggah harus benar dan masih berlaku. Data atau dokumen palsu menjadi alasan penutupan akun.</li>
     <li>Kabelota mempertemukan talenta dan perusahaan, tetapi tidak menjamin Anda mendapat pekerjaan. Perjanjian kerja dibuat langsung antara Anda dan perusahaan.</li>
 </ul>
 
