@@ -28,14 +28,14 @@
         </section>
 
         <section class="bento-card" aria-labelledby="b-offers">
-            <h2 id="b-offers" class="lbl">Tawaran kerja</h2>
+            <div class="bento-head"><i class="ph ph-handshake bento-ic" aria-hidden="true"></i><h2 id="b-offers" class="lbl">Tawaran kerja</h2></div>
             <p class="bento-num">{{ $offers['pending'] }}</p>
             <p class="demo-note">{{ $offers['pending'] ? 'menunggu jawaban talenta'.($offers['nearest'] ? ', batas terdekat '.$offers['nearest']->translatedFormat('j M') : '') : 'tidak ada yang menunggu jawaban' }}</p>
-            <p class="bento-foot"><i class="ph ph-handshake" aria-hidden="true"></i> {{ $offers['taken'] }} diambil talenta</p>
+            <p class="bento-foot"><i class="ph ph-user-check" aria-hidden="true"></i> {{ $offers['taken'] }} diambil talenta</p>
         </section>
 
         <section class="bento-card" aria-labelledby="b-jobs">
-            <h2 id="b-jobs" class="lbl">Lowongan aktif</h2>
+            <div class="bento-head"><i class="ph ph-briefcase bento-ic" aria-hidden="true"></i><h2 id="b-jobs" class="lbl">Lowongan aktif</h2></div>
             <p class="bento-num">{{ $jobs['live'] }}</p>
             <p class="demo-note">{{ $jobs['applicants'] }} pelamar di lowongan yang tayang</p>
             @if ($jobs['closingSoon'])<p class="bento-foot"><i class="ph ph-calendar" aria-hidden="true"></i> {{ \Illuminate\Support\Str::limit($jobs['closingSoon']->title, 32) }} tutup {{ $jobs['closingSoon']->closes_at->translatedFormat('j M') }}</p>@endif
@@ -43,7 +43,7 @@
         </section>
 
         <section class="bento-card" aria-labelledby="b-contacts">
-            <h2 id="b-contacts" class="lbl">Kontak terbuka</h2>
+            <div class="bento-head"><i class="ph ph-address-book bento-ic" aria-hidden="true"></i><h2 id="b-contacts" class="lbl">Kontak terbuka</h2></div>
             <p class="bento-num">{{ $d->openContacts() }}</p>
             <p class="demo-note">talenta yang nomor HP dan emailnya bisa Anda lihat</p>
             <a class="textlink" href="{{ route('company.offers') }}">Lihat tawaran terkirim</a>
@@ -51,7 +51,7 @@
 
         @feature('job_bundle')
         <section class="bento-card" aria-labelledby="b-credits">
-            <h2 id="b-credits" class="lbl">Kredit lowongan</h2>
+            <div class="bento-head"><i class="ph ph-coins bento-ic" aria-hidden="true"></i><h2 id="b-credits" class="lbl">Kredit lowongan</h2></div>
             <p class="bento-num">{{ $company->job_credits }}</p>
             <p class="demo-note">{{ $company->job_credits ? 'bisa dipakai untuk lowongan Reguler atau Magang tanpa bukti transfer' : 'beli bundel 5 atau 10 kredit dengan harga lebih hemat' }}</p>
             <a class="textlink" href="{{ route('company.credits') }}">{{ $company->job_credits ? 'Lihat kredit' : 'Beli kredit' }}</a>
