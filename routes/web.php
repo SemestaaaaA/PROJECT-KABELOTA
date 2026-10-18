@@ -78,6 +78,7 @@ Route::middleware('auth')->group(function () {
 // Talenta
 Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
     Route::get('/talenta/dasbor', [TalentDashboardController::class, 'dashboard'])->name('talent.dashboard');
+    Route::get('/talenta/perusahaan', [TalentDashboardController::class, 'companies'])->name('talent.companies');
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profil', [ProfileController::class, 'store'])->middleware('throttle:20,1')->name('profile.store');
     Route::post('/profil/status', [ProfileController::class, 'updateStatus'])->middleware('throttle:20,1')->name('profile.status');
@@ -88,6 +89,13 @@ Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
     Route::get('/lamaran', [TalentInboxController::class, 'applications'])->name('talent.applications');
     Route::post('/lowongan/{job}/lamar', [TalentInboxController::class, 'apply'])->middleware('throttle:20,1')->name('jobs.apply');
 });
+
+// Tambahkan ke pengalaman (hire_to_experience, standard): outside the package the route is a 404 for everyone,
+// guests included. No 'auth' here on purpose: Laravel sorts 'auth' ahead of any custom middleware, which would
+// send guests to the login page first. role:talenta does the same job (guests go to login, other roles home).
+Route::post('/talenta/perusahaan/{type}/{id}/pengalaman', [TalentDashboardController::class, 'addExperience'])
+    ->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')
+    ->middleware(['feature:hire_to_experience', 'role:talenta', 'verified', 'throttle:20,1'])->name('talent.companies.experience');
 
 // Perusahaan
 Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {

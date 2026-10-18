@@ -35,8 +35,8 @@ class PackageTest extends TestCase
     /** Features each package includes (existing plus reserved keys). */
     private const INCLUDED = [
         'basic' => [],
-        'standard' => ['cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
-        'pro' => ['cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
+        'standard' => ['cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
+        'pro' => ['cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
     ];
 
     public static function packages(): array
@@ -111,6 +111,7 @@ class PackageTest extends TestCase
             'profile_completeness' => 'standard',
             'admin_profile' => 'standard',
             'admin_dashboard' => 'pro',
+            'hire_to_experience' => 'standard',
             'price_settings' => 'standard',
             'custom_duration' => 'standard',
             'featured_listing' => 'standard',

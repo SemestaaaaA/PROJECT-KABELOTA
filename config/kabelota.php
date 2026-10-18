@@ -24,6 +24,7 @@ return [
         'profile_completeness' => 'standard', // Indikator kelengkapan profil, tanda dan pengingat masa berlaku SKK
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
+        'hire_to_experience' => 'standard',   // Tombol "Tambahkan ke pengalaman" di Perusahaan saya (talenta)
         // Disiapkan untuk fitur berikutnya (belum dibangun).
         'price_settings' => 'standard',
         'custom_duration' => 'standard',

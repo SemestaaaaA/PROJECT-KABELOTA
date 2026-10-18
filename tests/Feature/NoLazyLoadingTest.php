@@ -44,7 +44,7 @@ class NoLazyLoadingTest extends TestCase
             $this->get($url)->assertOk();
         }
 
-        foreach (['/profil', '/tawaran', '/lamaran', '/akun', '/talenta/dasbor', route('talents.show', $talent)] as $url) {
+        foreach (['/profil', '/tawaran', '/lamaran', '/akun', '/talenta/dasbor', '/talenta/perusahaan', route('talents.show', $talent)] as $url) {
             $this->actingAs($talentUser)->get($url)->assertOk();
         }
 

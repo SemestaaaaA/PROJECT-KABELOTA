@@ -98,6 +98,7 @@
                 <a href="{{ route('jobs.index') }}"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Cari lowongan</a>
                 <a href="{{ route('profile.edit') }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Lengkapi profil</a>
                 <a href="{{ route('profile.edit', ['langkah' => 4]) }}"><i class="ph ph-traffic-signal" aria-hidden="true"></i> Ubah ketersediaan</a>
+                <a href="{{ route('talent.companies') }}"><i class="ph ph-buildings" aria-hidden="true"></i> Perusahaan saya</a>
             </div>
         </section>
     </div>
