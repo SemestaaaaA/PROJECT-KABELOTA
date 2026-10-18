@@ -18,10 +18,13 @@
         4 => ['availability', 'preferred_locations', 'consent'],
     ])->search(fn ($keys) => collect($errors->keys())->contains(fn ($e) => collect($keys)->contains(fn ($k) => str_starts_with($e, $k))));
     $hasFile = fn ($col) => (bool) $t?->{$col};
+    // ?langkah=1..4 opens a step directly (e.g. "Ubah ketersediaan" on the dashboard); anything else starts at 1.
+    $askedStep = request()->query('langkah');
+    $askedStep = is_string($askedStep) && in_array($askedStep, ['1', '2', '3', '4'], true) ? (int) $askedStep : 1;
 @endphp
 <x-layouts.app title="Profil Saya · Kabelota">
 <div class="wrap" x-data="{
-        step: {{ $errorStep ?: 1 }},
+        step: {{ $errorStep ?: $askedStep }},
         steps: ['Data diri', 'Akademik & dokumen', 'Pengalaman', 'Ketersediaan'],
         type: @js($val('type', 'alumni')),
         name: @js($val('name')),

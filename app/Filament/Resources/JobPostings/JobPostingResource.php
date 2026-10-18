@@ -8,6 +8,7 @@ use App\Filament\Resources\JobPostings\Pages\ListJobPostings;
 use App\Filament\Resources\JobPostings\Widgets\JobPostingStats;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\JobPosting;
+use App\Support\Invoice;
 use App\Support\JobPrices;
 use App\Support\JobReview;
 use App\Support\Package;
@@ -85,6 +86,9 @@ class JobPostingResource extends Resource
                 TextColumn::make('package')->label('Paket')->badge()
                     ->formatStateUsing(fn ($state) => JobPrices::label((string) $state))
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
+                TextColumn::make('audience')->label('Pelamar')->badge()
+                    ->formatStateUsing(fn ($state) => JobPosting::AUDIENCES[$state] ?? $state)
+                    ->color(fn ($state) => ['mahasiswa' => 'info', 'alumni' => 'gray'][$state] ?? 'success')->toggleable(),
                 TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => $r->paid_with_credit ? '1 kredit' : JobPrices::rupiah($r->paidPrice()))->sortable(),
                 TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(),
                 IconColumn::make('is_featured')->label('Disorot')->boolean()
@@ -100,6 +104,7 @@ class JobPostingResource extends Resource
                 SelectFilter::make('status')->options(self::STATUSES),
                 SelectFilter::make('package')->label('Paket')
                     ->options(collect(JobPrices::packages())->map(fn ($p) => $p['label'])->all()),
+                SelectFilter::make('audience')->label('Pelamar')->options(JobPosting::AUDIENCES),
                 SelectFilter::make('concentration')->label('Konsentrasi')
                     ->options(array_combine(config('kabelota.concentrations'), config('kabelota.concentrations'))),
                 SelectFilter::make('location')->label('Lokasi')
@@ -132,6 +137,8 @@ class JobPostingResource extends Resource
                     ->action(fn (JobPosting $r) => JobReview::reject($r)
                         ? Notification::make()->title('Lowongan ditolak')->send()
                         : Notification::make()->title('Lowongan ini sudah diproses admin lain')->warning()->send()),
+                Action::make('invoice')->label('Invoice')->icon(Heroicon::OutlinedDocumentArrowDown)->color('gray')
+                    ->action(fn (JobPosting $r) => Invoice::forJob($r)->streamDownload()),
                 EditAction::make(),
             ]);
     }

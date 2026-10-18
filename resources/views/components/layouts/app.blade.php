@@ -117,6 +117,7 @@
                     </button>
                     <div class="acct-menu" role="menu" x-show="open" x-cloak x-transition.opacity>
                         @if ($me->isTalent())
+                            <a role="menuitem" href="{{ route('talent.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dasbor</a>
                             <a role="menuitem" href="{{ $me->talent ? route('talents.show', $me->talent) : route('profile.edit') }}"><i class="ph ph-user" aria-hidden="true"></i> Profil saya</a>
                             <a role="menuitem" href="{{ route('talent.offers') }}"><i class="ph ph-tray" aria-hidden="true"></i> Tawaran masuk @if ($me->pendingOfferCount())<span class="count">{{ $me->pendingOfferCount() }}</span>@endif</a>
                             <a role="menuitem" href="{{ route('talent.applications') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Lamaran saya @if ($me->pendingApplicationOfferCount())<span class="count">{{ $me->pendingApplicationOfferCount() }}</span>@endif</a>
@@ -124,6 +125,7 @@
                             <a role="menuitem" href="{{ route('company.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dashboard</a>
                             <a role="menuitem" href="{{ route('company.jobs') }}"><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan saya</a>
                             <a role="menuitem" href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
+                            <a role="menuitem" href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                             <a role="menuitem" href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
                             <a role="menuitem" href="{{ route('company.profile') }}"><i class="ph ph-buildings" aria-hidden="true"></i> Profil perusahaan
                                 @unless ($me->isVerifiedCompany())<span class="count warn">!</span>@endunless</a>
@@ -171,6 +173,7 @@
                 <div class="mnav-links mnav-acct">
                     <span class="lbl">Akun saya</span>
                     @if ($me->isTalent())
+                        <a href="{{ route('talent.dashboard') }}" @if (request()->routeIs('talent.dashboard')) aria-current="page" @endif><i class="ph ph-squares-four" aria-hidden="true"></i> Dasbor</a>
                         <a href="{{ $me->talent ? route('talents.show', $me->talent) : route('profile.edit') }}"><i class="ph ph-user" aria-hidden="true"></i> Profil saya</a>
                         <a href="{{ route('talent.offers') }}"><i class="ph ph-tray" aria-hidden="true"></i> Tawaran masuk @if ($me->pendingOfferCount())<span class="count">{{ $me->pendingOfferCount() }}</span>@endif</a>
                         <a href="{{ route('talent.applications') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Lamaran saya @if ($me->pendingApplicationOfferCount())<span class="count">{{ $me->pendingApplicationOfferCount() }}</span>@endif</a>
@@ -178,6 +181,7 @@
                         <a href="{{ route('company.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dashboard</a>
                         <a href="{{ route('company.jobs') }}"><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan saya</a>
                         <a href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
+                        <a href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                         <a href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
                         <a href="{{ route('company.profile') }}"><i class="ph ph-identification-card" aria-hidden="true"></i> Profil perusahaan @unless ($me->isVerifiedCompany())<span class="count warn">!</span>@endunless</a>
                     @elseif ($me->isAdmin())
@@ -204,6 +208,11 @@
     @if (session('status'))
         <div class="wrap"><div class="ok-banner" role="status">{{ session('status') }}</div></div>
     @endif
+    {{-- Toasts: flash('toast', 'Pesan') or flash('toast', ['message' => ..., 'type' => 'success|info|warning|error']); window.kbToast() in JS. --}}
+    @php($toast = session('toast') ? (is_array(session('toast')) ? session('toast') + ['type' => 'success'] : ['message' => session('toast'), 'type' => 'success']) : null)
+    <div class="toast-stack" data-toast-stack{!! $toast ? ' data-flash="'.e(json_encode(['message' => $toast['message'], 'type' => $toast['type']])).'"' : '' !!}></div>
+    <div class="sr-only" role="status" aria-live="polite" data-toast-live></div>
+    @if ($toast)<noscript><div class="wrap"><div class="ok-banner" role="status">{{ $toast['message'] }}</div></div></noscript>@endif
 
     <main id="top">
         {{ $slot }}
@@ -230,6 +239,8 @@
             </ul></div>
             <div id="kontak"><h4>Kontak</h4><ul>
                 <li>Sekretariat HMTS, Fakultas Teknik Universitas Tadulako, Palu</li>
+                <li><a href="{{ config('kabelota.contact.whatsapp_url') }}" target="_blank" rel="noopener">WhatsApp {{ config('kabelota.contact.whatsapp') }}</a></li>
+                <li><a href="mailto:{{ config('kabelota.contact.email') }}">{{ config('kabelota.contact.email') }}</a></li>
                 <li><a href="{{ config('kabelota.contact.instagram') }}" target="_blank" rel="noopener">Instagram {{ config('kabelota.contact.instagram_handle') }}</a></li>
                 <li><a href="{{ route('contact') }}">Kirim pesan</a></li>
             </ul></div>
@@ -251,7 +262,7 @@
                 </div>
             </div>
         </div>
-        <div class="wrap base"><span>© {{ date('Y') }} Kabelota · Palu, Sulawesi Tengah</span><span>Foto sementara dari Unsplash</span></div>
+        <div class="wrap base"><span>© {{ date('Y') }} Kabelota · Palu, Sulawesi Tengah</span></div>
     </footer>
 
     @if ($me?->isAdmin() && \App\Support\Package::has('cms'))
@@ -282,7 +293,7 @@
             </header>
             <div class="content">
                 @if ($me->talent)
-                    <p class="privacy">Perusahaan akan melihat profil, SKK, dan CV Anda. Nomor HP dan email baru terbuka kalau perusahaan mengirim tawaran kerja.</p>
+                    <p class="privacy">Perusahaan akan melihat profil, SKK, dan CV Anda. Nomor HP dan email baru terbuka setelah Anda mengambil tawaran kerja dari perusahaan itu.</p>
                     <div class="fld"><label for="apply-msg">Pesan singkat <span class="demo-note">(opsional)</span></label>
                         <textarea class="box" id="apply-msg" name="message" rows="3" maxlength="600" placeholder="mis. Saya berdomisili di Palu dan siap ditempatkan di lokasi proyek."></textarea></div>
                 @else
@@ -319,7 +330,7 @@
                     <input class="box @error('email', 'login') is-err @enderror" id="a-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required>
                     @error('email', 'login')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="a-pass">Kata sandi</label>
-                    <input class="box @error('password', 'login') is-err @enderror" id="a-pass" name="password" type="password" autocomplete="current-password" required>
+                    <x-password-input id="a-pass" name="password" autocomplete="current-password" required :invalid="$errors->login->has('password')" />
                     @error('password', 'login')<span class="err">{{ $message }}</span>@enderror</div>
                 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
                     <label class="consent"><input type="checkbox" name="remember" value="1"> Ingat saya di perangkat ini</label>
@@ -346,7 +357,7 @@
                     <input class="box @error('email', 'register') is-err @enderror" id="r-email" name="email" type="email" value="{{ old('email') }}" autocomplete="email">
                     @error('email', 'register')<span class="err">{{ $message }}</span>@enderror</div>
                 <div class="fld"><label for="r-pass">Kata sandi</label>
-                    <input class="box @error('password', 'register') is-err @enderror" id="r-pass" name="password" type="password" autocomplete="new-password">
+                    <x-password-input id="r-pass" name="password" autocomplete="new-password" :invalid="$errors->register->has('password')" />
                     <span class="demo-note">Minimal 8 karakter.</span>
                     @error('password', 'register')<span class="err">{{ $message }}</span>@enderror</div>
                 <p class="demo-note" x-show="$store.auth.role !== 'perusahaan'">Status Alumni atau Mahasiswa dipilih saat membuat profil, jadi bisa diubah setelah Anda lulus.</p>

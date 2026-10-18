@@ -28,11 +28,13 @@
         <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
             <a class="btn btn-accent" href="{{ route('jobs.index') }}">Lihat di Daftar Lowongan</a>
             <a class="btn btn-line" href="{{ route('jobs.posting.create') }}">Pasang Lowongan Lain</a>
+            <a class="btn btn-line" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
         </div>
     @else
         <div class="formcard" style="margin-top:24px">
             <b>Apa selanjutnya?</b>
             <p class="demo-note" style="font-size:14px">Admin Kabelota mengecek bukti transfer Anda. Setelah disetujui, lowongan langsung tayang dan halaman ini berubah status. Simpan link halaman ini untuk mengecek.</p>
+            <a class="btn btn-line btn-sm" style="justify-self:start" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
         </div>
     @endif
 </div>

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Availability;
 use App\Models\Talent;
+use App\Notifications\OfferReceived;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +16,8 @@ class RecruitmentOfferController extends Controller
             return redirect()->route('company.profile')->with('status', 'Ajukan Rekrut terbuka setelah perusahaan Anda diverifikasi admin.');
         }
 
-        abort_if($talent->availability === Availability::TidakTersedia || ! $talent->is_visible, 422, 'Talenta sedang tidak menerima tawaran.');
+        abort_unless($talent->is_visible, 422, 'Talenta sedang tidak menerima tawaran.');
+        abort_unless($talent->availability->acceptsOffers(), 422, $talent->availability->offerRefusedMessage());
 
         $data = $request->validateWithBag('offer', [
             'company_name' => ['required', 'string', 'max:120'],
@@ -40,7 +41,7 @@ class RecruitmentOfferController extends Controller
         $data['duration'] = filled($data['duration'] ?? null) ? $data['duration'].' bulan' : null;
 
         $offer = $talent->offers()->create($data + ['company_id' => $company->id]);
-        $talent->user?->notify(new \App\Notifications\OfferReceived($offer));
+        $talent->user?->notify(new OfferReceived($offer));
 
         return redirect()
             ->route('talents.show', $talent)

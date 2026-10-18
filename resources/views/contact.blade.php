@@ -11,14 +11,14 @@
                 <i class="ph ph-instagram-logo" aria-hidden="true"></i>
                 <span><b>Instagram</b>{{ config('kabelota.contact.instagram_handle') }}</span>
             </a>
-            <div class="channel">
+            <a class="channel" href="{{ config('kabelota.contact.whatsapp_url') }}" target="_blank" rel="noopener">
                 <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
-                <span><b>WhatsApp Bisnis</b><span class="mono">{{ config('kabelota.contact.whatsapp') }}</span> <em style="font-style:normal">(placeholder)</em></span>
-            </div>
-            <div class="channel">
+                <span><b>WhatsApp admin</b><span class="mono">{{ config('kabelota.contact.whatsapp') }}</span></span>
+            </a>
+            <a class="channel" href="mailto:{{ config('kabelota.contact.email') }}">
                 <i class="ph ph-envelope-simple" aria-hidden="true"></i>
-                <span><b>Email</b><span class="mono">{{ config('kabelota.contact.email') }}</span> <em style="font-style:normal">(placeholder)</em></span>
-            </div>
+                <span><b>Email</b><span class="mono">{{ config('kabelota.contact.email') }}</span></span>
+            </a>
             <div class="channel">
                 <i class="ph ph-map-pin" aria-hidden="true"></i>
                 <span><b>Sekretariat</b><x-cms key="contact.address" tag="span">HMTS, Fakultas Teknik Universitas Tadulako, Palu</x-cms></span>

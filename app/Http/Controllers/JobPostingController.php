@@ -17,6 +17,8 @@ class JobPostingController extends Controller
             'q' => ['nullable', 'string', 'max:80'],
             'lokasi' => ['nullable', Rule::in(config('kabelota.locations'))],
             'paket' => ['nullable', Rule::in(array_keys(JobPrices::packages()))],
+            // Who may apply: postings for this talent type plus those open to both.
+            'untuk' => ['nullable', Rule::in(['mahasiswa', 'alumni'])],
         ]);
 
         $jobs = JobPosting::with('company')->withCount('applications')
@@ -24,6 +26,7 @@ class JobPostingController extends Controller
             ->when($filters['q'] ?? null, fn ($q, $t) => $q->where('title', 'like', "%{$t}%"))
             ->when($filters['lokasi'] ?? null, fn ($q, $l) => $q->where('location', $l))
             ->when($filters['paket'] ?? null, fn ($q, $p) => $q->where('package', $p))
+            ->when($filters['untuk'] ?? null, fn ($q, $type) => $q->openTo($type))
             ->featuredOrder()
             ->paginate(12)
             ->withQueryString();

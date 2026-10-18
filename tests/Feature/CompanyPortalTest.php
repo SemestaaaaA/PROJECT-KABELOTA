@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\Availability;
-use App\Models\Company;
 use App\Models\JobApplication;
 use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
@@ -135,6 +134,15 @@ class CompanyPortalTest extends TestCase
             ->assertDontSee('Orang Perusahaan Lain')
             ->assertDontSee(e($otherJob->title), false)
             ->assertDontSee('Posisi Rahasia Lain');
+    }
+
+    public function test_dashboard_stat_cards_have_an_icon_next_to_their_label(): void
+    {
+        $html = $this->actingAs($this->hrd())->get(route('company.dashboard'))->assertOk()->getContent();
+
+        foreach (['b-offers' => ['ph-handshake', 'Tawaran kerja'], 'b-jobs' => ['ph-briefcase', 'Lowongan aktif'], 'b-contacts' => ['ph-address-book', 'Kontak terbuka'], 'b-credits' => ['ph-coins', 'Kredit lowongan']] as $id => [$icon, $label]) {
+            $this->assertStringContainsString('<div class="bento-head"><i class="ph '.$icon.' bento-ic" aria-hidden="true"></i><h2 id="'.$id.'" class="lbl">'.$label.'</h2></div>', $html, $label);
+        }
     }
 
     public function test_talent_cannot_open_the_company_dashboard(): void

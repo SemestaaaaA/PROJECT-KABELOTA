@@ -11,6 +11,7 @@ use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobPostingFlowController;
 use App\Http\Controllers\ProfileController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\QuickLoginController;
 use App\Http\Controllers\RecruitmentOfferController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TalentController;
+use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,7 +31,8 @@ Route::view('/untuk-talenta', 'for-talents')->name('for-talents');
 Route::get('/kontak', [ContactController::class, 'show'])->name('contact');
 Route::post('/kontak', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/talenta', [TalentController::class, 'index'])->name('talents.index');
-Route::get('/talenta/{talent}', [TalentController::class, 'show'])->name('talents.show');
+// Talent account pages live under /talenta too: those words are never a profile slug (slugs end in -xxxx).
+Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan)$)[^/]+')->name('talents.show');
 Route::get('/lowongan', [JobPostingController::class, 'index'])->name('jobs.index');
 Route::get('/lowongan/{job}', [JobPostingController::class, 'show'])->whereNumber('job')->name('jobs.show');
 Route::get('/mitra/{company}', [JobPostingController::class, 'company'])->name('companies.show');
@@ -74,6 +77,8 @@ Route::middleware('auth')->group(function () {
 
 // Talenta
 Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
+    Route::get('/talenta/dasbor', [TalentDashboardController::class, 'dashboard'])->name('talent.dashboard');
+    Route::get('/talenta/perusahaan', [TalentDashboardController::class, 'companies'])->name('talent.companies');
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profil', [ProfileController::class, 'store'])->middleware('throttle:20,1')->name('profile.store');
     Route::post('/profil/status', [ProfileController::class, 'updateStatus'])->middleware('throttle:20,1')->name('profile.status');
@@ -85,6 +90,13 @@ Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
     Route::post('/lowongan/{job}/lamar', [TalentInboxController::class, 'apply'])->middleware('throttle:20,1')->name('jobs.apply');
 });
 
+// Tambahkan ke pengalaman (hire_to_experience, standard): outside the package the route is a 404 for everyone,
+// guests included. No 'auth' here on purpose: Laravel sorts 'auth' ahead of any custom middleware, which would
+// send guests to the login page first. role:talenta does the same job (guests go to login, other roles home).
+Route::post('/talenta/perusahaan/{type}/{id}/pengalaman', [TalentDashboardController::class, 'addExperience'])
+    ->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')
+    ->middleware(['feature:hire_to_experience', 'role:talenta', 'verified', 'throttle:20,1'])->name('talent.companies.experience');
+
 // Perusahaan
 Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::get('/perusahaan', [CompanyDashboardController::class, 'dashboard'])->name('company.dashboard');
@@ -94,7 +106,11 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::get('/lowongan/pasang', [JobPostingFlowController::class, 'create'])->name('jobs.posting.create');
     Route::post('/lowongan/pasang', [JobPostingFlowController::class, 'store'])->middleware('throttle:10,1')->name('jobs.posting.store');
     Route::get('/lowongan/pasang/{job}', [JobPostingFlowController::class, 'status'])->name('jobs.posting.status');
+    Route::get('/lowongan/pasang/{job}/invoice', [InvoiceController::class, 'job'])->middleware('throttle:30,1')->name('jobs.posting.invoice');
+    // Ungated like other invoices: a company keeps access to the invoices of bundles it bought.
+    Route::get('/perusahaan/kredit/{purchase}/invoice', [InvoiceController::class, 'purchase'])->middleware('throttle:30,1')->name('company.credits.invoice');
     Route::get('/perusahaan/tawaran', [CompanyDashboardController::class, 'offers'])->name('company.offers');
+    Route::get('/perusahaan/talenta-direkrut', [CompanyDashboardController::class, 'hired'])->name('company.hired');
     Route::get('/perusahaan/lowongan', [CompanyDashboardController::class, 'jobs'])->name('company.jobs');
     Route::post('/perusahaan/lowongan/{job}/tutup', [CompanyDashboardController::class, 'closeJob'])->name('company.jobs.close');
     Route::get('/perusahaan/lowongan/{job}/pelamar', [CompanyDashboardController::class, 'applicants'])->name('company.applicants');

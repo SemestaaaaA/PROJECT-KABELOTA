@@ -11,9 +11,17 @@ class OfferReceived extends KabelotaMail
 
     protected function message(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject("Tawaran rekrut dari {$this->offer->company_name}")
-            ->line("{$this->offer->company_name} menawarkan posisi **{$this->offer->position}** kepada Anda.")
+        $o = $this->offer;
+        $mail = (new MailMessage)
+            ->subject("Tawaran rekrut dari {$o->company_name}")
+            ->line(self::plain($o->company_name).' menawarkan posisi **'.self::plain($o->position).'** kepada Anda.');
+
+        return self::facts($mail, [
+            'Perusahaan' => $o->company_name,
+            'Posisi' => $o->position,
+            'Mulai' => $o->start_date?->translatedFormat('j F Y'),
+            'Durasi' => $o->duration,
+        ])
             ->line('Nomor HP dan email Anda tetap tersembunyi sampai Anda menekan Tertarik.')
             ->action('Lihat dan Jawab Tawaran', route('talent.offers'));
     }

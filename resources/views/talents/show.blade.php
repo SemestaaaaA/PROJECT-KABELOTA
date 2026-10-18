@@ -1,6 +1,6 @@
 @php
     $cert = $talent->certifications->first();
-    $canOffer = $talent->availability !== \App\Enums\Availability::TidakTersedia;
+    $offerBlocked = $talent->availability->offerBlockedReason();
     $viewer = auth()->user();
     $isCompany = (bool) $viewer?->isVerifiedCompany();
     $isPendingCompany = $viewer?->isCompany() && ! $isCompany;
@@ -180,9 +180,9 @@
                     <div><span class="lbl">Bersedia ditempatkan di</span><p style="margin-top:4px">{{ implode(', ', $talent->preferred_locations ?? [$talent->city]) }}</p></div>
                     @if ($isTalentViewer)
                         <p class="demo-note">Ajukan Rekrut hanya tersedia untuk akun perusahaan.</p>
-                    @elseif (! $canOffer)
+                    @elseif ($offerBlocked)
                         <button type="button" class="btn btn-accent" disabled>Ajukan Rekrut</button>
-                        <p class="demo-note">Talenta ini sedang tidak menerima tawaran.</p>
+                        <p class="demo-note">{{ $offerBlocked }}. Tawaran baru bisa dikirim setelah talenta tersedia lagi.</p>
                     @elseif ($isCompany)
                         <button type="button" class="btn btn-accent" @click="open = true">Ajukan Rekrut</button>
                     @elseif ($isPendingCompany)
@@ -200,7 +200,7 @@
         </aside>
     </div>
 
-    @if ($canOffer && $isCompany)
+    @if (! $offerBlocked && $isCompany)
     <div class="modal-bg" x-show="open" x-cloak x-transition.opacity @click.self="open = false">
         <form class="sheet" method="post" action="{{ route('offers.store', $talent) }}" role="dialog" aria-modal="true" aria-labelledby="offer-h" x-trap.noscroll="open">
             @csrf

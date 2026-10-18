@@ -3,7 +3,7 @@
     <p style="padding-top:24px;font-size:14px"><a class="textlink" href="{{ route('company.jobs') }}">&lsaquo; Lowongan saya</a></p>
     <div class="page-h">
         <h1>{{ $job->title }}</h1>
-        <p>{{ $tabs['semua'] }} pelamar. Tinjau dulu, lalu kirim tawaran kerja. Kontak pelamar terbuka setelah tawaran kerja terkirim.</p>
+        <p>{{ $tabs['semua'] }} pelamar. Tinjau dulu, lalu kirim tawaran kerja. Kontak pelamar terbuka setelah talenta mengambil tawaran kerja Anda.</p>
     </div>
     <nav class="page-tabs" aria-label="Saring pelamar">
         @foreach (['semua' => 'Semua', 'baru' => 'Baru', 'ditinjau' => 'Ditinjau', 'tawaran' => 'Tawaran kerja', 'selesai' => 'Selesai'] as $key => $label)
@@ -60,6 +60,8 @@
                         <a href="tel:{{ $t->phone }}" class="mono"><i class="ph ph-phone" aria-hidden="true"></i> {{ $t->phone }}</a>
                         <a href="mailto:{{ $t->email }}" class="mono"><i class="ph ph-envelope-simple" aria-hidden="true"></i> {{ $t->email }}</a>
                     </div>
+                @elseif (! in_array($app->status, ['ditolak', 'ditutup'], true))
+                    <span class="demo-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> Kontak terbuka setelah talenta mengambil tawaran.</span>
                 @endif
             </div>
             @if ($app->isJobOffer())

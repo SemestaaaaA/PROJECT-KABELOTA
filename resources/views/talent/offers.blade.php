@@ -4,7 +4,7 @@
         <h1>Tawaran masuk</h1>
         <p>Perusahaan yang ingin merekrut Anda. Tekan Tertarik untuk membuka nomor HP dan email ke perusahaan itu saja. Tawaran kerja final muncul di bagian atas.</p>
     </div>
-    <x-page-tabs :items="[['Tawaran', 'talent.offers', auth()->user()->pendingOfferCount()], ['Lamaran Saya', 'talent.applications', auth()->user()->pendingApplicationOfferCount()], ['Profil', 'profile.edit']]" />
+    <x-talent-tabs />
 
     @forelse ($offers as $offer)
         <article @class(['inbox-card', 'is-new' => $offer->status === 'menunggu', 'is-offer' => $offer->isJobOffer(), 'is-past' => in_array($offer->status, ['ditutup', 'kedaluwarsa'], true)])>
@@ -31,14 +31,14 @@
                         <input type="hidden" name="decision" value="diterima">
                         <button class="btn btn-accent" type="submit"><i class="ph ph-check" aria-hidden="true"></i> Tertarik</button>
                     </form>
-                    <button type="button" class="btn btn-line" @click="reject = {{ $offer->id }}">Tolak</button>
+                    <button type="button" class="btn btn-danger" @click="reject = {{ $offer->id }}">Tolak</button>
                     <span class="demo-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tertarik membuka nomor HP dan email Anda untuk {{ $offer->company_name }} saja.</span>
                 </div>
                 <form x-show="reject === {{ $offer->id }}" x-cloak class="reject-box" method="post" action="{{ route('talent.offers.respond', $offer) }}">@csrf
                     <input type="hidden" name="decision" value="ditolak">
                     <div class="fld"><label for="note-{{ $offer->id }}">Alasan <span class="demo-note">(opsional, dikirim ke perusahaan)</span></label>
                         <input class="box" id="note-{{ $offer->id }}" name="note" maxlength="300" placeholder="mis. Sedang terikat kontrak sampai Maret"></div>
-                    <div style="display:flex;gap:8px"><button class="btn btn-ink btn-sm" type="submit">Kirim Penolakan</button><button type="button" class="btn btn-line btn-sm" @click="reject = null">Batal</button></div>
+                    <div style="display:flex;gap:8px"><button class="btn btn-danger btn-sm" type="submit">Kirim Penolakan</button><button type="button" class="btn btn-line btn-sm" @click="reject = null">Batal</button></div>
                 </form>
             @elseif ($offer->isJobOffer())
                 <x-job-offer-panel :record="$offer" :others="$openProcesses" />

@@ -19,6 +19,7 @@ trait HasJobOffer
             'job_offer_expires_at' => 'datetime',
             'job_offer_reminded_at' => 'datetime',
             'closed_at' => 'datetime',
+            'experience_added_at' => 'datetime',
         ]);
     }
 
@@ -60,6 +61,23 @@ trait HasJobOffer
         return $this->job_offer_expires_at
             ? max(0, (int) ceil(now()->diffInHours($this->job_offer_expires_at, false) / 24))
             : 0;
+    }
+
+    /** Short reason on the talent's "Riwayat proses" (ditutup, kedaluwarsa, ditolak). */
+    public function talentHistoryNote(): string
+    {
+        return match ($this->status) {
+            'ditutup' => 'Ditutup otomatis karena Anda mengambil tawaran kerja lain.',
+            'kedaluwarsa' => 'Tawaran kerja tidak dijawab dalam 7 hari.',
+            // A rejection after a job offer was sent always came from the talent; before it, an application
+            // was rejected by the company and an Ajukan Rekrut by the talent.
+            'ditolak' => match (true) {
+                $this->job_offered_at !== null => 'Anda menolak tawaran kerja.',
+                $this->typeKey() === 'lamaran' => 'Ditolak perusahaan.',
+                default => 'Anda menolak Ajukan Rekrut.',
+            },
+            default => $this->statusLabel().'.',
+        };
     }
 
     abstract public function typeKey(): string;

@@ -74,11 +74,15 @@ class HiringDecisionTest extends TestCase
 
         $offered = new JobApplication(['status' => 'tawaran_kerja']);
         $this->assertSame('b-offer', $offered->badgeClass());
-        $this->assertTrue($offered->contactVisible());
         $this->assertSame('Ditutup', (new JobApplication(['status' => 'ditutup']))->statusLabel());
 
+        // Recruitment offers open contact at Tertarik; applications only once the talent takes the job offer.
+        $this->assertTrue((new RecruitmentOffer(['status' => 'tawaran_kerja']))->contactVisible());
         $this->assertTrue((new RecruitmentOffer(['status' => 'kedaluwarsa']))->contactVisible());
-        $this->assertTrue((new JobApplication(['status' => 'kedaluwarsa']))->contactVisible());
+        foreach (['baru', 'ditinjau', 'tawaran_kerja', 'kedaluwarsa', 'ditolak', 'ditutup'] as $status) {
+            $this->assertFalse((new JobApplication(['status' => $status]))->contactVisible(), $status);
+        }
+        $this->assertTrue((new JobApplication(['status' => 'diambil']))->contactVisible());
     }
 
     public function test_old_accepted_applications_become_job_offers(): void
@@ -126,6 +130,116 @@ class HiringDecisionTest extends TestCase
         $this->assertSame('Site Engineer', $offer->job_offer_position);
         $this->assertSame(7, $offer->jobOfferDaysLeft());
         Notification::assertSentTo($user, JobOfferReceived::class);
+    }
+
+    public function test_job_offer_is_refused_for_talent_under_contract_or_unavailable(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        $offer = $this->interestedOffer($talent);
+        $application = JobApplication::create(['job_posting_id' => $hrd->company->jobPostings()->open()->firstOrFail()->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+
+        foreach ([Availability::TerikatKontrak, Availability::TidakTersedia] as $availability) {
+            $talent->update(['availability' => $availability]);
+            foreach ([$offer, $application] as $record) {
+                $this->assertThrows(fn () => $this->offerJob($record->fresh()), HttpException::class);
+                $this->assertNotSame('tawaran_kerja', $record->fresh()->status);
+            }
+        }
+
+        $start = today()->addWeek()->toDateString();
+        $talent->update(['availability' => Availability::TerikatKontrak]);
+        $this->actingAs($hrd)->post(route('company.job-offer.store', ['lamaran', $application->id]), ['job_offer_position' => 'Site Engineer', 'job_offer_start_date' => $start])
+            ->assertStatus(422)->assertSee('terikat kontrak');
+        $this->post(route('company.job-offer.store', ['rekrut', $offer->id]), ['job_offer_position' => 'Site Engineer', 'job_offer_start_date' => $start])
+            ->assertStatus(422);
+        Notification::assertNotSentTo($user, JobOfferReceived::class);
+
+        // The button is disabled with the reason on both company pages.
+        $this->get(route('company.offers'))->assertOk()->assertSee('Sedang terikat kontrak')->assertSee('disabled aria-describedby="jo-why-rekrut-'.$offer->id.'"', false);
+        $this->get(route('company.applicants', $application->job_posting_id))->assertOk()->assertSee('disabled aria-describedby="jo-why-lamaran-'.$application->id.'"', false);
+
+        $talent->update(['availability' => Availability::Tersedia]);
+        $this->offerJob($application->fresh());
+        $this->assertSame('tawaran_kerja', $application->fresh()->status);
+    }
+
+    public function test_job_offer_is_refused_when_the_talent_took_another_offer_meanwhile(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $offer = $this->interestedOffer($talent)->load('talent');
+
+        // The talent takes another job after the company loaded this record but before the offer is saved.
+        Talent::whereKey($talent->id)->update(['availability' => Availability::TerikatKontrak->value]);
+
+        $this->assertThrows(fn () => $this->offerJob($offer), HttpException::class);
+        $this->assertSame('diterima', $offer->fresh()->status);
+        $this->assertNull($offer->fresh()->job_offered_at);
+        Notification::assertNotSentTo($user, JobOfferReceived::class);
+    }
+
+    public function test_declined_job_offer_email_escapes_name_and_position(): void
+    {
+        [, $talent] = $this->talent();
+        $talent->update(['name' => '*Budi* [klik](http://evil.test)']);
+        $offer = $this->interestedOffer($talent);
+        $offer->update([
+            'status' => 'ditolak', 'job_offer_position' => '_Site_ [posisi](http://evil.test/p)', 'job_offer_start_date' => today()->addWeek(),
+            'job_offered_at' => now(), 'job_offer_expires_at' => now()->addDays(3), 'closed_note' => 'Sudah dapat kerja',
+        ]);
+
+        $html = (string) (new JobOfferAnswered($offer->fresh()))->toMail(User::factory()->create())->render();
+
+        $this->assertStringNotContainsString('href="http://evil.test', $html);
+        $this->assertStringNotContainsString('<em>Budi</em>', $html);
+        $this->assertStringNotContainsString('<em>Site</em>', $html);
+        $this->assertStringContainsString('menolak tawaran kerja', $html);
+    }
+
+    public function test_application_contact_does_not_leak_before_the_talent_takes_the_offer(): void
+    {
+        Notification::fake();
+        [, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        $job = $hrd->company->jobPostings()->open()->firstOrFail();
+        $application = JobApplication::create(['job_posting_id' => $job->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $this->offerJob($application);
+
+        $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()
+            ->assertDontSee('081299990000')->assertDontSee('rahasia@contoh.id')->assertSee('Kontak terbuka setelah talenta mengambil tawaran.');
+        $this->get(route('company.dashboard'))->assertOk()->assertDontSee('081299990000');
+
+        $application->update(['job_offer_expires_at' => now()->subHour()]);
+        $this->artisan('kabelota:job-offers');
+        $this->assertSame('kedaluwarsa', $application->fresh()->status);
+        $this->get(route('company.applicants', $job))->assertDontSee('081299990000')->assertDontSee('rahasia@contoh.id');
+
+        $this->offerJob($application->fresh());
+        app(HiringDecision::class)->accept($application->fresh(), null);
+        $this->get(route('company.applicants', $job))->assertSee('081299990000')->assertSee('rahasia@contoh.id');
+    }
+
+    public function test_reject_buttons_use_the_danger_style(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        $job = $hrd->company->jobPostings()->open()->firstOrFail();
+        JobApplication::create(['job_posting_id' => $job->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $this->interestedOffer($talent, status: 'menunggu');
+        $this->offerJob($this->interestedOffer($talent));
+
+        $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()
+            ->assertSee('class="btn btn-danger btn-sm" aria-haspopup="dialog" aria-label="Tolak lamaran', false)
+            ->assertSee('<button class="btn btn-danger" type="submit">Ya, tolak pelamar</button>', false);
+
+        $this->actingAs($user)->get(route('talent.offers'))->assertOk()
+            ->assertSee('class="btn btn-danger" @click="reject = ', false)
+            ->assertSee('<button class="btn btn-danger btn-sm" type="submit">Kirim Penolakan</button>', false)
+            ->assertSee('class="btn btn-danger" @click="decline = ! decline">Tolak</button>', false)
+            ->assertSee('<button class="btn btn-danger btn-sm" type="submit">Tolak Tawaran Kerja</button>', false);
     }
 
     public function test_taking_one_job_offer_closes_every_other_process(): void
@@ -270,6 +384,32 @@ class HiringDecisionTest extends TestCase
         $this->actingAs($user)->get('/tawaran')->assertOk()->assertSee('Tawaran kerja')->assertSee('berlaku 7 hari lagi')->assertDontSee('@if', false)->assertDontSee('@endif', false)->assertSee('Ya, ambil tawaran ini');
         $this->post(route('talent.job-offer.accept', ['rekrut', $offer->id]), ['farewell' => 'Terima kasih.'])->assertRedirect(route('talent.offers'));
         $this->assertSame('diambil', $offer->fresh()->status);
+    }
+
+    public function test_take_job_offer_sheet_shows_summary_closing_rows_and_message_counter(): void
+    {
+        Notification::fake();
+        [$user, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        [, $otherJob] = $this->otherCompany();
+        $offer = $this->interestedOffer($talent);
+        $this->offerJob($offer);
+        $sameCompanyJob = $hrd->company->jobPostings()->open()->firstOrFail();
+        JobApplication::create(['job_posting_id' => $sameCompanyJob->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $chosen = JobApplication::create(['job_posting_id' => $otherJob->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $this->offerJob($chosen);
+
+        $this->actingAs($user)->get('/tawaran')->assertOk()
+            ->assertSee('class="sheet take-sheet"', false)
+            ->assertSeeInOrder(['Ambil tawaran kerja', 'Site Engineer', $hrd->company->name, 'Mulai kerja', 'Batas jawab'])
+            ->assertSee('Proses yang akan ditutup otomatis')
+            ->assertSeeInOrder([$sameCompanyJob->title, 'Perusahaan yang sama', $otherJob->company->name])
+            ->assertSee('name="farewell"', false)->assertSee('maxlength="500"', false)->assertSee('data-counter', false)
+            ->assertSee('Terikat kontrak')
+            ->assertSeeInOrder(['Batal', 'Ya, ambil tawaran ini'])
+            ->assertDontSee('Nomor HP dan email Anda terbuka untuk');
+
+        $this->get('/lamaran')->assertOk()->assertSee('Nomor HP dan email Anda terbuka untuk '.$otherJob->company->name);
     }
 
     public function test_job_offer_rules(): void

@@ -1,5 +1,9 @@
 <?php
 
+// WhatsApp admin as shown to people; the wa.me link uses the same number in international form (0 becomes 62).
+$whatsapp = env('KABELOTA_CONTACT_WHATSAPP') ?: '0895-4024-50029';
+$whatsappDigits = preg_replace('/\D+/', '', $whatsapp);
+
 return [
     'tagline' => 'Kebaikan untuk bersama',
 
@@ -20,6 +24,7 @@ return [
         'profile_completeness' => 'standard', // Indikator kelengkapan profil, tanda dan pengingat masa berlaku SKK
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
+        'hire_to_experience' => 'standard',   // Tombol "Tambahkan ke pengalaman" di Perusahaan saya (talenta)
         // Disiapkan untuk fitur berikutnya (belum dibangun).
         'price_settings' => 'standard',
         'custom_duration' => 'standard',
@@ -51,9 +56,10 @@ return [
     ],
 
     // Receives alerts: failed jobs and failed backups.
-    'ops_email' => env('KABELOTA_OPS_EMAIL') ?: 'admin@kabelota.id',
+    'ops_email' => env('KABELOTA_OPS_EMAIL') ?: 'kabelotaprojects@gmail.com',
 
-    'admin_email' => env('KABELOTA_ADMIN_EMAIL', 'admin@kabelota.id'),
+    // The admin account ProductionSeeder creates on an empty database. To move an existing admin: kabelota:admin-email.
+    'admin_email' => env('KABELOTA_ADMIN_EMAIL') ?: 'kabelotaprojects@gmail.com',
     'admin_password' => env('KABELOTA_ADMIN_PASSWORD'),
 
     'concentrations' => ['Struktur', 'Transportasi', 'Keairan', 'Geoteknik', 'Manajemen Konstruksi'],
@@ -94,7 +100,7 @@ return [
         'extra_day' => 10000, // per hari tayang di atas hari dasar paket (custom_duration)
         'featured' => 100000, // Lowongan Disorot (featured_listing)
         // Bundel kredit lowongan (job_bundle): jumlah kredit => diskon persen dari harga Reguler.
-        'bundle_discount' => [5 => 10, 10 => 20],
+        'bundle_discount' => [5 => 20, 10 => 30],
     ],
 
     // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.
@@ -126,8 +132,9 @@ return [
     'contact' => [
         'instagram' => 'https://www.instagram.com/hmts.tadulako/',
         'instagram_handle' => '@hmts.tadulako',
-        'email' => env('KABELOTA_CONTACT_EMAIL', 'admin@kabelota.id'), // placeholder until the client confirms
-        'whatsapp' => env('KABELOTA_CONTACT_WHATSAPP', '+62 812-0000-0000'), // placeholder until the client confirms
+        'email' => env('KABELOTA_CONTACT_EMAIL') ?: 'kabelotaprojects@gmail.com',
+        'whatsapp' => $whatsapp,
+        'whatsapp_url' => 'https://wa.me/'.(str_starts_with($whatsappDigits, '0') ? '62'.substr($whatsappDigits, 1) : $whatsappDigits),
     ],
 
     'faq' => [

@@ -82,12 +82,12 @@ class JobBundleTest extends TestCase
 
     public function test_bundle_price_uses_the_reguler_price_and_the_discount(): void
     {
-        $this->assertSame(['quantity' => 5, 'unit' => 100000, 'discount' => 10, 'price' => 450000], JobPrices::bundle(5));
-        $this->assertSame(800000, JobPrices::bundle(10)['price']);
+        $this->assertSame(['quantity' => 5, 'unit' => 100000, 'discount' => 20, 'price' => 400000], JobPrices::bundle(5));
+        $this->assertSame(700000, JobPrices::bundle(10)['price']);
 
         JobPrices::save(['packages' => ['reguler' => 120000], 'bundle_discount' => [5 => 15]], $this->admin());
         $this->assertSame(510000, JobPrices::bundle(5)['price']);
-        $this->assertSame(960000, JobPrices::bundle(10)['price']);
+        $this->assertSame(840000, JobPrices::bundle(10)['price']);
 
         $this->expectException(\InvalidArgumentException::class);
         JobPrices::bundle(7);
@@ -128,20 +128,20 @@ class JobBundleTest extends TestCase
     public function test_company_buys_a_bundle_and_admin_approves_it(): void
     {
         $this->actingAs($this->hrd())->get('/perusahaan/kredit')->assertOk()
-            ->assertSee('Rp450.000')->assertSee('Rp800.000')->assertSee('Hemat 10%');
+            ->assertSee('Rp400.000')->assertSee('Rp700.000')->assertSee('Hemat 20%')->assertSee('Hemat 30%');
 
         $this->buy(5)->assertRedirect(route('company.credits'))->assertSessionHasNoErrors();
         $purchase = JobCreditPurchase::sole();
         $this->assertSame('menunggu', $purchase->status);
         $this->assertSame(5, $purchase->quantity);
-        $this->assertSame(450000, $purchase->price);
+        $this->assertSame(400000, $purchase->price);
         $this->assertNotNull($purchase->proof_path);
         $this->assertSame(0, $this->company()->job_credits);
         $this->get('/perusahaan/kredit')->assertSee('Menunggu verifikasi');
 
         // A later price change does not touch the purchase.
         JobPrices::save(['packages' => ['reguler' => 200000]], $this->admin());
-        $this->assertSame(450000, $purchase->fresh()->price);
+        $this->assertSame(400000, $purchase->fresh()->price);
 
         $revenue = $this->revenue();
         $this->actingAs($this->admin());
@@ -166,7 +166,7 @@ class JobBundleTest extends TestCase
         $this->assertSame(5, $this->company()->job_credits);
 
         // Approved bundles count as revenue in the month they were approved.
-        $this->assertSame($revenue + 450000, $this->revenue());
+        $this->assertSame($revenue + 400000, $this->revenue());
     }
 
     private function revenue(): int
@@ -181,7 +181,7 @@ class JobBundleTest extends TestCase
     {
         $this->buy(10)->assertSessionHasNoErrors();
         $purchase = JobCreditPurchase::sole();
-        $this->assertSame(800000, $purchase->price);
+        $this->assertSame(700000, $purchase->price);
 
         $this->actingAs($this->admin());
         Livewire::test(ListJobCreditPurchases::class)->callTableAction('tolak', $purchase, data: ['reason' => 'Dana belum masuk.']);
@@ -355,7 +355,7 @@ class JobBundleTest extends TestCase
     public function test_an_invalid_old_quantity_falls_back_to_a_bundle_on_sale(): void
     {
         $page = $this->actingAs($this->hrd())->withSession(['_old_input' => ['quantity' => '7']])->get('/perusahaan/kredit')->assertOk();
-        $page->assertSee('qty: 5', false)->assertSee('>Rp450.000</b>', false);
+        $page->assertSee('qty: 5', false)->assertSee('>Rp400.000</b>', false);
     }
 
     public function test_bundle_discounts_are_set_on_the_price_page(): void
@@ -364,13 +364,14 @@ class JobBundleTest extends TestCase
 
         Livewire::test(JobPriceSettings::class)
             ->assertSee('Diskon bundel 10 kredit')
-            ->call('step', 'bundle_discount.5', 5)->assertSet('values.bundle_discount.5', 15)
-            ->call('step', 'bundle_discount.5', 5000)->assertSet('values.bundle_discount.5', 15)
+            ->call('step', 'bundle_discount.5', 5)->assertSet('values.bundle_discount.5', 25)
+            ->call('step', 'bundle_discount.5', 5000)->assertSet('values.bundle_discount.5', 25)
             ->call('step', 'bundle_discount.10', -5)->call('step', 'bundle_discount.10', -5)->call('step', 'bundle_discount.10', -5)
-            ->call('step', 'bundle_discount.10', -5)->call('step', 'bundle_discount.10', -5)->assertSet('values.bundle_discount.10', 0)
+            ->call('step', 'bundle_discount.10', -5)->call('step', 'bundle_discount.10', -5)->call('step', 'bundle_discount.10', -5)
+            ->call('step', 'bundle_discount.10', -5)->assertSet('values.bundle_discount.10', 0)
             ->callAction('save');
 
-        $this->assertSame(['quantity' => 5, 'unit' => 100000, 'discount' => 15, 'price' => 425000], JobPrices::bundle(5));
-        $this->assertStringContainsString('Diskon bundel 5 kredit: 10% → 15%', AdminActivity::where('action', 'price_changed')->sole()->description);
+        $this->assertSame(['quantity' => 5, 'unit' => 100000, 'discount' => 25, 'price' => 375000], JobPrices::bundle(5));
+        $this->assertStringContainsString('Diskon bundel 5 kredit: 20% → 25%', AdminActivity::where('action', 'price_changed')->sole()->description);
     }
 }

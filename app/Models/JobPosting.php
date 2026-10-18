@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobPosting extends Model
 {
+    /** Who may apply, as shown on the badge. */
+    public const AUDIENCES = ['mahasiswa' => 'Untuk mahasiswa', 'alumni' => 'Untuk alumni', 'semua' => 'Alumni dan mahasiswa'];
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -25,6 +28,7 @@ class JobPosting extends Model
         static::creating(function (JobPosting $job) {
             $job->price ??= JobPrices::package((string) $job->package);
             $job->days ??= JobPrices::days((string) $job->package);
+            $job->audience ??= self::audienceFor((string) $job->package);
         });
 
         // A waiting credit-paid posting that is rejected or deleted gives its credit back, through any path
@@ -42,6 +46,10 @@ class JobPosting extends Model
 
         // A Disorot posting stays on top for its whole period on air: featured_until follows closes_at.
         static::saving(function (JobPosting $job) {
+            // An admin who moves a posting to another package moves its audience with it.
+            if ($job->exists && $job->isDirty('package') && ! $job->isDirty('audience')) {
+                $job->audience = self::audienceFor((string) $job->package);
+            }
             if ($job->isDirty(['is_featured', 'closes_at'])) {
                 $job->featured_until = $job->is_featured ? $job->closes_at : null;
             }
@@ -102,6 +110,66 @@ class JobPosting extends Model
     public function packageLabel(): string
     {
         return JobPrices::label((string) $this->package);
+    }
+
+    /**
+     * Audience decided by the package: Magang for students, Tenaga Ahli for graduates. Only Reguler lets the
+     * company choose, and then only whether students may apply too.
+     */
+    public static function audienceFor(string $package, bool $acceptStudents = true): string
+    {
+        return match ($package) {
+            'magang' => 'mahasiswa',
+            'tenaga_ahli' => 'alumni',
+            default => $acceptStudents ? 'semua' : 'alumni',
+        };
+    }
+
+    public function audienceLabel(): string
+    {
+        return self::AUDIENCES[$this->audience] ?? self::AUDIENCES['semua'];
+    }
+
+    public function audienceIcon(): string
+    {
+        return ['mahasiswa' => 'ph-student', 'alumni' => 'ph-graduation-cap'][$this->audience] ?? 'ph-users-three';
+    }
+
+    /** Postings a talent of this type ('alumni' or 'mahasiswa') may apply to. */
+    public function scopeOpenTo(Builder $query, string $type): Builder
+    {
+        return $query->whereIn('audience', [$type, 'semua']);
+    }
+
+    public function acceptsTalent(Talent $talent): bool
+    {
+        return match ($this->audience) {
+            'alumni' => $talent->isAlumni(),
+            'mahasiswa' => ! $talent->isAlumni(),
+            default => true,
+        };
+    }
+
+    /** Short reason next to a disabled Lamar button; null when the talent may apply. */
+    public function audienceBlockedReason(Talent $talent): ?string
+    {
+        if ($this->acceptsTalent($talent)) {
+            return null;
+        }
+
+        return $this->audience === 'alumni' ? 'Khusus alumni' : 'Khusus mahasiswa';
+    }
+
+    /** Message for the 422 response when a talent of the wrong type applies. */
+    public function audienceRefusedMessage(Talent $talent): ?string
+    {
+        if ($this->acceptsTalent($talent)) {
+            return null;
+        }
+
+        return $this->audience === 'alumni'
+            ? 'Lowongan ini khusus alumni. Profil Anda terdaftar sebagai mahasiswa, jadi belum bisa melamar.'
+            : 'Lowongan ini khusus mahasiswa. Profil Anda terdaftar sebagai alumni, jadi belum bisa melamar.';
     }
 
     public function isHighlighted(): bool

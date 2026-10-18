@@ -103,7 +103,8 @@ class DemoSeeder extends Seeder
         // A few applications and offers so the HRD demo dashboards are not empty.
         $alumni = Talent::where('type', 'alumni')->where('availability', 'tersedia')->inRandomOrder()->take(8)->get();
         foreach (JobPosting::where('company_id', $companies->first()->id)->get() as $job) {
-            foreach ($alumni->random(min(3, $alumni->count())) as $i => $talent) {
+            // Alumni only apply where the posting accepts them (Magang is for students).
+            foreach ($alumni->random(min(3, $alumni->count()))->filter(fn (Talent $t) => $job->acceptsTalent($t))->values() as $i => $talent) {
                 JobApplication::create([
                     'job_posting_id' => $job->id, 'talent_id' => $talent->id,
                     'status' => ['baru', 'ditinjau', 'baru'][$i % 3],

@@ -24,7 +24,7 @@
     --ink: var(--color-ink); --ink-2: var(--color-ink-2); --paper: var(--color-paper); --surface: var(--color-surface);
     --line: var(--color-line); --line-strong: var(--color-line-strong); --muted: var(--color-muted);
     --yellow: var(--color-kuning); --yellow-soft: var(--color-kuning-soft); --orange: #FF7A1A; --orange-soft: #FFE9D6; --on-ink: #F7F7F5;
-    --ok: #1F7A4D; --ok-soft: #E3F3EA; --warn: #8A5A00; --warn-soft: #FDF0D5; --bad: #B3261E; --bad-soft: #FBE7E5; --mark: #E0A800;
+    --ok: #1F7A4D; --ok-soft: #E3F3EA; --warn: #8A5A00; --warn-soft: #FDF0D5; --bad: #B3261E; --bad-soft: #FBE7E5; --on-bad: #FFFFFF; --mark: #E0A800;
     --f-display: var(--font-display); --f-body: var(--font-sans); --f-label: var(--font-label); --f-mono: var(--font-mono);
     --r: 4px; --r-lg: 6px; --cut: 22px;
     color-scheme: light;
@@ -33,14 +33,14 @@
     :root:not([data-theme="light"]) {
         --color-ink: #F2F2EF; --color-ink-2: #D5D5D0; --color-paper: #121214; --color-surface: #1B1B1E;
         --color-line: #2E2E33; --color-line-strong: #44444A; --color-muted: #A1A1A8; --color-kuning-soft: #3A2F0A; --orange-soft: #3A1F0C;
-        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --mark: #F5B800;
+        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --on-bad: #111113; --mark: #F5B800;
         color-scheme: dark;
     }
 }
 :root[data-theme="dark"] {
         --color-ink: #F2F2EF; --color-ink-2: #D5D5D0; --color-paper: #121214; --color-surface: #1B1B1E;
         --color-line: #2E2E33; --color-line-strong: #44444A; --color-muted: #A1A1A8; --color-kuning-soft: #3A2F0A; --orange-soft: #3A1F0C;
-        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --mark: #F5B800;
+        --on-ink: #111113; --ok: #5CC991; --ok-soft: #13291E; --warn: #F0B54A; --warn-soft: #2E2410; --bad: #F2877F; --bad-soft: #351816; --on-bad: #111113; --mark: #F5B800;
         color-scheme: dark;
 }
 [x-cloak] { display: none !important; }
@@ -339,6 +339,7 @@ footer.site .base { border-top: 1px solid #2E2E33; padding-block: 16px 24px; fon
 .b-ok { background: var(--ok-soft); color: var(--ok); }
 .b-bad { background: var(--bad-soft); color: var(--bad); }
 .b-plain { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+.b-new { background: var(--yellow-soft); color: var(--ink); border: 1px solid var(--mark); }
 .nav nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--yellow); text-underline-offset: 8px; }
 .seg a { font: 600 13px var(--f-label); letter-spacing: .03em; background: var(--surface); color: var(--ink); padding: 7px 13px; }
 .seg a + a { border-left: 1px solid var(--line-strong); }
@@ -359,6 +360,7 @@ footer.site .base { border-top: 1px solid #2E2E33; padding-block: 16px 24px; fon
 footer.site .in { grid-template-columns: 1.3fr .8fr .8fr 1.2fr; }
 footer.site .in img { height: 36px; width: auto; }
 footer.site #kontak li { color: #C9C9C4; }
+footer.site #kontak a { overflow-wrap: anywhere; }
 .credits { display: flex; gap: 40px; flex-wrap: wrap; padding-block: 22px; border-top: 1px solid #2E2E33; }
 .credit { display: grid; gap: 10px; }
 .credit .cap { font: 600 11.5px var(--f-label); letter-spacing: .08em; text-transform: uppercase; color: #8E8E95; }
@@ -429,6 +431,13 @@ footer.site #kontak li { color: #C9C9C4; }
 .box-icon { position: relative; }
 .box-icon .ph { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--muted); pointer-events: none; }
 .box-icon .box { padding-left: 36px; }
+/* x-password-input: the eye button sits inside the field, so the field keeps its size (no layout shift). */
+.pw-field { position: relative; display: block; }
+.pw-field .box { padding-right: 46px; }
+.pw-peek { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 40px; height: 36px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--r); color: var(--muted); cursor: pointer; font-size: 19px; }
+.pw-peek:hover, .pw-peek[aria-pressed="true"] { color: var(--ink); }
+.pw-peek:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.pw-field .box::-ms-reveal { display: none; }
 
 /* ---------- intern (mahasiswa) variant */
 .tcard.intern { border-style: dashed; border-color: var(--ink); background: linear-gradient(var(--surface), var(--surface)) padding-box; }
@@ -728,14 +737,14 @@ html.no-scroll { overflow: hidden; }
 .acct-form > .btn { justify-self: start; }
 .acct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .acct-danger { border-color: var(--bad); }
-.btn-danger { background: var(--bad); color: #fff; }
+/* Red for reject and delete. Light: white on #B3261E (7:1). Dark: near-black on #F2877F (7.7:1). */
+.btn-danger { background: var(--bad); color: var(--on-bad); border-color: var(--bad); }
 .btn-danger:hover { filter: brightness(1.08); }
 
 /* SKK verified */
 .verified-mark { color: #C99500; font-size: .9em; vertical-align: -1px; margin-left: 2px; }
 :root[data-theme="dark"] .verified-mark { color: var(--yellow); }
 .b-verified { background: #111113; color: #F5B800; }
-.b-featured { background: var(--orange-soft); color: #9A3D00; }
 .b-endorsed { background: #1E6FB0; color: #fff; }
 .credit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-top: 20px; }
 .credit-balance { display: grid; gap: 6px; }
@@ -746,8 +755,6 @@ html.no-scroll { overflow: hidden; }
 .endorse { margin: 0; border-left: 3px solid #1E6FB0; padding: 4px 0 4px 14px; }
 .endorse blockquote { margin: 0; font-style: italic; }
 .endorse figcaption { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
-:root[data-theme="dark"] .b-featured { color: #FFB27A; }
-.job.is-featured { box-shadow: inset 0 0 0 2px var(--orange, #FF7A1A); }
 :root[data-theme="dark"] .b-verified { background: #F5B800; color: #111113; }
 .check-line { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
 
@@ -1091,6 +1098,7 @@ select.box option, select.box optgroup { background-color: var(--surface); color
 .bento-card.wide { grid-column: span 2; grid-row: span 2; }
 .bento-card.alert { border-color: var(--orange); box-shadow: 4px 4px 0 var(--orange); }
 .bento-head { display: flex; align-items: center; gap: 8px; }
+.bento-ic { font-size: 20px; color: var(--orange); flex: none; } /* same size and color as the Perlu tindakan icons */
 .bento-num { font: 800 46px/1 var(--f-display); }
 .bento-foot { margin-top: auto; font-size: 13.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .bento-empty { margin: auto; display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--muted); }
@@ -1153,4 +1161,204 @@ html.cms-editing .cms-toggle { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
     .cms-editable { transition: outline-color .15s ease, box-shadow .15s ease; }
+}
+
+/* ===================== Lowongan Disorot =====================
+   Gold-to-orange gradient frame (padding-box/border-box), warm surface, premium badge,
+   a slow sheen that sweeps behind the text (off under reduced motion).
+   Light: flat offset shadow. Dark: soft warm glow. Text stays on a 7% tint, so contrast holds. */
+.b-featured { background: linear-gradient(135deg, #F5B800 0%, #FF7A1A 100%); color: #111113; box-shadow: inset 0 0 0 1px rgba(17,17,19,.14); }
+.b-featured .ph { font-size: 13px; }
+.job.is-featured, .cv.is-featured {
+    --feat-bg: color-mix(in srgb, #F5B800 7%, var(--surface));
+    --feat-edge: linear-gradient(135deg, #F5B800 0%, #FF9A1F 55%, #FF7A1A 100%);
+    --feat-shadow: 4px 4px 0 color-mix(in srgb, #FF7A1A 30%, transparent);
+    --feat-shadow-hover: 6px 6px 0 color-mix(in srgb, #FF7A1A 42%, transparent);
+    --feat-sheen: rgba(255, 196, 64, .30);
+    border: 2px solid transparent;
+    box-shadow: var(--feat-shadow);
+}
+.job.is-featured { position: relative; isolation: isolate; background: linear-gradient(var(--feat-bg), var(--feat-bg)) padding-box, var(--feat-edge) border-box; }
+.cv.is-featured { background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--feat-edge) border-box; }
+.cv.is-featured .cv-head { position: relative; isolation: isolate; overflow: hidden; background: var(--feat-bg); }
+.job.is-featured.hot, .job.is-featured:hover { border-color: transparent; }
+.job.is-featured::after, .cv.is-featured .cv-head::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, var(--feat-sheen) 50%, transparent 62%);
+    transform: translateX(-130%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .job.is-featured::after, .cv.is-featured .cv-head::after { animation: featSheen 8s cubic-bezier(.45,.05,.35,1) 1.5s infinite; }
+}
+@keyframes featSheen { 0% { transform: translateX(-130%); } 24%, 100% { transform: translateX(130%); } }
+@media (hover: hover) { .job.is-featured:hover { box-shadow: var(--feat-shadow-hover); } }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .job.is-featured, :root:not([data-theme="light"]) .cv.is-featured {
+        --feat-bg: color-mix(in srgb, #F5B800 6%, var(--surface));
+        --feat-shadow: 0 0 0 1px rgba(255,122,26,.16), 0 10px 30px -10px rgba(255,122,26,.55), 0 0 22px -8px rgba(245,184,0,.35);
+        --feat-shadow-hover: 0 0 0 1px rgba(255,122,26,.24), 0 14px 36px -10px rgba(255,122,26,.65), 0 0 28px -6px rgba(245,184,0,.42);
+        --feat-sheen: rgba(255, 200, 90, .09);
+    }
+}
+:root[data-theme="dark"] .job.is-featured, :root[data-theme="dark"] .cv.is-featured {
+    --feat-bg: color-mix(in srgb, #F5B800 6%, var(--surface));
+    --feat-shadow: 0 0 0 1px rgba(255,122,26,.16), 0 10px 30px -10px rgba(255,122,26,.55), 0 0 22px -8px rgba(245,184,0,.35);
+    --feat-shadow-hover: 0 0 0 1px rgba(255,122,26,.24), 0 14px 36px -10px rgba(255,122,26,.65), 0 0 28px -6px rgba(245,184,0,.42);
+    --feat-sheen: rgba(255, 200, 90, .09);
+}
+
+/* ===================== Ambil tawaran kerja (x-job-offer-panel) ===================== */
+.take-sheet { width: min(560px, 100%); }
+.take-kicker { display: inline-flex; align-items: center; gap: 6px; }
+.take-kicker .ph { font-size: 15px; color: var(--orange); }
+.take-sum { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--paper); overflow: hidden; }
+.take-sum > div { position: relative; display: grid; gap: 2px; align-content: center; padding: 12px 14px 12px 46px; min-width: 0; }
+.take-sum > div:nth-child(even) { border-left: 1px solid var(--line); }
+.take-sum > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+.take-sum .ph { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--ink); }
+.take-sum dd { margin: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.take-close { display: grid; gap: 8px; padding: 0; }
+.take-close h3 .count { vertical-align: 1px; }
+.take-close-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.take-close-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.take-close-list .ph { font-size: 20px; color: var(--bad); }
+.take-close-list li > span:not(.badge) { display: grid; gap: 1px; min-width: 0; }
+.take-close-list b { font-size: 14.5px; overflow-wrap: anywhere; }
+.take-close-list small { font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
+.take-help { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.take-count { flex: none; font-size: 12.5px; color: var(--muted); }
+.take-count.is-near { color: var(--warn); font-weight: 600; }
+.take-none { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--muted); }
+.take-none .ph { color: var(--ok); font-size: 18px; }
+.take-note { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 12px 14px; border-radius: var(--r); background: var(--yellow-soft); border-left: 3px solid #F5B800; font-size: 14px; }
+.take-note .ph { font-size: 18px; margin-top: 1px; }
+.take-note div { display: grid; gap: 6px; }
+@media (max-width: 520px) {
+    .take-sum { grid-template-columns: 1fr; }
+    .take-sum > div:nth-child(even) { border-left: 0; }
+    .take-sum > div:nth-child(n+2) { border-top: 1px solid var(--line); }
+    .take-close-list li { grid-template-columns: 22px 1fr; }
+    .take-close-list .badge { grid-column: 2; justify-self: start; }
+}
+
+/* ===================== Tutup lowongan (company/jobs) ===================== */
+.close-sum { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--paper); }
+.close-sum b { font-size: 16px; overflow-wrap: anywhere; }
+.close-stats { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.close-stats span { display: inline-flex; align-items: baseline; gap: 6px; }
+.close-stats b { font-size: 22px; font-weight: 600; color: var(--ink); }
+.close-effects { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14.5px; }
+.close-effects li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; }
+.close-effects .ph { font-size: 18px; margin-top: 2px; color: var(--bad); }
+.close-effects li.keep .ph { color: var(--ok); }
+
+/* ===================== Toast (resources/js/toast.js) =====================
+   Same look as .toast, stacked at the top, slides down and fades; fade only under reduced motion. */
+.toast-stack { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 300; display: grid; gap: 8px; justify-items: center; width: min(calc(100vw - 32px), 460px); pointer-events: none; }
+.toast-stack:empty { display: none; }
+.toast.kb-toast { position: relative; top: auto; left: auto; max-width: 100%; padding: 6px 6px 6px 16px; min-height: 48px; opacity: 0; transform: translateY(-14px); pointer-events: auto; transition: transform .28s cubic-bezier(.22,.8,.3,1), opacity .2s ease; }
+.toast.kb-toast.is-in { opacity: 1; transform: none; }
+.toast.kb-toast.is-out { opacity: 0; transform: translateY(-14px); }
+.toast.kb-toast.is-success > .ph { color: #5CC991; }
+.toast.kb-toast.is-warning > .ph { color: #F0B54A; }
+.toast.kb-toast.is-error > .ph { color: #F2877F; }
+.kb-toast-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-block: 6px; }
+.kb-toast-x { position: relative; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: transparent; color: #C9C9C4; cursor: pointer; }
+.kb-toast-x::before { content: ""; position: absolute; inset: -4px; }
+.toast .kb-toast-x i { color: inherit; font-size: 16px; }
+.kb-toast-x:hover { color: #F6F5F0; background: rgba(255,255,255,.08); }
+.kb-toast-x:focus-visible { outline: 2px solid #F5B800; outline-offset: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .toast.kb-toast, .toast.kb-toast.is-out { transform: none; transition: opacity .15s linear; }
+}
+
+/* ===================== Dasbor talenta (talent/dashboard) =====================
+   Same bento as the company dashboard: job offers 2x2 on the left, then small cards; spans reset on phones. */
+.bento-card.tspan { grid-column: span 2; }
+.bento-card.tfull { grid-column: 1 / -1; }
+.bento-num.is-zero { color: var(--muted); }
+.bento-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+.tlink { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; }
+.tdeadline { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; }
+.tdeadline .ph { font-size: 20px; color: var(--orange); flex: none; margin-top: 1px; }
+.tstat { margin: 4px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tstat > div { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); min-width: 0; }
+.tstat dt { font: 600 11.5px/1.2 var(--f-label); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tstat dd { margin: 0; font-size: 24px; font-weight: 600; color: var(--ink); }
+.tstat .is-zero dd { color: var(--muted); }
+.quick-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.quick-links a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: var(--r); text-decoration: none; font-weight: 600; font-size: 15px; background: var(--surface); }
+.quick-links a .ph { font-size: 20px; color: var(--orange); flex: none; }
+.quick-links a:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+@media (hover: hover) { .quick-links a { transition: border-color .15s; } .quick-links a:hover { border-color: var(--ink); } }
+@media (max-width: 560px) { .bento-card.tspan, .bento-card.tfull { grid-column: auto; } .tstat { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===================== List tools: filters and sortable headers (company/offers, jobs, hired) ===================== */
+.list-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto; gap: 10px 12px; align-items: end; margin-top: 20px; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); }
+.list-filters .fld { gap: 4px; min-width: 0; }
+.list-filters .fld > label { font: 600 12.5px var(--f-body); color: var(--muted); }
+.list-filters .box { min-height: 44px; }
+.lf-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lf-actions .btn { min-height: 44px; }
+.lf-count { margin: 10px 2px 0; }
+.th-sort { padding: 0 !important; }
+.th-sort a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 8px 10px; color: inherit; text-decoration: none; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.th-sort a:hover { color: var(--ink); }
+.th-sort .ph { font-size: 13px; opacity: .55; }
+.th-sort.is-active { color: var(--ink); }
+.th-sort.is-active .ph { opacity: 1; color: var(--orange); }
+@media (max-width: 900px) { .list-filters { grid-template-columns: 1fr 1fr; } .lf-q, .lf-actions { grid-column: 1 / -1; } }
+@media (max-width: 420px) { .list-filters { grid-template-columns: 1fr; } .lf-actions .btn { flex: 1; } }
+.view-tabs { margin-top: 20px; max-width: 100%; }
+.view-tabs a { min-height: 44px; padding: 8px 16px; font-size: 14px; text-decoration: none; }
+.view-tabs a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+.view-tabs a[aria-current="page"] .count { background: #F5B800; }
+.view-tabs a:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.list-filters.lf-jobs { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.list-filters.lf-jobs .lf-q { grid-column: span 2; }
+@media (max-width: 420px) { .list-filters.lf-jobs .lf-q { grid-column: auto; } }
+
+/* ===================== Talenta direkrut (company/hired) ===================== */
+.hire-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.hire-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 16px 18px; display: grid; gap: 12px; }
+.hire-who { display: grid; grid-template-columns: 48px 1fr auto; gap: 14px; align-items: center; }
+.hire-av { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--ink); color: var(--on-ink); font: 700 16px var(--f-label); }
+.hire-av img { width: 100%; height: 100%; object-fit: cover; }
+.hire-name { font: 700 18px/1.25 var(--f-body); overflow-wrap: anywhere; }
+.hire-name a { text-decoration: none; }
+.hire-name a:hover { text-decoration: underline; }
+.hire-who .demo-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.hire-meta { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; }
+.hire-meta dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.hire-contact { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.hire-contact a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere; }
+.list-filters.lf-hired { grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto; }
+@media (max-width: 900px) { .list-filters.lf-hired { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .hire-who { grid-template-columns: 40px 1fr; } .hire-av { width: 40px; height: 40px; font-size: 14px; } .hire-who > .badge { grid-column: 2; justify-self: start; } }
+@media (max-width: 420px) { .list-filters.lf-hired { grid-template-columns: 1fr; } }
+
+/* ===================== Perusahaan saya (talent/companies) ===================== */
+.tc-sec { margin-top: 28px; }
+.tc-sec:last-child { margin-bottom: 48px; }
+.tc-h { display: flex; align-items: center; gap: 8px; font: 700 20px/1.2 var(--f-body); margin-bottom: 12px; }
+.tc-h .ph { color: var(--orange); font-size: 22px; }
+.tc-sec .hire-card + .hire-card { margin-top: 12px; }
+.xp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.xp-btn { min-height: 44px; }
+.past-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
+.past-list li { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; padding: 14px 16px; }
+.past-list li + li { border-top: 1px solid var(--line); }
+.past-main { display: grid; gap: 3px; min-width: 0; }
+.past-main b { overflow-wrap: anywhere; }
+.past-why { font-size: 14.5px; overflow-wrap: anywhere; }
+.past-why q { color: var(--muted); }
+@media (max-width: 520px) { .past-list li { grid-template-columns: 1fr; } .past-list .badge { justify-self: start; grid-row: 1; } }
+.lf-toggle { display: none; }
+.lf-caret { display: inline-block; margin-left: auto; transition: transform .15s; }
+.lf-caret.is-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .lf-caret { transition: none; } }
+@media (max-width: 560px) {
+    .lf-toggle { display: flex; width: 100%; justify-content: flex-start; min-height: 44px; margin-top: 16px; }
+    .lf-box .list-filters { margin-top: 8px; }
+    .list-filters.is-collapsed { display: none; }
 }

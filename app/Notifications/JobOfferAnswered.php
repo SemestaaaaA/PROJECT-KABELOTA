@@ -17,16 +17,22 @@ class JobOfferAnswered extends KabelotaMail
         $name = Str::before($r->talent->name, ',');
 
         if ($r->status === 'diambil') {
-            return (new MailMessage)
+            $mail = (new MailMessage)
                 ->subject("{$name} mengambil tawaran kerja Anda")
-                ->line("{$name} menerima tawaran kerja untuk posisi **{$r->job_offer_position}**.")
+                ->line(self::plain($name).' menerima tawaran kerja untuk posisi **'.self::plain($r->job_offer_position).'**.');
+
+            return self::facts($mail, [
+                'Talenta' => $name,
+                'Posisi' => $r->job_offer_position,
+                'Mulai kerja' => $r->job_offer_start_date?->translatedFormat('j F Y'),
+            ])
                 ->line('Hubungi talenta untuk langkah berikutnya. Nomor HP dan emailnya ada di Kabelota.')
                 ->action('Lihat Detail', $r->companyInboxUrl());
         }
 
         return (new MailMessage)
             ->subject("{$name} menolak tawaran kerja Anda")
-            ->line("{$name} menolak tawaran kerja untuk posisi **{$r->job_offer_position}**.")
+            ->line(self::plain($name).' menolak tawaran kerja untuk posisi **'.self::plain($r->job_offer_position).'**.')
             ->lineIf(filled($r->closed_note), 'Alasan: "'.self::plain($r->closed_note).'"')
             ->action('Cari Talenta Lain', route('talents.index'));
     }

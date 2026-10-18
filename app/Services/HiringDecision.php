@@ -11,6 +11,7 @@ use App\Notifications\JobOfferExpired;
 use App\Notifications\JobOfferReceived;
 use App\Notifications\JobOfferReminder;
 use App\Notifications\ProcessClosed;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -45,16 +46,22 @@ class HiringDecision
     {
         abort_unless($record->canOfferJob(), 422, 'Tawaran kerja hanya bisa dikirim setelah talenta tertarik atau lamarannya ditinjau.');
 
-        $updated = $record->newQuery()->whereKey($record->getKey())->whereIn('status', $record::OFFERABLE_FROM)->update([
-            'status' => 'tawaran_kerja',
-            'job_offer_position' => $data['job_offer_position'],
-            'job_offer_start_date' => $data['job_offer_start_date'],
-            'job_offer_note' => $data['job_offer_note'] ?? null,
-            'job_offered_at' => now(),
-            'job_offer_expires_at' => now()->addDays(self::OFFER_DAYS),
-            'job_offer_reminded_at' => null,
-        ]);
-        abort_if($updated === 0, 422, 'Tawaran kerja hanya bisa dikirim setelah talenta tertarik atau lamarannya ditinjau.');
+        DB::transaction(function () use ($record, $data) {
+            // Same lock as accept(): a talent who just took another offer is no longer available, so no new pending offer.
+            $availability = Talent::whereKey($record->talent_id)->lockForUpdate()->firstOrFail()->availability;
+            abort_unless($availability->acceptsOffers(), 422, $availability->offerRefusedMessage());
+
+            $updated = $record->newQuery()->whereKey($record->getKey())->whereIn('status', $record::OFFERABLE_FROM)->update([
+                'status' => 'tawaran_kerja',
+                'job_offer_position' => $data['job_offer_position'],
+                'job_offer_start_date' => $data['job_offer_start_date'],
+                'job_offer_note' => $data['job_offer_note'] ?? null,
+                'job_offered_at' => now(),
+                'job_offer_expires_at' => now()->addDays(self::OFFER_DAYS),
+                'job_offer_reminded_at' => null,
+            ]);
+            abort_if($updated === 0, 422, 'Tawaran kerja hanya bisa dikirim setelah talenta tertarik atau lamarannya ditinjau.');
+        });
         $record->refresh();
 
         $record->talent->user?->notify(new JobOfferReceived($record));
@@ -136,7 +143,7 @@ class HiringDecision
         return $count;
     }
 
-    /** @return list<\Illuminate\Database\Eloquent\Builder> */
+    /** @return list<Builder> */
     private function pendingQueries(): array
     {
         return [

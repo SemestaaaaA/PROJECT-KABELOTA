@@ -67,10 +67,13 @@ class JobPostingFlowController extends Controller
             'days' => $custom ? ['nullable', 'integer', 'between:'.JobPrices::days($package).','.JobPrices::maxDays()] : ['exclude'],
             // featured_listing: an extra fee on the same transfer. Outside the package it is ignored.
             'featured' => $featurable ? ['nullable', 'boolean'] : ['exclude'],
+            // "Terima pelamar mahasiswa": only Reguler offers the choice; for other packages it is ignored.
+            'accept_students' => $package === 'reguler' ? ['nullable', 'boolean'] : ['exclude'],
         ], [
             'payment_proof.required' => 'Unggah bukti transfer supaya admin bisa memverifikasi.',
             'days.integer' => 'Isi lama tayang dengan angka hari.',
             'featured.boolean' => 'Pilihan Disorot tidak valid.',
+            'accept_students.boolean' => 'Pilihan pelamar mahasiswa tidak valid.',
         ] + ($custom ? ['days.between' => 'Lama tayang paket '.JobPrices::label($package).' antara '.JobPrices::days($package).' dan '.JobPrices::maxDays().' hari.'] : []), [
             'days' => 'lama tayang',
             'title' => 'judul posisi', 'duration_months' => 'durasi', 'location' => 'lokasi',
@@ -80,9 +83,11 @@ class JobPostingFlowController extends Controller
         // The price is computed here from the stored price list, never taken from the form.
         $featured = (bool) ($data['featured'] ?? false);
         $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null, $featured);
-        $fields = collect($data)->except(['payment_proof', 'days', 'featured'])->all() + [
+        $fields = collect($data)->except(['payment_proof', 'days', 'featured', 'accept_students'])->all() + [
             // The checkbox decides, not the fee: a Disorot price of Rp0 still features the posting.
             'is_featured' => $featured && $featurable,
+            // Decided here from the package; the switch is on unless Reguler sends it off.
+            'audience' => JobPosting::audienceFor($data['package'], (bool) ($data['accept_students'] ?? true)),
             'status' => 'menunggu_verifikasi',
             'days' => $quote['days'],
             'closes_at' => today()->addDays($quote['days']),

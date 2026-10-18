@@ -42,5 +42,5 @@ LANGKAH
 | Langkah 2, kalau ada variabel hilang | Menyetujui perubahan variabel | Chat agent |
 | Langkah 3 | Menyetujui perubahan memori MySQL | Chat agent |
 | Langkah 5 | Daftar Brevo, verifikasi sender (Gmail), buat API key, isi `BREVO_API_KEY` di Variables | brevo.com dan Railway Variables |
-| Setelah selesai | Login admin `admin@kabelota.id` dan aktifkan 2FA (authenticator) | `/admin` |
+| Setelah selesai | Login admin `kabelotaprojects@gmail.com` di `/admin/login` dan aktifkan 2FA (authenticator) | `/admin` |
 | Opsional | Buat Google Form dari [docs/qa/ISI-GFORM.md](../../docs/qa/ISI-GFORM.md) | forms.google.com |

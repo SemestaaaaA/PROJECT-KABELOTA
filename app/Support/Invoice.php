@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Company;
+use App\Models\JobCreditPurchase;
+use App\Models\JobPosting;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonInterface;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Invoice for a job posting (INV-{year}-{id}) or a credit bundle (INV-K-{year}-{id}), rendered from one template
+ * (resources/views/pdf/invoice.blade.php). The total is always the price stored on the row when it was created,
+ * never recomputed from today's price list.
+ */
+final class Invoice
+{
+    public const STATUSES = [
+        'menunggu_pembayaran' => 'Menunggu pembayaran',
+        'menunggu_verifikasi' => 'Menunggu verifikasi',
+        'lunas' => 'Lunas',
+        'ditolak' => 'Ditolak',
+    ];
+
+    /**
+     * @param  list<array{label: string, detail: ?string, amount: ?int}>  $lines  amount null: part of the total,
+     *                                                                            no own figure (see $itemized)
+     */
+    private function __construct(
+        public readonly string $number,
+        public readonly string $title,
+        public readonly string $subject,
+        public readonly CarbonInterface $date,
+        public readonly ?Company $company,
+        public readonly array $lines,
+        public readonly int $total,
+        public readonly string $status,
+        public readonly bool $paidWithCredit,
+        public readonly bool $itemized,
+    ) {}
+
+    public static function forJob(JobPosting $job): self
+    {
+        $job->loadMissing('company.user');
+        $total = $job->paidPrice();
+        $base = JobPrices::days((string) $job->package);
+        $days = $job->daysOnAir();
+        $extraDays = max(0, $days - $base);
+
+        if ($job->paid_with_credit) {
+            $lines = [['label' => 'Dibayar dengan 1 kredit lowongan', 'detail' => 'Paket '.$job->packageLabel().', '.$days.' hari tayang', 'amount' => 0]];
+            $itemized = true;
+        } else {
+            // The posting only stores its total. Today's rates rebuild the per-line amounts when they still add up
+            // to it; after a price change the lines are listed without their own figures and the total stays.
+            $package = JobPrices::package((string) $job->package);
+            $rate = JobPrices::extraDay();
+            $featured = $job->is_featured ? JobPrices::featured() : 0;
+            $itemized = $package + $extraDays * $rate + $featured === $total;
+
+            $lines = [['label' => 'Paket '.$job->packageLabel(), 'detail' => $base.' hari tayang', 'amount' => $itemized ? $package : null]];
+            if ($extraDays > 0) {
+                $lines[] = ['label' => 'Tambahan hari tayang', 'detail' => $itemized ? $extraDays.' hari x '.JobPrices::rupiah($rate) : $extraDays.' hari', 'amount' => $itemized ? $extraDays * $rate : null];
+            }
+            if ($job->is_featured) {
+                $lines[] = ['label' => 'Lowongan Disorot', 'detail' => 'Tampil paling atas selama masa tayang', 'amount' => $itemized ? $featured : null];
+            }
+        }
+
+        $status = match (true) {
+            $job->status === 'ditolak' => 'ditolak',
+            $job->paid_with_credit, in_array($job->status, ['aktif', 'ditutup'], true) => 'lunas',
+            filled($job->payment_proof_path) => 'menunggu_verifikasi',
+            default => 'menunggu_pembayaran',
+        };
+
+        return new self(
+            number: sprintf('INV-%d-%04d', $job->created_at->year, $job->id),
+            title: 'Pemasangan lowongan',
+            subject: $job->title,
+            date: $job->created_at,
+            company: $job->company,
+            lines: $lines,
+            total: $total,
+            status: $status,
+            paidWithCredit: (bool) $job->paid_with_credit,
+            itemized: $itemized,
+        );
+    }
+
+    public static function forPurchase(JobCreditPurchase $purchase): self
+    {
+        $purchase->loadMissing('company.user');
+
+        $status = match (true) {
+            $purchase->status === 'ditolak' => 'ditolak',
+            $purchase->status === 'disetujui' => 'lunas',
+            filled($purchase->proof_path) => 'menunggu_verifikasi',
+            default => 'menunggu_pembayaran',
+        };
+
+        return new self(
+            number: sprintf('INV-K-%d-%04d', $purchase->created_at->year, $purchase->id),
+            title: 'Bundel kredit lowongan',
+            subject: $purchase->quantity.' kredit lowongan',
+            date: $purchase->created_at,
+            company: $purchase->company,
+            lines: [[
+                'label' => 'Bundel '.$purchase->quantity.' kredit lowongan',
+                'detail' => $purchase->discount_percent ? 'Diskon '.$purchase->discount_percent.'% dari harga Reguler' : null,
+                'amount' => $purchase->price,
+            ]],
+            total: $purchase->price,
+            status: $status,
+            paidWithCredit: false,
+            itemized: true,
+        );
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status];
+    }
+
+    public function filename(): string
+    {
+        return $this->number.'.pdf';
+    }
+
+    public function html(): string
+    {
+        return view('pdf.invoice', ['invoice' => $this])->render();
+    }
+
+    public function pdf(): string
+    {
+        return Pdf::loadHTML($this->html())
+            ->setPaper('a4')
+            ->setOption(['isFontSubsettingEnabled' => true, 'isJavascriptEnabled' => false, 'isRemoteEnabled' => false, 'defaultFont' => 'DejaVu Sans'])
+            ->output();
+    }
+
+    /** Private data: a download, never cached by a browser or proxy. */
+    public function download(): Response
+    {
+        return response($this->pdf(), 200, $this->headers());
+    }
+
+    /** Same file for a Filament action (Livewire only forwards streamed or file responses). */
+    public function streamDownload(): StreamedResponse
+    {
+        $pdf = $this->pdf();
+
+        return response()->streamDownload(function () use ($pdf) {
+            echo $pdf;
+        }, $this->filename(), $this->headers());
+    }
+
+    /** @return array<string, string> */
+    private function headers(): array
+    {
+        return [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$this->filename().'"',
+            'Cache-Control' => 'private, no-store',
+        ];
+    }
+}

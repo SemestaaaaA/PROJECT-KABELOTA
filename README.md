@@ -70,6 +70,7 @@ Satu repo, tiga branch. Link demo yang sudah disebar tidak ikut berubah saat pen
 
 - Sebelum launch jalankan `php artisan kabelota:preflight` (semua GAGAL harus hilang). Tugas manual: [docs/CATATAN-MANUAL.md](docs/CATATAN-MANUAL.md).
 - Di server (`APP_ENV` bukan `local`), seeder hanya membuat akun admin (`KABELOTA_ADMIN_EMAIL`, sandi minimal 12 karakter) dan admin wajib 2FA (aplikasi authenticator).
+- Admin masuk hanya lewat `/admin/login`; form Masuk publik menolak akun admin. Memindah admin yang sudah ada ke email baru (bawaan `kabelotaprojects@gmail.com`): `php artisan kabelota:admin-email email [--password=...] [--user=ID]`, tanpa `--password` sandi acak 16 karakter dicetak sekali.
 - Backup harian (database + unggahan) ke `storage/app/backups`, simpan 14 hari. `BACKUP_DISK` bisa diarahkan ke S3/R2.
 - Email: `MAIL_MAILER=brevo` + `BREVO_API_KEY` (HTTPS, aman untuk Railway), atau SMTP biasa di VPS.
 - Alert ke `KABELOTA_OPS_EMAIL` saat job gagal atau backup bermasalah.
