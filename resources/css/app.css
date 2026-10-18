@@ -1249,3 +1249,23 @@ html.cms-editing .cms-toggle { display: none; }
 .close-effects li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; }
 .close-effects .ph { font-size: 18px; margin-top: 2px; color: var(--bad); }
 .close-effects li.keep .ph { color: var(--ok); }
+
+/* ===================== Toast (resources/js/toast.js) =====================
+   Same look as .toast, stacked at the top, slides down and fades; fade only under reduced motion. */
+.toast-stack { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 300; display: grid; gap: 8px; justify-items: center; width: min(calc(100vw - 32px), 460px); pointer-events: none; }
+.toast-stack:empty { display: none; }
+.toast.kb-toast { position: relative; top: auto; left: auto; max-width: 100%; padding: 6px 6px 6px 16px; min-height: 48px; opacity: 0; transform: translateY(-14px); pointer-events: auto; transition: transform .28s cubic-bezier(.22,.8,.3,1), opacity .2s ease; }
+.toast.kb-toast.is-in { opacity: 1; transform: none; }
+.toast.kb-toast.is-out { opacity: 0; transform: translateY(-14px); }
+.toast.kb-toast.is-success > .ph { color: #5CC991; }
+.toast.kb-toast.is-warning > .ph { color: #F0B54A; }
+.toast.kb-toast.is-error > .ph { color: #F2877F; }
+.kb-toast-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; padding-block: 6px; }
+.kb-toast-x { position: relative; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: var(--r); background: transparent; color: #C9C9C4; cursor: pointer; }
+.kb-toast-x::before { content: ""; position: absolute; inset: -4px; }
+.toast .kb-toast-x i { color: inherit; font-size: 16px; }
+.kb-toast-x:hover { color: #F6F5F0; background: rgba(255,255,255,.08); }
+.kb-toast-x:focus-visible { outline: 2px solid #F5B800; outline-offset: 0; }
+@media (prefers-reduced-motion: reduce) {
+    .toast.kb-toast, .toast.kb-toast.is-out { transform: none; transition: opacity .15s linear; }
+}

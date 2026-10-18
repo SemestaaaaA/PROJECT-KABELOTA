@@ -204,6 +204,11 @@
     @if (session('status'))
         <div class="wrap"><div class="ok-banner" role="status">{{ session('status') }}</div></div>
     @endif
+    {{-- Toasts: flash('toast', 'Pesan') or flash('toast', ['message' => ..., 'type' => 'success|info|warning|error']); window.kbToast() in JS. --}}
+    @php($toast = session('toast') ? (is_array(session('toast')) ? session('toast') + ['type' => 'success'] : ['message' => session('toast'), 'type' => 'success']) : null)
+    <div class="toast-stack" data-toast-stack{!! $toast ? ' data-flash="'.e(json_encode(['message' => $toast['message'], 'type' => $toast['type']])).'"' : '' !!}></div>
+    <div class="sr-only" role="status" aria-live="polite" data-toast-live></div>
+    @if ($toast)<noscript><div class="wrap"><div class="ok-banner" role="status">{{ $toast['message'] }}</div></div></noscript>@endif
 
     <main id="top">
         {{ $slot }}

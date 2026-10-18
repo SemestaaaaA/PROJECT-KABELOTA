@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobApplication;
 use App\Models\JobPosting;
+use App\Notifications\ApplicationStatusChanged;
 use App\Services\HiringDecision;
 use App\Support\CompanyDashboardData;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,7 @@ class CompanyDashboardController extends Controller
 
         $job->update(['status' => 'ditutup']);
 
-        return back()->with('status', "Lowongan \"{$job->title}\" ditutup. Pelamar yang sudah masuk tetap bisa Anda tinjau.");
+        return back()->with('toast', "Lowongan \"{$job->title}\" ditutup. Pelamar yang sudah masuk tetap bisa Anda tinjau.");
     }
 
     /** Applicant tabs: key => statuses (null = all). */
@@ -99,7 +100,7 @@ class CompanyDashboardController extends Controller
         $changed = $application->status !== $data['status'];
         $application->update(['status' => $data['status'], 'status_changed_at' => now(), 'company_note' => $note]);
         if ($changed && $data['status'] !== 'baru') {
-            $application->talent->user?->notify(new \App\Notifications\ApplicationStatusChanged($application));
+            $application->talent->user?->notify(new ApplicationStatusChanged($application));
         }
 
         return back()->with('status', 'Status lamaran '.Str::before($application->talent->name, ',').' diubah ke '.$application->statusLabel().'.');
