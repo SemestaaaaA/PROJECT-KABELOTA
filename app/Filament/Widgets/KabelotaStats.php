@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Company;
 use App\Models\JobApplication;
+use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
@@ -48,11 +49,12 @@ class KabelotaStats extends StatsOverviewWidget
         $companies = Company::where('status', 'terverifikasi');
         $newCompanies = $between(Company::query(), $from, $now, 'verified_at');
 
-        $paid = JobPosting::whereNotNull('approved_at');
-        // Revenue = the price stored on each posting (what was paid), never today's price list.
-        $revenue = (int) (clone $paid)->where('approved_at', '>=', $from)->sum('price');
-        $revenueBefore = (int) (clone $paid)->where('approved_at', '>=', $prev)->where('approved_at', '<', $from)->sum('price');
-        $revenueWeeks = Chart::weeks(8)->map(fn ($w) => (int) (clone $paid)->where('approved_at', '>=', $w)->where('approved_at', '<', $w->addWeek())->sum('price'))->all();
+        // Revenue = the price stored on each posting and approved credit bundle (what was paid), never today's price list.
+        $earned = fn ($a, $b = null) => (int) JobPosting::whereNotNull('approved_at')->where('approved_at', '>=', $a)->when($b, fn ($q) => $q->where('approved_at', '<', $b))->sum('price')
+            + (int) JobCreditPurchase::where('status', 'disetujui')->where('approved_at', '>=', $a)->when($b, fn ($q) => $q->where('approved_at', '<', $b))->sum('price');
+        $revenue = $earned($from);
+        $revenueBefore = $earned($prev, $from);
+        $revenueWeeks = Chart::weeks(8)->map(fn ($w) => $earned($w, $w->addWeek()))->all();
 
         $open = JobPosting::open()->count();
         $closingSoon = JobPosting::open()->whereDate('closes_at', '<=', today()->addDays(7))->count();

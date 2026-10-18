@@ -24,6 +24,8 @@ class AdminActivity extends Model
         'price_changed' => 'Harga lowongan diubah',
         'talent_endorsed' => 'Talenta direkomendasikan',
         'talent_endorsement_removed' => 'Rekomendasi talenta dicabut',
+        'bundle_approved' => 'Bundel kredit disetujui',
+        'bundle_rejected' => 'Bundel kredit ditolak',
     ];
 
     protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'description'];

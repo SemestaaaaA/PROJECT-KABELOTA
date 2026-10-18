@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Account settings: password, email, profile visibility, and self-service deletion (UU PDP). */
 class AccountController extends Controller
@@ -57,7 +58,7 @@ class AccountController extends Controller
     }
 
     /** UU PDP right of access: everything Kabelota stores about this person, as JSON. */
-    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function export(Request $request): StreamedResponse
     {
         $user = $request->user();
         $talent = Talent::with(['certifications', 'projects', 'offers', 'applications.jobPosting'])->where('user_id', $user->id)->first();
@@ -72,7 +73,7 @@ class AccountController extends Controller
         ];
 
         return response()->streamDownload(
-            fn () => print(json_encode(array_filter($data), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            fn () => print (json_encode(array_filter($data), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
             'data-kabelota-'.now()->format('Ymd').'.json',
             ['Content-Type' => 'application/json'],
         );
@@ -116,6 +117,7 @@ class AccountController extends Controller
                 $files['public'][] = $company->logo_path;
                 $files['local'][] = $company->legal_doc_path;
                 array_push($files['local'], ...JobPosting::where('company_id', $company->id)->pluck('payment_proof_path')->all());
+                array_push($files['local'], ...$company->creditPurchases()->pluck('proof_path')->all());
                 $company->delete();
             }
 

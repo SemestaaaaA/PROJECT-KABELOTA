@@ -6,11 +6,14 @@ use App\Filament\Resources\JobPostings\JobPostingResource;
 use App\Models\Company;
 use App\Models\JobPosting;
 use App\Support\AdminAlerts;
+use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -46,6 +49,8 @@ class JobPostingFlowController extends Controller
         $package = (string) $request->input('package');
         $custom = Package::has('custom_duration') && array_key_exists($package, JobPrices::packages());
         $featurable = Package::has('featured_listing');
+        // job_bundle: one prepaid credit replaces the transfer proof. Outside the package the request is ignored.
+        $useCredit = Package::has('job_bundle') && $request->boolean('use_credit');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:140'],
             'concentration' => ['nullable', Rule::in(config('kabelota.concentrations'))],
@@ -55,7 +60,8 @@ class JobPostingFlowController extends Controller
             'location' => ['required', Rule::in(config('kabelota.locations'))],
             'description' => ['required', 'string', 'min:30', 'max:3000'],
             'package' => ['required', Rule::in(array_keys(JobPrices::packages()))],
-            'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'payment_proof' => $useCredit ? ['exclude'] : ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'use_credit' => ['exclude'],
             // custom_duration: from the base days of the package up to max_days. Outside the package it is ignored.
             'days' => $custom ? ['nullable', 'integer', 'between:'.JobPrices::days($package).','.JobPrices::maxDays()] : ['exclude'],
             // featured_listing: an extra fee on the same transfer. Outside the package it is ignored.
@@ -73,17 +79,36 @@ class JobPostingFlowController extends Controller
         // The price is computed here from the stored price list, never taken from the form.
         $featured = (bool) ($data['featured'] ?? false);
         $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null, $featured);
-        $job = $this->company($request)->jobPostings()->create(collect($data)->except(['payment_proof', 'days', 'featured'])->all() + [
+        $fields = collect($data)->except(['payment_proof', 'days', 'featured'])->all() + [
             'is_featured' => $quote['featured'] > 0,
             'status' => 'menunggu_verifikasi',
-            'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
-            'price' => $quote['total'],
             'days' => $quote['days'],
             'closes_at' => today()->addDays($quote['days']),
-        ]);
+        ];
+        $company = $this->company($request);
+
+        if ($useCredit) {
+            // A credit covers a plain Reguler or Magang posting: no extra days, no Disorot (those need a transfer).
+            if (! in_array($data['package'], JobCredits::PACKAGES, true) || $quote['total'] !== $quote['package']) {
+                throw ValidationException::withMessages(['use_credit' => 'Kredit hanya untuk paket Reguler atau Magang dengan masa tayang dasar dan tanpa Disorot.']);
+            }
+            // Spend and create together: if creating fails, the credit is not lost.
+            $job = DB::transaction(function () use ($company, $fields) {
+                if (! JobCredits::spend($company)) {
+                    throw ValidationException::withMessages(['use_credit' => 'Kredit lowongan Anda habis. Beli bundel baru atau unggah bukti transfer.']);
+                }
+
+                return $company->jobPostings()->create($fields + ['price' => 0, 'paid_with_credit' => true]);
+            });
+        } else {
+            $job = $company->jobPostings()->create($fields + [
+                'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
+                'price' => $quote['total'],
+            ]);
+        }
 
         $package = JobPrices::label($job->package);
-        AdminAlerts::send('payment_proof', 'Bukti bayar lowongan masuk', "{$this->company($request)->name}: {$job->title} ({$package}).", JobPostingResource::getUrl('index'));
+        AdminAlerts::send('payment_proof', $useCredit ? 'Lowongan baru dibayar dengan kredit' : 'Bukti bayar lowongan masuk', "{$company->name}: {$job->title} ({$package}).", JobPostingResource::getUrl('index'));
 
         return redirect()->route('jobs.posting.status', $job);
     }

@@ -737,6 +737,9 @@ html.no-scroll { overflow: hidden; }
 .b-verified { background: #111113; color: #F5B800; }
 .b-featured { background: var(--orange-soft); color: #9A3D00; }
 .b-endorsed { background: #1E6FB0; color: #fff; }
+.credit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-top: 20px; }
+.credit-balance { display: grid; gap: 6px; }
+@media (max-width: 760px) { .credit-grid { grid-template-columns: 1fr; } }
 .endorse-mini { display: grid; gap: 4px; margin-top: 6px; }
 .endorse-mini .badge { justify-self: start; }
 .endorse-mini q { font-size: 13.5px; color: var(--muted); font-style: italic; }

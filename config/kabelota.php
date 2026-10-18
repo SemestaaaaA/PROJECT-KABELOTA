@@ -90,6 +90,8 @@ return [
     'job_prices' => [
         'extra_day' => 10000, // per hari tayang di atas hari dasar paket (custom_duration)
         'featured' => 100000, // Lowongan Disorot (featured_listing)
+        // Bundel kredit lowongan (job_bundle): jumlah kredit => diskon persen dari harga Reguler.
+        'bundle_discount' => [5 => 10, 10 => 20],
     ],
 
     // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.

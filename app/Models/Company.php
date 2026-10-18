@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Company extends Model
 {
@@ -14,7 +16,7 @@ class Company extends Model
     {
         static::created(function (Company $c) {
             if (! $c->slug) {
-                $c->updateQuietly(['slug' => \Illuminate\Support\Str::slug($c->name).'-'.$c->id]);
+                $c->updateQuietly(['slug' => Str::slug($c->name).'-'.$c->id]);
             }
         });
     }
@@ -26,12 +28,12 @@ class Company extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->logo_path) : null;
+        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
     }
 
     protected function casts(): array
     {
-        return ['verified_at' => 'datetime'];
+        return ['verified_at' => 'datetime', 'job_credits' => 'integer'];
     }
 
     public function user(): BelongsTo
@@ -52,6 +54,11 @@ class Company extends Model
     public function statusLabel(): string
     {
         return ['menunggu' => 'Menunggu verifikasi', 'terverifikasi' => 'Terverifikasi', 'ditolak' => 'Ditolak'][$this->status] ?? $this->status;
+    }
+
+    public function creditPurchases(): HasMany
+    {
+        return $this->hasMany(JobCreditPurchase::class);
     }
 
     public function jobPostings(): HasMany

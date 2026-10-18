@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use App\Support\JobPrices;
 use Filament\Support\RawJs;
@@ -23,7 +24,8 @@ class RevenueChart extends ChartWidget
 
     public function getDescription(): ?string
     {
-        $year = (int) JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->sum('price');
+        $year = (int) JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->sum('price')
+            + (int) JobCreditPurchase::where('status', 'disetujui')->whereYear('approved_at', now()->year)->sum('price');
 
         return '6 bulan terakhir, per paket, dari lowongan yang sudah disetujui admin. Total tahun ini '.Chart::rupiah($year).'.';
     }
@@ -46,7 +48,21 @@ class RevenueChart extends ChartWidget
             'borderRadius' => 4,
             'borderSkipped' => 'bottom',
             'borderWidth' => 0,
-        ])->all();
+        ]);
+
+        // Approved credit bundles as their own series (shown when there are any, even after a downgrade).
+        $bundles = JobCreditPurchase::where('status', 'disetujui')->where('approved_at', '>=', $months->first())->get(['price', 'approved_at']);
+        if ($bundles->isNotEmpty()) {
+            $datasets->push([
+                'label' => 'Bundel kredit',
+                'data' => $months->map(fn ($m) => $bundles->filter(fn ($b) => $b->approved_at >= $m && $b->approved_at < $m->addMonth())->sum('price'))->all(),
+                'backgroundColor' => Chart::PALETTE[3],
+                'borderRadius' => 4,
+                'borderSkipped' => 'bottom',
+                'borderWidth' => 0,
+            ]);
+        }
+        $datasets = $datasets->all();
 
         return ['datasets' => $datasets, 'labels' => $months->map(fn ($m) => $m->translatedFormat('M Y'))->all()];
     }

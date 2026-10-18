@@ -1,1 +1,7 @@
-<x-page-tabs :items="[['Dashboard', 'company.dashboard'], ['Lowongan Saya', 'company.jobs'], ['Tawaran Terkirim', 'company.offers'], ['Profil Perusahaan', 'company.profile']]" />
+<x-page-tabs :items="array_values(array_filter([
+    ['Dashboard', 'company.dashboard'],
+    ['Lowongan Saya', 'company.jobs'],
+    ['Tawaran Terkirim', 'company.offers'],
+    \App\Support\Package::has('job_bundle') ? ['Kredit Lowongan', 'company.credits'] : null,
+    ['Profil Perusahaan', 'company.profile'],
+]))" />

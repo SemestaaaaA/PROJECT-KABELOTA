@@ -10,6 +10,7 @@ use App\Filament\Support\DateRangeFilter;
 use App\Models\AdminActivity;
 use App\Models\JobPosting;
 use App\Notifications\JobPostingApproved;
+use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
 use BackedEnum;
@@ -31,6 +32,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class JobPostingResource extends Resource
 {
@@ -86,7 +88,7 @@ class JobPostingResource extends Resource
                 TextColumn::make('package')->label('Paket')->badge()
                     ->formatStateUsing(fn ($state) => JobPrices::label((string) $state))
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
-                TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => JobPrices::rupiah($r->paidPrice()))->sortable(),
+                TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => $r->paid_with_credit ? '1 kredit' : JobPrices::rupiah($r->paidPrice()))->sortable(),
                 TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(),
                 IconColumn::make('is_featured')->label('Disorot')->boolean()
                     ->trueIcon(Heroicon::OutlinedStar)->falseIcon(null)->trueColor('warning')
@@ -119,7 +121,7 @@ class JobPostingResource extends Resource
                     ->url(fn (JobPosting $r) => route('admin.file', ['bukti-transfer', $r->id]), shouldOpenInNewTab: true)
                     ->visible(fn (JobPosting $r) => (bool) $r->payment_proof_path),
                 Action::make('setujui')->label('Setujui')->icon(Heroicon::OutlinedCheckCircle)->color('success')
-                    ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => 'Pastikan dana '.JobPrices::rupiah($r->paidPrice()).' sudah masuk ke rekening. Lowongan langsung tayang '.$r->daysOnAir().' hari.')
+                    ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => ($r->paid_with_credit ? 'Dibayar dengan 1 kredit lowongan, cek isi lowongannya.' : 'Pastikan dana '.JobPrices::rupiah($r->paidPrice()).' sudah masuk ke rekening.').' Lowongan langsung tayang '.$r->daysOnAir().' hari.')
                     ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                     ->action(function (JobPosting $r) {
                         $r->update(['status' => 'aktif', 'approved_at' => now(), 'closes_at' => today()->addDays($r->daysOnAir())]);
@@ -128,10 +130,23 @@ class JobPostingResource extends Resource
                         Notification::make()->title('Lowongan tayang')->success()->send();
                     }),
                 Action::make('tolak')->label('Tolak')->icon(Heroicon::OutlinedXCircle)->color('danger')
-                    ->requiresConfirmation()->modalDescription('Gunakan kalau dana tidak masuk atau bukti tidak valid.')
+                    ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => $r->paid_with_credit
+                        ? 'Lowongan ini dibayar dengan kredit. Kreditnya dikembalikan ke perusahaan.'
+                        : 'Gunakan kalau dana tidak masuk atau bukti tidak valid.')
                     ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                     ->action(function (JobPosting $r) {
-                        $r->update(['status' => 'ditolak']);
+                        // Status change and credit refund together, and only once (the row is locked first).
+                        DB::transaction(function () use ($r) {
+                            $row = JobPosting::whereKey($r->getKey())->lockForUpdate()->first();
+                            if ($row?->status !== 'menunggu_verifikasi') {
+                                return;
+                            }
+                            $row->update(['status' => 'ditolak']);
+                            if ($row->paid_with_credit && $r->company) {
+                                JobCredits::refund($r->company);
+                            }
+                        });
+                        $r->refresh();
                         AdminActivity::record('job_rejected', $r, $r->title.($r->company ? " ({$r->company->name})" : ''));
                     }),
                 EditAction::make(),

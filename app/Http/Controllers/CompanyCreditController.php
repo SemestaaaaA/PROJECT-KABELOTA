@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Filament\Resources\JobCreditPurchases\JobCreditPurchaseResource;
+use App\Support\AdminAlerts;
+use App\Support\JobPrices;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/** Kredit lowongan (job_bundle): balance, bundles on sale, purchase history, and the transfer-proof form. */
+class CompanyCreditController extends Controller
+{
+    public function show(Request $request): View|RedirectResponse
+    {
+        if ($redirect = $this->ensureVerified($request)) {
+            return $redirect;
+        }
+        $company = $request->user()->company;
+
+        return view('company.credits', [
+            'company' => $company,
+            'bundles' => collect(JobPrices::bundleSizes())->map(fn (int $size) => JobPrices::bundle($size))->all(),
+            'purchases' => $company->creditPurchases()->latest()->limit(20)->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->ensureVerified($request)) {
+            return $redirect;
+        }
+
+        $data = $request->validate([
+            'quantity' => ['required', 'integer', Rule::in(JobPrices::bundleSizes())],
+            'payment_proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+        ], [
+            'quantity.in' => 'Pilih bundel yang tersedia.',
+            'payment_proof.required' => 'Unggah bukti transfer supaya admin bisa memverifikasi.',
+        ], ['quantity' => 'bundel', 'payment_proof' => 'bukti transfer']);
+
+        // Price from the current price list, never from the form; it stays on the row afterwards.
+        $bundle = JobPrices::bundle((int) $data['quantity']);
+        $company = $request->user()->company;
+        $company->creditPurchases()->create([
+            'quantity' => $bundle['quantity'],
+            'price' => $bundle['price'],
+            'discount_percent' => $bundle['discount'],
+            'status' => 'menunggu',
+            'proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
+        ]);
+
+        AdminAlerts::send('payment_proof', 'Bukti bayar bundel kredit', "{$company->name}: {$bundle['quantity']} kredit (".JobPrices::rupiah($bundle['price']).').', JobCreditPurchaseResource::getUrl('index'));
+
+        return redirect()->route('company.credits')->with('status', 'Bukti transfer terkirim. Kredit bertambah setelah admin mengecek pembayaran.');
+    }
+
+    private function ensureVerified(Request $request): ?RedirectResponse
+    {
+        return $request->user()->isVerifiedCompany()
+            ? null
+            : redirect()->route('company.profile')->with('status', 'Lengkapi profil perusahaan dan tunggu verifikasi admin sebelum membeli kredit lowongan.');
+    }
+}

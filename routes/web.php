@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\VerificationController;
 use App\Http\Controllers\CmsController;
+use App\Http\Controllers\CompanyCreditController;
 use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContactController;
@@ -98,5 +99,8 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::post('/perusahaan/lowongan/{job}/tutup', [CompanyDashboardController::class, 'closeJob'])->name('company.jobs.close');
     Route::get('/perusahaan/lowongan/{job}/pelamar', [CompanyDashboardController::class, 'applicants'])->name('company.applicants');
     Route::post('/perusahaan/lamaran/{application}/status', [CompanyDashboardController::class, 'updateApplication'])->middleware('throttle:60,1')->name('company.applications.update');
+    // Bundel lowongan prabayar (job_bundle, pro): 404 outside the package.
+    Route::get('/perusahaan/kredit', [CompanyCreditController::class, 'show'])->middleware('feature:job_bundle')->name('company.credits');
+    Route::post('/perusahaan/kredit', [CompanyCreditController::class, 'store'])->middleware(['feature:job_bundle', 'throttle:10,1'])->name('company.credits.store');
     Route::post('/perusahaan/{type}/{id}/tawarkan-kerja', [CompanyDashboardController::class, 'offerJob'])->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')->middleware('throttle:30,1')->name('company.job-offer.store');
 });

@@ -57,19 +57,31 @@ class JobPriceSettings extends Page
         if (Package::has('featured_listing')) {
             $fields['featured'] = [$labels['featured'], 'Biaya tambahan opsi Lowongan Disorot'];
         }
+        if (Package::has('job_bundle')) {
+            foreach (JobPrices::defaults()['bundle_discount'] as $size => $pct) {
+                $fields["bundle_discount.$size"] = [$labels["bundle_discount.$size"], "Potongan dari $size x harga Reguler"];
+            }
+        }
 
         return $fields;
     }
 
-    /** Move one draft price by one of the offered steps. Never below Rp0, never above JobPrices::MAX. */
+    /** Steps offered for a field: rupiah steps, or percentage steps for bundle discounts. */
+    public function stepsFor(string $key): array
+    {
+        return JobPrices::isPercent($key) ? JobPrices::PERCENT_STEPS : JobPrices::STEPS;
+    }
+
+    /** Move one draft value by one of the offered steps. Never below 0, never above the maximum. */
     public function step(string $key, int $amount): void
     {
-        if (! array_key_exists($key, $this->fields()) || ! in_array(abs($amount), JobPrices::STEPS, true)) {
+        if (! array_key_exists($key, $this->fields()) || ! in_array(abs($amount), $this->stepsFor($key), true)) {
             return;
         }
 
+        $max = JobPrices::isPercent($key) ? JobPrices::MAX_PERCENT : JobPrices::MAX;
         $current = (int) data_get($this->values, $key, 0);
-        data_set($this->values, $key, max(0, min(JobPrices::MAX, $current + $amount)));
+        data_set($this->values, $key, max(0, min($max, $current + $amount)));
     }
 
     /** "Paket Reguler: Rp100.000 → Rp120.000" lines for the confirmation, from the saved values to the draft. */
@@ -79,14 +91,14 @@ class JobPriceSettings extends Page
 
         return collect($this->fields())
             ->filter(fn ($field, string $key) => (int) data_get($saved, $key) !== (int) data_get($this->values, $key))
-            ->map(fn (array $field, string $key) => $field[0].': '.JobPrices::rupiah((int) data_get($saved, $key)).' → '.JobPrices::rupiah((int) data_get($this->values, $key)))
+            ->map(fn (array $field, string $key) => $field[0].': '.JobPrices::format($key, (int) data_get($saved, $key)).' → '.JobPrices::format($key, (int) data_get($this->values, $key)))
             ->values()->all();
     }
 
     protected function rules(): array
     {
         return collect($this->fields())
-            ->mapWithKeys(fn ($field, string $key) => ["values.$key" => ['required', 'integer', 'min:0', 'max:'.JobPrices::MAX]])
+            ->mapWithKeys(fn ($field, string $key) => ["values.$key" => ['required', 'integer', 'min:0', 'max:'.(JobPrices::isPercent($key) ? JobPrices::MAX_PERCENT : JobPrices::MAX)]])
             ->all();
     }
 
@@ -96,7 +108,7 @@ class JobPriceSettings extends Page
             'min' => 'Harga tidak boleh negatif.',
             'integer' => 'Isi angka rupiah tanpa titik atau koma.',
             'required' => 'Harga wajib diisi.',
-            'max' => 'Harga terlalu besar.',
+            'max' => 'Nilai terlalu besar.',
         ];
     }
 

@@ -19,21 +19,57 @@ class JobPrices
 {
     public const SETTING = 'job_prices';
 
-    /** Step buttons on the admin page. */
+    /** Step buttons on the admin page: rupiah prices, and percentages (bundle discounts). */
     public const STEPS = [5000, 10000, 20000, 50000, 100000];
+
+    public const PERCENT_STEPS = [1, 5];
 
     public const MAX = 100_000_000;
 
+    public const MAX_PERCENT = 90;
+
     private const MEMO = 'kabelota.job-prices';
 
-    /** @return array{packages: array<string, int>, extra_day: int, featured: int} */
+    /** @return array{packages: array<string, int>, extra_day: int, featured: int, bundle_discount: array<int, int>} */
     public static function defaults(): array
     {
         return [
             'packages' => collect(config('kabelota.packages'))->map(fn (array $p) => (int) $p['price'])->all(),
             'extra_day' => (int) config('kabelota.job_prices.extra_day', 10000),
             'featured' => (int) config('kabelota.job_prices.featured', 100000),
+            'bundle_discount' => collect(config('kabelota.job_prices.bundle_discount', [5 => 10, 10 => 20]))->map(fn ($pct) => (int) $pct)->all(),
         ];
+    }
+
+    /** Dot keys holding a percentage instead of rupiah. */
+    public static function isPercent(string $key): bool
+    {
+        return str_starts_with($key, 'bundle_discount.');
+    }
+
+    /** "Rp100.000" or "10%" depending on the key. */
+    public static function format(string $key, int $value): string
+    {
+        return self::isPercent($key) ? $value.'%' : self::rupiah($value);
+    }
+
+    /** Bundle sizes on sale (job_bundle). */
+    public static function bundleSizes(): array
+    {
+        return array_map('intval', array_keys(self::all()['bundle_discount']));
+    }
+
+    /**
+     * Price of a credit bundle: quantity x Reguler price x (1 - discount). Rounded to whole rupiah.
+     *
+     * @return array{quantity: int, unit: int, discount: int, price: int}
+     */
+    public static function bundle(int $quantity): array
+    {
+        $discount = self::all()['bundle_discount'][$quantity] ?? throw new \InvalidArgumentException("Bundel {$quantity} kredit tidak dijual.");
+        $unit = self::package('reguler');
+
+        return ['quantity' => $quantity, 'unit' => $unit, 'discount' => $discount, 'price' => (int) round($quantity * $unit * (100 - $discount) / 100)];
     }
 
     /** Current values: defaults with the stored overrides on top (only for the keys the defaults know). */
@@ -118,7 +154,7 @@ class JobPrices
         return collect(config('kabelota.packages'))->mapWithKeys(fn (array $p, string $key) => ["packages.$key" => 'Paket '.$p['label']])->all() + [
             'extra_day' => 'Tarif per tambahan hari',
             'featured' => 'Harga Disorot',
-        ];
+        ] + collect(self::defaults()['bundle_discount'])->mapWithKeys(fn ($pct, $size) => ["bundle_discount.$size" => "Diskon bundel $size kredit"])->all();
     }
 
     public static function rupiah(int $amount): string
@@ -140,11 +176,11 @@ class JobPrices
             $next = Arr::dot(array_replace_recursive($current, $values));
             $known = Arr::dot($current);
 
-            Validator::make(Arr::undot($next), collect($known)->map(fn () => ['required', 'integer', 'min:0', 'max:'.self::MAX])->all(), [
+            Validator::make(Arr::undot($next), collect($known)->map(fn ($v, string $key) => ['required', 'integer', 'min:0', 'max:'.(self::isPercent($key) ? self::MAX_PERCENT : self::MAX)])->all(), [
                 'min' => 'Harga tidak boleh negatif.',
                 'integer' => 'Isi angka rupiah tanpa titik atau koma.',
                 'required' => 'Harga wajib diisi.',
-                'max' => 'Harga terlalu besar.',
+                'max' => 'Nilai terlalu besar.',
             ])->validate();
 
             $changes = collect($known)
@@ -161,7 +197,7 @@ class JobPrices
 
             $labels = self::labels();
             AdminActivity::record('price_changed', $row, collect($changes)
-                ->map(fn (array $pair, string $key) => ($labels[$key] ?? $key).': '.self::rupiah($pair[0]).' → '.self::rupiah($pair[1]))
+                ->map(fn (array $pair, string $key) => ($labels[$key] ?? $key).': '.self::format($key, $pair[0]).' → '.self::format($key, $pair[1]))
                 ->implode('; '), $user->id);
 
             return $changes;

@@ -2,7 +2,9 @@
     $pkgs = \App\Support\JobPrices::packages();
     $customDays = \App\Support\Package::has('custom_duration');
     $featurable = \App\Support\Package::has('featured_listing');
-    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days', 'featured'], 3 => ['payment_proof']])
+    $bundles = \App\Support\Package::has('job_bundle');
+    $credits = $bundles ? (int) $company->job_credits : 0;
+    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days', 'featured'], 3 => ['payment_proof', 'use_credit']])
         ->search(fn ($keys) => collect($errors->keys())->intersect($keys)->isNotEmpty());
 @endphp
 <x-layouts.app title="Pasang Lowongan · Kabelota">
@@ -17,6 +19,10 @@
         maxDays: @js(\App\Support\JobPrices::maxDays()),
         featured: @js($featurable && old('featured')),
         featuredPrice: @js($featurable ? \App\Support\JobPrices::featured() : 0),
+        credit: @js($credits > 0 && old('use_credit')),
+        creditPackages: @js(\App\Support\JobCredits::PACKAGES),
+        // Mirrors the server rule: a credit pays only a plain Reguler or Magang posting.
+        creditFits() { return this.creditPackages.includes(this.pkg) && this.extraDays() === 0 && !this.featured },
         go(n) { this.step = n; window.scrollTo({ top: 0, behavior: 'smooth' }) },
         rupiah(n) { return 'Rp' + Number(n).toLocaleString('id-ID') },
         // Same rule as JobPrices::quote on the server (which decides the real price): never below the base days.
@@ -103,7 +109,20 @@
             </div>
 
             <div x-show="step === 3" x-cloak class="stack" style="gap:20px">
-                <div class="bank">
+                @if ($bundles)
+                    @if ($credits > 0)
+                        <label class="pkg" :class="credit && 'on'" for="j-credit">
+                            <input type="checkbox" id="j-credit" name="use_credit" value="1" x-model="credit">
+                            <span><b><i class="ph ph-ticket" aria-hidden="true"></i> Pakai 1 kredit</b>
+                                <small>Sisa {{ $credits }} kredit. Tanpa transfer, untuk paket Reguler atau Magang dengan masa tayang dasar dan tanpa Disorot.</small></span>
+                        </label>
+                        <p class="err" x-show="credit && !creditFits()" x-cloak>Kredit tidak bisa dipakai untuk pilihan ini. Ubah ke Reguler atau Magang tanpa tambahan hari dan tanpa Disorot, atau bayar dengan transfer.</p>
+                    @else
+                        <p class="demo-note">Sering memasang lowongan? <a class="textlink" href="{{ route('company.credits') }}">Beli bundel kredit lowongan</a> dengan harga lebih hemat.</p>
+                    @endif
+                    @error('use_credit')<span class="err">{{ $message }}</span>@enderror
+                @endif
+                <div class="bank" x-show="!credit">
                     <span class="lbl">Transfer ke</span>
                     <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
                     <span>a.n. {{ config('kabelota.bank.holder') }}</span>
@@ -120,12 +139,14 @@
                         @if ($featurable)
                             <div x-show="featured"><dt>Lowongan Disorot</dt><dd class="mono" x-text="rupiah(featuredPrice)"></dd></div>
                         @endif
-                        <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="rupiah(total())"></dd></div>
+                        <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></dd></div>
                     </dl>
                     <p class="demo-note">Harga akhir dihitung ulang oleh sistem saat dikirim.</p>
                 </div>
-                <x-file-drop name="payment_proof" id="j-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
-                    placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
+                <div x-show="!credit">
+                    <x-file-drop name="payment_proof" id="j-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
+                        placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
+                </div>
             </div>
 
             <div class="form-actions">
@@ -156,7 +177,7 @@
                     </dl>
                 </div>
             </article>
-            <div class="sum"><span>Total</span><b class="mono" x-text="rupiah(total())"></b></div>
+            <div class="sum"><span>Total</span><b class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></b></div>
         </aside>
     </div>
 </div>
