@@ -4,7 +4,9 @@
     $featurable = \App\Support\Package::has('featured_listing');
     $bundles = \App\Support\Package::has('job_bundle');
     $credits = $bundles ? (int) $company->job_credits : 0;
-    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days', 'featured'], 3 => ['payment_proof', 'use_credit']])
+    $who = ['mahasiswa' => 'Mahasiswa', 'alumni' => 'Alumni', 'semua' => 'Alumni dan mahasiswa'];
+    $audienceIcons = ['mahasiswa' => 'ph-student', 'alumni' => 'ph-graduation-cap', 'semua' => 'ph-users-three'];
+    $errorStep = collect([1 => ['title', 'concentration', 'min_jenjang', 'min_experience', 'duration_months', 'location', 'description'], 2 => ['package', 'days', 'featured', 'accept_students'], 3 => ['payment_proof', 'use_credit']])
         ->search(fn ($keys) => collect($errors->keys())->intersect($keys)->isNotEmpty());
 @endphp
 <x-layouts.app title="Pasang Lowongan · Kabelota">
@@ -20,6 +22,12 @@
         featured: @js($featurable && old('featured')),
         featuredPrice: @js($featurable ? \App\Support\JobPrices::featured() : 0),
         credit: @js($credits > 0 && old('use_credit')),
+        students: @js(old('accept_students', '1') !== '0'),
+        audiences: @js(\App\Models\JobPosting::AUDIENCES),
+        who: @js($who),
+        audienceIcons: @js($audienceIcons),
+        // Mirrors JobPosting::audienceFor on the server, which decides the stored value.
+        audience() { return this.pkg === 'magang' ? 'mahasiswa' : this.pkg === 'tenaga_ahli' ? 'alumni' : (this.students ? 'semua' : 'alumni') },
         creditPackages: @js(\App\Support\JobCredits::PACKAGES),
         // Mirrors the server rule: a credit pays only a plain Reguler or Magang posting.
         creditFits() { return this.creditPackages.includes(this.pkg) && this.extraDays() === 0 && !this.featured },
@@ -90,6 +98,16 @@
                         <span class="mono amt">{{ \App\Support\JobPrices::rupiah($pkg['price']) }}<small>{{ $pkg['days'] }} hari</small></span>
                     </label>
                 @endforeach
+                <div x-show="pkg === 'reguler'">
+                    <input type="hidden" name="accept_students" value="0">
+                    <label class="pkg" :class="students && 'on'" for="j-students">
+                        <input type="checkbox" id="j-students" name="accept_students" value="1" x-model="students" role="switch" aria-describedby="j-students-hint">
+                        <span><b><i class="ph ph-student" aria-hidden="true"></i> Terima pelamar mahasiswa</b>
+                            <small id="j-students-hint">Nyala: alumni dan mahasiswa bisa melamar. Matikan kalau posisi ini hanya untuk lulusan (alumni).</small></span>
+                    </label>
+                    @error('accept_students')<span class="err">{{ $message }}</span>@enderror
+                </div>
+                <p class="demo-note" x-show="pkg !== 'reguler'" x-cloak x-text="pkg === 'magang' ? 'Paket Magang hanya bisa dilamar mahasiswa.' : 'Paket Tenaga Ahli hanya bisa dilamar alumni.'"></p>
                 @if ($customDays)
                     <div class="fld"><label for="j-days">Lama tayang (hari)</label>
                         <input class="box @error('days') is-err @enderror" type="number" id="j-days" name="days" inputmode="numeric" x-model="days"
@@ -139,6 +157,7 @@
                         @if ($featurable)
                             <div x-show="featured"><dt>Lowongan Disorot</dt><dd class="mono" x-text="rupiah(featuredPrice)"></dd></div>
                         @endif
+                        <div><dt>Bisa dilamar oleh</dt><dd x-text="who[audience()]">{{ $who['semua'] }}</dd></div>
                         <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></dd></div>
                     </dl>
                     <p class="demo-note">Harga akhir dihitung ulang oleh sistem saat dikirim.</p>
@@ -168,6 +187,7 @@
                         <span class="lbl" x-show="pkg !== 'tenaga_ahli'" x-text="pkgs[pkg].label"></span>
                         <span class="lbl" x-text="'Tayang ' + onAir() + ' hari'"></span>
                     </div>
+                    <span class="badge b-plain" style="margin-top:10px" :data-audience="audience()"><i class="ph" :class="audienceIcons[audience()]" aria-hidden="true"></i> <span x-text="audiences[audience()]">{{ \App\Models\JobPosting::AUDIENCES['semua'] }}</span></span>
                     <h3 x-text="f.title || 'Judul posisi Anda'"></h3>
                     <p class="co">{{ $company->name }} · <span x-text="f.location"></span></p>
                     <dl>

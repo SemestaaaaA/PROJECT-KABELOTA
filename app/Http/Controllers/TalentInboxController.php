@@ -6,6 +6,8 @@ use App\Models\JobApplication;
 use App\Models\JobPosting;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
+use App\Notifications\ApplicationReceived;
+use App\Notifications\OfferAnswered;
 use App\Services\HiringDecision;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +51,7 @@ class TalentInboxController extends Controller
         ]);
 
         $offer->update(['status' => $data['decision'], 'response_note' => $data['note'] ?? null, 'responded_at' => now()]);
-        $offer->company?->user?->notify(new \App\Notifications\OfferAnswered($offer));
+        $offer->company?->user?->notify(new OfferAnswered($offer));
 
         return redirect()->route('talent.offers')->with('status', $data['decision'] === 'diterima'
             ? "Anda tertarik dengan tawaran {$offer->company_name}. Nomor HP dan email Anda sekarang terlihat oleh perusahaan ini."
@@ -75,6 +77,7 @@ class TalentInboxController extends Controller
             return redirect()->route('profile.edit')->with('status', 'Buat profil dulu supaya perusahaan bisa menilai lamaran Anda.');
         }
         abort_unless($job->status === 'aktif' && $job->closes_at->gte(today()), 404);
+        abort_unless($job->acceptsTalent($talent), 422, $job->audienceRefusedMessage($talent));
 
         $data = $request->validate(['message' => ['nullable', 'string', 'max:600']], [], ['message' => 'pesan']);
 
@@ -84,7 +87,7 @@ class TalentInboxController extends Controller
         );
 
         if ($application->wasRecentlyCreated) {
-            $job->company->user?->notify(new \App\Notifications\ApplicationReceived($application));
+            $job->company->user?->notify(new ApplicationReceived($application));
         }
 
         return redirect()->route('talent.applications')->with('status', $application->wasRecentlyCreated

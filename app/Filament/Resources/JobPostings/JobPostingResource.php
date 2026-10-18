@@ -86,6 +86,9 @@ class JobPostingResource extends Resource
                 TextColumn::make('package')->label('Paket')->badge()
                     ->formatStateUsing(fn ($state) => JobPrices::label((string) $state))
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
+                TextColumn::make('audience')->label('Pelamar')->badge()
+                    ->formatStateUsing(fn ($state) => JobPosting::AUDIENCES[$state] ?? $state)
+                    ->color(fn ($state) => ['mahasiswa' => 'info', 'alumni' => 'gray'][$state] ?? 'success')->toggleable(),
                 TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => $r->paid_with_credit ? '1 kredit' : JobPrices::rupiah($r->paidPrice()))->sortable(),
                 TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(),
                 IconColumn::make('is_featured')->label('Disorot')->boolean()
@@ -101,6 +104,7 @@ class JobPostingResource extends Resource
                 SelectFilter::make('status')->options(self::STATUSES),
                 SelectFilter::make('package')->label('Paket')
                     ->options(collect(JobPrices::packages())->map(fn ($p) => $p['label'])->all()),
+                SelectFilter::make('audience')->label('Pelamar')->options(JobPosting::AUDIENCES),
                 SelectFilter::make('concentration')->label('Konsentrasi')
                     ->options(array_combine(config('kabelota.concentrations'), config('kabelota.concentrations'))),
                 SelectFilter::make('location')->label('Lokasi')

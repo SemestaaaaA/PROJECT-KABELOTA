@@ -2,6 +2,7 @@
     $c = $job->company;
     $me = auth()->user();
     $applied = $me?->isTalent() && in_array($job->id, $me->appliedJobIds());
+    $audienceBlocked = $me?->isTalent() && $me->talent ? $job->audienceBlockedReason($me->talent) : null;
 @endphp
 <x-layouts.app :title="$job->title.' · Lowongan Kabelota'" :description="$c->name.' membuka lowongan '.$job->title.' di '.$job->location.'.'">
 @php
@@ -45,6 +46,7 @@
                 <div>
                     <span @class(['badge', 'b-avail' => $job->isHighlighted(), 'b-plain' => ! $job->isHighlighted()])>{{ $job->isHighlighted() ? 'Tenaga Ahli / Tender' : $job->packageLabel() }}</span>
                     @if ($job->isFeatured())<span class="badge b-featured"><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>@endif
+                    <x-audience-badge :job="$job" />
                     <h1 style="margin-top:8px">{{ $job->title }}</h1>
                     <p><a class="textlink" href="{{ route('companies.show', $c) }}">{{ $c->name }}</a> · {{ $job->location }}</p>
                 </div>
@@ -75,6 +77,9 @@
                     <button class="btn btn-accent" disabled>Lowongan Ditutup</button>
                 @elseif ($applied)
                     <a class="btn btn-line" href="{{ route('talent.applications') }}"><i class="ph ph-check" aria-hidden="true"></i> Sudah Melamar</a>
+                @elseif ($audienceBlocked)
+                    <button type="button" class="btn btn-accent" disabled aria-describedby="aud-why">Lamar Lowongan</button>
+                    <p class="demo-note" id="aud-why">{{ $audienceBlocked }}. {{ $job->audience === 'alumni' ? 'Lowongan ini hanya menerima pelamar yang sudah lulus.' : 'Lowongan ini hanya menerima pelamar yang masih kuliah.' }}</p>
                 @elseif ($me?->isTalent())
                     <button type="button" class="btn btn-accent" @click="$store.apply.show({ id: {{ $job->id }}, title: @js($job->title), company: @js($c->name), url: @js(route('jobs.apply', $job)) })">Lamar Lowongan</button>
                 @elseif ($me?->isCompany())

@@ -14,6 +14,7 @@
                 <div>
                     <h2>{{ $job->title }}</h2>
                     <p class="demo-note">{{ $job->packageLabel() }} · {{ $job->location }} · {{ $live ? 'tayang sampai '.$job->closes_at->translatedFormat('j M Y') : ($job->status === 'aktif' ? 'masa tayang habis' : '') }}</p>
+                    <x-audience-badge :job="$job" style="margin-top:6px" />
                 </div>
                 <span @class(['badge', 'b-ok' => $live, 'b-contract' => $job->status === 'menunggu_verifikasi', 'b-bad' => $job->status === 'ditolak', 'b-off' => ($job->status === 'aktif' && ! $live) || $job->status === 'ditutup'])>
                     {{ ['menunggu_verifikasi' => 'Menunggu verifikasi', 'aktif' => $live ? 'Tayang' : 'Selesai', 'ditolak' => 'Pembayaran ditolak', 'ditutup' => 'Ditutup'][$job->status] ?? $job->status }}
