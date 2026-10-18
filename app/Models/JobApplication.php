@@ -25,7 +25,8 @@ class JobApplication extends Model
 
     public const OFFERABLE_FROM = ['ditinjau', 'kedaluwarsa'];
 
-    public const CONTACT_STATUSES = ['tawaran_kerja', 'diambil', 'kedaluwarsa'];
+    /** The talent applied, but phone and email open only once they take the company's job offer (UU PDP). */
+    public const CONTACT_STATUSES = ['diambil'];
 
     public const ANSWERED_AT = 'status_changed_at';
 

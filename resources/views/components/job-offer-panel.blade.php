@@ -45,6 +45,9 @@
                 @else
                     <p class="demo-note">Tidak ada proses lain yang akan ditutup.</p>
                 @endif
+                @if ($record->typeKey() === 'lamaran')
+                    <p class="demo-note">Nomor HP dan email Anda terbuka untuk {{ $record->companyName() }} setelah Anda mengambil tawaran ini.</p>
+                @endif
                 <p class="demo-note">Status ketersediaan Anda akan menjadi <b>Terikat kontrak</b>. Anda bisa mengubahnya lagi di Profil.</p>
             </div>
             <footer>

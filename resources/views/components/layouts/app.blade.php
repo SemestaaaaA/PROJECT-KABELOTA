@@ -282,7 +282,7 @@
             </header>
             <div class="content">
                 @if ($me->talent)
-                    <p class="privacy">Perusahaan akan melihat profil, SKK, dan CV Anda. Nomor HP dan email baru terbuka kalau perusahaan mengirim tawaran kerja.</p>
+                    <p class="privacy">Perusahaan akan melihat profil, SKK, dan CV Anda. Nomor HP dan email baru terbuka setelah Anda mengambil tawaran kerja dari perusahaan itu.</p>
                     <div class="fld"><label for="apply-msg">Pesan singkat <span class="demo-note">(opsional)</span></label>
                         <textarea class="box" id="apply-msg" name="message" rows="3" maxlength="600" placeholder="mis. Saya berdomisili di Palu dan siap ditempatkan di lokasi proyek."></textarea></div>
                 @else

@@ -339,9 +339,14 @@ class KabelotaFlowTest extends TestCase
         $this->post(route('company.job-offer.store', ['lamaran', $application->id]), [
             'job_offer_position' => $job->title, 'job_offer_start_date' => today()->addWeek()->toDateString(),
         ])->assertRedirect();
-        $this->get(route('company.applicants', $job))->assertSee('081299990000');
+        // An application's contact stays hidden while the job offer waits, and opens only once the talent takes it.
+        $this->get(route('company.applicants', $job))->assertDontSee('081299990000')->assertDontSee('rahasia@contoh.id')
+            ->assertSee('Kontak terbuka setelah talenta mengambil tawaran.');
 
-        $this->actingAs($user)->get('/lamaran')->assertSee('Tawaran kerja')->assertSee('Ya, ambil tawaran ini');
+        $this->actingAs($user)->get('/lamaran')->assertSee('Tawaran kerja')->assertSee('Ya, ambil tawaran ini')
+            ->assertSee('Nomor HP dan email Anda terbuka untuk');
+        $this->post(route('talent.job-offer.accept', ['lamaran', $application->id]))->assertRedirect();
+        $this->actingAs($hrd)->get(route('company.applicants', $job))->assertSee('081299990000')->assertSee('rahasia@contoh.id');
     }
 
     public function test_other_company_cannot_see_or_change_applicants(): void

@@ -74,11 +74,15 @@ class HiringDecisionTest extends TestCase
 
         $offered = new JobApplication(['status' => 'tawaran_kerja']);
         $this->assertSame('b-offer', $offered->badgeClass());
-        $this->assertTrue($offered->contactVisible());
         $this->assertSame('Ditutup', (new JobApplication(['status' => 'ditutup']))->statusLabel());
 
+        // Recruitment offers open contact at Tertarik; applications only once the talent takes the job offer.
+        $this->assertTrue((new RecruitmentOffer(['status' => 'tawaran_kerja']))->contactVisible());
         $this->assertTrue((new RecruitmentOffer(['status' => 'kedaluwarsa']))->contactVisible());
-        $this->assertTrue((new JobApplication(['status' => 'kedaluwarsa']))->contactVisible());
+        foreach (['baru', 'ditinjau', 'tawaran_kerja', 'kedaluwarsa', 'ditolak', 'ditutup'] as $status) {
+            $this->assertFalse((new JobApplication(['status' => $status]))->contactVisible(), $status);
+        }
+        $this->assertTrue((new JobApplication(['status' => 'diambil']))->contactVisible());
     }
 
     public function test_old_accepted_applications_become_job_offers(): void
@@ -159,6 +163,29 @@ class HiringDecisionTest extends TestCase
         $talent->update(['availability' => Availability::Tersedia]);
         $this->offerJob($application->fresh());
         $this->assertSame('tawaran_kerja', $application->fresh()->status);
+    }
+
+    public function test_application_contact_does_not_leak_before_the_talent_takes_the_offer(): void
+    {
+        Notification::fake();
+        [, $talent] = $this->talent();
+        $hrd = $this->hrd();
+        $job = $hrd->company->jobPostings()->open()->firstOrFail();
+        $application = JobApplication::create(['job_posting_id' => $job->id, 'talent_id' => $talent->id, 'status' => 'ditinjau']);
+        $this->offerJob($application);
+
+        $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()
+            ->assertDontSee('081299990000')->assertDontSee('rahasia@contoh.id')->assertSee('Kontak terbuka setelah talenta mengambil tawaran.');
+        $this->get(route('company.dashboard'))->assertOk()->assertDontSee('081299990000');
+
+        $application->update(['job_offer_expires_at' => now()->subHour()]);
+        $this->artisan('kabelota:job-offers');
+        $this->assertSame('kedaluwarsa', $application->fresh()->status);
+        $this->get(route('company.applicants', $job))->assertDontSee('081299990000')->assertDontSee('rahasia@contoh.id');
+
+        $this->offerJob($application->fresh());
+        app(HiringDecision::class)->accept($application->fresh(), null);
+        $this->get(route('company.applicants', $job))->assertSee('081299990000')->assertSee('rahasia@contoh.id');
     }
 
     public function test_taking_one_job_offer_closes_every_other_process(): void
