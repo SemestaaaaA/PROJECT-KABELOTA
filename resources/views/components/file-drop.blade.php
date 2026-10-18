@@ -2,10 +2,10 @@
 {{-- Upload box that confirms the chosen file: green frame, check icon, size, and a thumbnail for images. --}}
 <div class="fld" x-data="{
         file: null, url: null,
-        pick(e) {
-            const f = e.target.files[0];
-            if (!f) return;
+        async pick(e) {
+            const f = await window.kbStabilizeFile(e.target);
             if (this.url) URL.revokeObjectURL(this.url);
+            if (!f) { this.file = null; this.url = null; return; }
             this.file = { name: f.name, size: f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB' };
             this.url = f.type.startsWith('image/') ? URL.createObjectURL(f) : null;
         },

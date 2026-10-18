@@ -23,7 +23,7 @@
     $askedStep = is_string($askedStep) && in_array($askedStep, ['1', '2', '3', '4'], true) ? (int) $askedStep : 1;
 @endphp
 <x-layouts.app title="Profil Saya · Kabelota">
-<div class="wrap" x-data="{
+<div class="wrap" @kb-file-invalid="const s = $event.target.closest('[data-step]'); if (s) step = +s.dataset.step" x-data="{
         step: {{ $errorStep ?: $askedStep }},
         steps: ['Data diri', 'Akademik & dokumen', 'Pengalaman', 'Ketersediaan'],
         type: @js($val('type', 'alumni')),
@@ -62,7 +62,7 @@
             ];
         },
         percent() { const c = this.checklist(); return Math.round(c.filter(i => i[1]).length / c.length * 100) },
-        pickPhoto(e) { const f = e.target.files[0]; if (f) this.photo = URL.createObjectURL(f) },
+        async pickPhoto(e) { const f = await window.kbStabilizeFile(e.target); if (f) this.photo = URL.createObjectURL(f) },
     }">
     <div class="page-h">
         <h1>{{ $t ? 'Ubah profil' : 'Buat profil' }}</h1>
@@ -93,7 +93,7 @@
         @csrf
 
         {{-- 1. Data diri --}}
-        <div x-show="step === 1" class="stack" style="gap:20px">
+        <div data-step="1" x-show="step === 1" class="stack" style="gap:20px">
             <fieldset style="border:0;padding:0;margin:0">
                 <legend class="fld-legend">Status saya sekarang</legend>
                 <div class="status-pick">
@@ -108,7 +108,7 @@
                 </label>
                 <div class="fld" style="flex:1">
                     <label for="p-photo">Foto profil <span class="demo-note">(opsional, disarankan)</span></label>
-                    <input class="sr-only" id="p-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" @change="pickPhoto">
+                    <input class="sr-only" id="p-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-downscale @change="pickPhoto">
                     <label for="p-photo" class="btn btn-line btn-sm @error('photo') is-err @enderror" style="justify-self:start"><i class="ph ph-camera" aria-hidden="true"></i> <span x-text="photo ? 'Ganti Foto' : 'Pilih Foto'">Pilih Foto</span></label>
                     <span class="demo-note">Foto wajah dengan latar polos, JPG atau PNG maksimal 5 MB. Otomatis dipotong persegi.</span>
                     @error('photo')<span class="err">{{ $message }}</span>@enderror
@@ -155,7 +155,7 @@
         </div>
 
         {{-- 2. Akademik & dokumen --}}
-        <div x-show="step === 2" x-cloak class="stack" style="gap:20px">
+        <div data-step="2" x-show="step === 2" x-cloak class="stack" style="gap:20px">
             <div class="two">
                 <div class="fld"><label for="p-conc">Konsentrasi</label>
                     <select class="box @error('concentration') is-err @enderror" id="p-conc" name="concentration" x-model="conc">
@@ -202,7 +202,7 @@
         </div>
 
         {{-- 3. Pengalaman --}}
-        <div x-show="step === 3" x-cloak class="stack" style="gap:20px">
+        <div data-step="3" x-show="step === 3" x-cloak class="stack" style="gap:20px">
             <div x-show="type === 'alumni'" class="stack" style="gap:14px">
                 <span class="fld-legend">Sertifikat SKK Konstruksi <span class="demo-note">(lewati kalau belum punya)</span></span>
                 <template x-for="(c, i) in skk" :key="i">
@@ -251,7 +251,7 @@
         </div>
 
         {{-- 4. Ketersediaan --}}
-        <div x-show="step === 4" x-cloak class="stack" style="gap:20px">
+        <div data-step="4" x-show="step === 4" x-cloak class="stack" style="gap:20px">
             <fieldset style="border:0;padding:0;margin:0">
                 <legend class="fld-legend">Status ketersediaan</legend>
                 <div class="checks">
