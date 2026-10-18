@@ -125,6 +125,7 @@
                             <a role="menuitem" href="{{ route('company.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dashboard</a>
                             <a role="menuitem" href="{{ route('company.jobs') }}"><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan saya</a>
                             <a role="menuitem" href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
+                            <a role="menuitem" href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                             <a role="menuitem" href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
                             <a role="menuitem" href="{{ route('company.profile') }}"><i class="ph ph-buildings" aria-hidden="true"></i> Profil perusahaan
                                 @unless ($me->isVerifiedCompany())<span class="count warn">!</span>@endunless</a>
@@ -180,6 +181,7 @@
                         <a href="{{ route('company.dashboard') }}"><i class="ph ph-squares-four" aria-hidden="true"></i> Dashboard</a>
                         <a href="{{ route('company.jobs') }}"><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan saya</a>
                         <a href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
+                        <a href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                         <a href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
                         <a href="{{ route('company.profile') }}"><i class="ph ph-identification-card" aria-hidden="true"></i> Profil perusahaan @unless ($me->isVerifiedCompany())<span class="count warn">!</span>@endunless</a>
                     @elseif ($me->isAdmin())

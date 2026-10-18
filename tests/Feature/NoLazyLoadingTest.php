@@ -48,7 +48,7 @@ class NoLazyLoadingTest extends TestCase
             $this->actingAs($talentUser)->get($url)->assertOk();
         }
 
-        foreach (['/perusahaan/lowongan', '/perusahaan/tawaran', '/perusahaan/profil', route('company.applicants', $job), '/lowongan/pasang', route('talents.show', $talent)] as $url) {
+        foreach (['/perusahaan', '/perusahaan/lowongan', '/perusahaan/lowongan?tab=riwayat', '/perusahaan/tawaran', '/perusahaan/tawaran?urut=talenta', '/perusahaan/talenta-direkrut', '/perusahaan/profil', route('company.applicants', $job), '/lowongan/pasang', route('talents.show', $talent)] as $url) {
             $this->actingAs($hrd)->get($url)->assertOk();
         }
 

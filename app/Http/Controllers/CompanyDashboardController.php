@@ -13,6 +13,7 @@ use App\Support\ListQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -162,6 +163,55 @@ class CompanyDashboardController extends Controller
             'kedaluwarsa' => $q->where('status', 'aktif')->whereDate('closes_at', '<', today()),
             default => $q->where('status', $status),
         };
+    }
+
+    /** Talenta direkrut sorts => default direction. */
+    public const HIRED_SORTS = ['diambil' => 'desc', 'nama' => 'asc'];
+
+    public const HIRED_SOURCES = ['rekrut' => 'Ajukan Rekrut', 'lamaran' => 'Lamaran'];
+
+    /**
+     * Talents who took this company's job offer (status diambil), from both paths. One row per record: a person
+     * hired through an offer and an application shows twice, each with its source. Contact is open (diambil).
+     */
+    public function hired(Request $request): View|RedirectResponse
+    {
+        if (! $request->user()->isVerifiedCompany()) {
+            return redirect()->route('company.profile')->with('status', 'Halaman Talenta direkrut terbuka setelah perusahaan Anda diverifikasi admin.');
+        }
+
+        $company = $request->user()->company;
+        $list = new ListQuery($request);
+        $sort = $list->choice('urut', self::HIRED_SORTS, 'diambil');
+        $dir = $list->direction(self::HIRED_SORTS[$sort]);
+        $filters = ['sumber' => $list->choice('sumber', self::HIRED_SOURCES), 'q' => $list->search()];
+
+        $match = fn (Builder $query) => $query->where('status', 'diambil')
+            ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => $w
+                ->where('job_offer_position', 'like', "%{$term}%")
+                ->orWhereHas('talent', fn (Builder $t) => $t->where('name', 'like', "%{$term}%"))));
+
+        $records = collect()
+            ->concat($filters['sumber'] === 'lamaran' ? [] : $match(RecruitmentOffer::query()->where('company_id', $company->id))->with('talent')->get())
+            ->concat($filters['sumber'] === 'rekrut' ? [] : $match(JobApplication::query()->whereHas('jobPosting', fn (Builder $j) => $j->where('company_id', $company->id)))->with(['talent', 'jobPosting'])->get());
+
+        $key = $sort === 'nama'
+            ? fn ($r) => mb_strtolower($r->talent->name)
+            : fn ($r) => $r->{$r::ANSWERED_AT}?->getTimestamp() ?? 0;
+        $sorted = ($dir === 'asc' ? $records->sortBy($key) : $records->sortByDesc($key))->values();
+
+        $perPage = (int) config('kabelota.per_page');
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
+        return view('company.hired', [
+            'hires' => (new LengthAwarePaginator($sorted->forPage($page, $perPage)->values(), $sorted->count(), $perPage, $page, [
+                'path' => $request->url(), 'pageName' => 'page',
+            ]))->withQueryString(),
+            'sort' => $sort,
+            'dir' => $dir,
+            'filters' => $filters,
+            'filtered' => collect($filters)->filter()->isNotEmpty(),
+        ]);
     }
 
     public function closeJob(Request $request, JobPosting $job): RedirectResponse

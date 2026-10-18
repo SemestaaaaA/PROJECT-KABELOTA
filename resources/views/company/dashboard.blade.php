@@ -31,7 +31,7 @@
             <div class="bento-head"><i class="ph ph-handshake bento-ic" aria-hidden="true"></i><h2 id="b-offers" class="lbl">Tawaran kerja</h2></div>
             <p class="bento-num">{{ $offers['pending'] }}</p>
             <p class="demo-note">{{ $offers['pending'] ? 'menunggu jawaban talenta'.($offers['nearest'] ? ', batas terdekat '.$offers['nearest']->translatedFormat('j M') : '') : 'tidak ada yang menunggu jawaban' }}</p>
-            <p class="bento-foot"><i class="ph ph-user-check" aria-hidden="true"></i> {{ $offers['taken'] }} diambil talenta</p>
+            <p class="bento-foot"><i class="ph ph-user-check" aria-hidden="true"></i> <a class="textlink" href="{{ route('company.hired') }}">{{ $offers['taken'] }} diambil talenta</a></p>
         </section>
 
         <section class="bento-card" aria-labelledby="b-jobs">

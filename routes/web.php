@@ -102,6 +102,7 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     // Ungated like other invoices: a company keeps access to the invoices of bundles it bought.
     Route::get('/perusahaan/kredit/{purchase}/invoice', [InvoiceController::class, 'purchase'])->middleware('throttle:30,1')->name('company.credits.invoice');
     Route::get('/perusahaan/tawaran', [CompanyDashboardController::class, 'offers'])->name('company.offers');
+    Route::get('/perusahaan/talenta-direkrut', [CompanyDashboardController::class, 'hired'])->name('company.hired');
     Route::get('/perusahaan/lowongan', [CompanyDashboardController::class, 'jobs'])->name('company.jobs');
     Route::post('/perusahaan/lowongan/{job}/tutup', [CompanyDashboardController::class, 'closeJob'])->name('company.jobs.close');
     Route::get('/perusahaan/lowongan/{job}/pelamar', [CompanyDashboardController::class, 'applicants'])->name('company.applicants');

@@ -1316,3 +1316,22 @@ html.cms-editing .cms-toggle { display: none; }
 .list-filters.lf-jobs { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .list-filters.lf-jobs .lf-q { grid-column: span 2; }
 @media (max-width: 420px) { .list-filters.lf-jobs .lf-q { grid-column: auto; } }
+
+/* ===================== Talenta direkrut (company/hired) ===================== */
+.hire-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.hire-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); padding: 16px 18px; display: grid; gap: 12px; }
+.hire-who { display: grid; grid-template-columns: 48px 1fr auto; gap: 14px; align-items: center; }
+.hire-av { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--ink); color: var(--on-ink); font: 700 16px var(--f-label); }
+.hire-av img { width: 100%; height: 100%; object-fit: cover; }
+.hire-name { font: 700 18px/1.25 var(--f-body); overflow-wrap: anywhere; }
+.hire-name a { text-decoration: none; }
+.hire-name a:hover { text-decoration: underline; }
+.hire-who .demo-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.hire-meta { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; }
+.hire-meta dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.hire-contact { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.hire-contact a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere; }
+.list-filters.lf-hired { grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto; }
+@media (max-width: 900px) { .list-filters.lf-hired { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .hire-who { grid-template-columns: 40px 1fr; } .hire-av { width: 40px; height: 40px; font-size: 14px; } .hire-who > .badge { grid-column: 2; justify-self: start; } }
+@media (max-width: 420px) { .list-filters.lf-hired { grid-template-columns: 1fr; } }
