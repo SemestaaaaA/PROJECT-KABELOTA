@@ -8,9 +8,12 @@ use App\Models\Talent;
 use App\Models\Tender;
 use App\Models\User;
 use App\Support\JobPrices;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -331,6 +334,50 @@ class WarTenderCompanyTest extends TestCase
         JobPrices::save(['tender_price' => 900000], $this->admin());
         JobPrices::flush();
         $this->assertSame(800000, $tender->fresh()->price);
+    }
+
+    public function test_submit_prices_the_positions_as_they_are_under_the_lock(): void
+    {
+        $tender = $this->storeDraft();
+        $this->assertSame(16, (int) $this->positionsOf($tender)->sum('quota'));
+
+        // A concurrent PUT lands after the request started: 10 more people just before the lock is taken.
+        $changed = false;
+        Event::listen(TransactionBeginning::class, function () use (&$changed, $tender) {
+            if (! $changed) {
+                $changed = true;
+                JobPosting::withoutGlobalScope(JobPosting::STANDALONE)->where('tender_id', $tender->id)->where('title', 'Quality Engineer')->update(['quota' => 15]);
+            }
+        });
+        $this->post(route('company.tenders.submit', $tender), $this->files())->assertRedirect(route('company.tenders.show', $tender));
+
+        $quote = JobPrices::tenderQuote(26, 30);
+        $tender->refresh();
+        $this->assertTrue($changed);
+        $this->assertSame([$quote['total'], $quote['covered']], [$tender->price, $tender->paid_positions]);
+        $this->assertSame(40, $tender->paid_positions);
+    }
+
+    public function test_submit_without_positions_left_under_the_lock_is_refused_and_files_removed(): void
+    {
+        $tender = $this->storeDraft();
+        Event::listen(TransactionBeginning::class, fn () => JobPosting::withoutGlobalScope(JobPosting::STANDALONE)->where('tender_id', $tender->id)->delete());
+
+        $this->post(route('company.tenders.submit', $tender), $this->files())->assertSessionHasErrors('positions');
+
+        $this->assertSame('draf', $tender->fresh()->status);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_queue_numbers_follow_the_waiting_set(): void
+    {
+        $a = $this->storeDraft(['title' => 'Antre A']);
+        $b = $this->storeDraft(['title' => 'Antre B']);
+        $this->post(route('company.tenders.submit', $a), $this->files());
+        $this->post(route('company.tenders.submit', $b), $this->files());
+        $this->assertSame([1, 2], [$a->fresh()->queue_number, $b->fresh()->queue_number]);
+
+        DB::transaction(fn () => $this->assertSame(3, Tender::nextQueueNumber()));
     }
 
     public function test_revision_is_resubmitted_without_a_new_payment(): void

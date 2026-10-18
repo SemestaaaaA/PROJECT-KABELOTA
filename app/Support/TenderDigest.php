@@ -15,6 +15,8 @@ use Illuminate\Support\Carbon;
  * (sendIfDue from the apply flow); applicants who arrive inside the window wait for the hourly
  * kabelota:tender-digest, which mails them in one summary once the window has passed. The claim is a
  * compare-and-swap on last_applicant_digest_at, so two requests (or the command and a request) never both send.
+ * What a digest covers is tracked by application id (last_digest_application_id), not by time: an applicant who
+ * arrives in the same second as a digest is simply in the next one.
  */
 final class TenderDigest
 {
@@ -28,14 +30,14 @@ final class TenderDigest
             return false;
         }
 
-        $counts = self::newSince($tender, $last);
+        [$counts, $upTo] = self::newSince($tender);
         if ($counts === []) {
             return false;
         }
 
         $claimed = Tender::whereKey($tender->id)
             ->where(fn ($q) => $last ? $q->where('last_applicant_digest_at', $last) : $q->whereNull('last_applicant_digest_at'))
-            ->update(['last_applicant_digest_at' => now()]);
+            ->update(['last_applicant_digest_at' => now(), 'last_digest_application_id' => $upTo]);
         if ($claimed === 0) {
             return false;
         }
@@ -59,18 +61,24 @@ final class TenderDigest
     }
 
     /**
-     * New applicants (still baru) since the last digest, per position title in display order.
+     * New applicants (still baru) after the last digested id, per position title in display order, and the
+     * highest id counted (where the next digest starts).
      *
-     * @return array<string, int>
+     * @return array{0: array<string, int>, 1: ?int}
      */
-    private static function newSince(Tender $tender, ?string $since): array
+    private static function newSince(Tender $tender): array
     {
         $positions = JobPosting::withoutGlobalScope(JobPosting::STANDALONE)->where('tender_id', $tender->id);
-        $counts = JobApplication::whereIn('job_posting_id', (clone $positions)->select('id'))->where('status', 'baru')
-            ->when($since, fn ($q) => $q->where('created_at', '>', $since))
-            ->selectRaw('job_posting_id, count(*) as total')->groupBy('job_posting_id')->pluck('total', 'job_posting_id');
+        $rows = JobApplication::whereIn('job_posting_id', (clone $positions)->select('id'))->where('status', 'baru')
+            ->when($tender->last_digest_application_id, fn ($q, int $id) => $q->where('id', '>', $id))
+            ->selectRaw('job_posting_id, count(*) as total, max(id) as up_to')->groupBy('job_posting_id')->get()->keyBy('job_posting_id');
+        if ($rows->isEmpty()) {
+            return [[], null];
+        }
 
-        return $counts->isEmpty() ? [] : $positions->whereKey($counts->keys())->orderBy('sort_order')->orderBy('id')->get(['id', 'title'])
-            ->mapWithKeys(fn (JobPosting $p) => [$p->title => (int) $counts[$p->id]])->all();
+        $counts = $positions->whereKey($rows->keys())->orderBy('sort_order')->orderBy('id')->get(['id', 'title'])
+            ->mapWithKeys(fn (JobPosting $p) => [$p->title => (int) $rows[$p->id]->total])->all();
+
+        return [$counts, (int) $rows->max('up_to')];
     }
 }

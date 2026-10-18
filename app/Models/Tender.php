@@ -98,7 +98,7 @@ class Tender extends Model
     {
         return [
             'price' => 'integer', 'days' => 'integer', 'paid_positions' => 'integer', 'queue_number' => 'integer',
-            'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'closes_at' => 'date', 'closed_at' => 'datetime', 'last_applicant_digest_at' => 'datetime',
+            'submitted_at' => 'datetime', 'approved_at' => 'datetime', 'closes_at' => 'date', 'closed_at' => 'datetime', 'last_applicant_digest_at' => 'datetime', 'last_digest_application_id' => 'integer',
         ];
     }
 
@@ -265,9 +265,13 @@ class Tender extends Model
         return $this->hasManyThrough(JobApplication::class, JobPosting::class);
     }
 
-    /** Next number in the verification queue: after the highest one still waiting. */
+    /**
+     * Next number in the verification queue: after the highest one still waiting. Call it inside the transaction
+     * that sets the status: the waiting rows are read with a lock (on MySQL also the gap of the status index),
+     * so two tenders sent at once wait for each other, or one deadlocks and is retried, and never share a number.
+     */
     public static function nextQueueNumber(): int
     {
-        return (int) self::where('status', 'menunggu')->max('queue_number') + 1;
+        return (int) self::where('status', 'menunggu')->lockForUpdate()->pluck('queue_number')->max() + 1;
     }
 }

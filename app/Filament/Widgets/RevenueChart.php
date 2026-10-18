@@ -2,8 +2,10 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Resources\Tenders\Widgets\TenderStats;
 use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
+use App\Models\Tender;
 use App\Support\JobPrices;
 use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
@@ -25,9 +27,10 @@ class RevenueChart extends ChartWidget
     public function getDescription(): ?string
     {
         $year = (int) JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->sum('price')
-            + (int) JobCreditPurchase::where('status', 'disetujui')->whereYear('approved_at', now()->year)->sum('price');
+            + (int) JobCreditPurchase::where('status', 'disetujui')->whereYear('approved_at', now()->year)->sum('price')
+            + (int) Tender::whereIn('status', TenderStats::APPROVED)->whereYear('approved_at', now()->year)->sum('price');
 
-        return '6 bulan terakhir, per paket, dari lowongan yang sudah disetujui admin. Total tahun ini '.Chart::rupiah($year).'.';
+        return '6 bulan terakhir, per paket, dari lowongan dan tender yang sudah disetujui admin. Total tahun ini '.Chart::rupiah($year).'.';
     }
 
     protected function getType(): string
@@ -57,6 +60,19 @@ class RevenueChart extends ChartWidget
                 'label' => 'Bundel kredit',
                 'data' => $months->map(fn ($m) => $bundles->filter(fn ($b) => $b->approved_at >= $m && $b->approved_at < $m->addMonth())->sum('price'))->all(),
                 'backgroundColor' => Chart::PALETTE[3],
+                'borderRadius' => 4,
+                'borderSkipped' => 'bottom',
+                'borderWidth' => 0,
+            ]);
+        }
+
+        // Tender Proyek paid once per tender (stored price), counted in the month it was approved.
+        $tenders = Tender::whereIn('status', TenderStats::APPROVED)->where('approved_at', '>=', $months->first())->get(['price', 'approved_at']);
+        if ($tenders->isNotEmpty()) {
+            $datasets->push([
+                'label' => 'Tender Proyek',
+                'data' => $months->map(fn ($m) => $tenders->filter(fn ($t) => $t->approved_at >= $m && $t->approved_at < $m->addMonth())->sum('price'))->all(),
+                'backgroundColor' => Chart::PALETTE[4],
                 'borderRadius' => 4,
                 'borderSkipped' => 'bottom',
                 'borderWidth' => 0,

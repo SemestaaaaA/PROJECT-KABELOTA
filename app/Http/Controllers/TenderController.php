@@ -202,22 +202,25 @@ class TenderController extends Controller
             'document.max' => 'Dokumen tender maksimal 5 MB.',
         ], ['payment_proof' => 'bukti transfer', 'document' => 'dokumen tender']);
 
-        $headcount = (int) $tender->positions()->sum('quota');
-        if ($headcount < 1) {
-            throw ValidationException::withMessages(['positions' => 'Tambahkan minimal satu posisi sebelum mengirim.']);
-        }
-        if ($paid && $tender->paid_positions && $headcount > $tender->paid_positions) {
-            throw ValidationException::withMessages(['positions' => "Pembayaran tender ini mencakup {$tender->paid_positions} posisi. Kurangi posisi atau hubungi admin."]);
-        }
-
         $proof = $paid ? null : $request->file('payment_proof')->store('tender-proofs', 'local');
         $document = $request->file('document')?->store('tender-documents', 'local');
         $oldDocument = $tender->document_path;
 
-        $sent = DB::transaction(function () use ($tender, $paid, $headcount, $proof, $document) {
+        // Headcount and price come from the positions as they are under the lock: a PUT that lands between
+        // reading and sending cannot leave a price for fewer people than the tender asks for. Retried on deadlock
+        // (two companies taking the next queue number at once, see Tender::nextQueueNumber).
+        $sent = DB::transaction(function () use ($tender, $paid, $proof, $document) {
             $row = Tender::whereKey($tender->id)->lockForUpdate()->firstOrFail();
-            if (! $row->isEditable()) {
+            if (! $row->isEditable() || $row->isPaid() !== $paid) {
                 return null;
+            }
+
+            $headcount = (int) $row->positions()->reorder()->lockForUpdate()->get(['id', 'quota'])->sum('quota');
+            if ($headcount < 1) {
+                return 'Tambahkan minimal satu posisi sebelum mengirim.';
+            }
+            if ($paid && $row->paid_positions && $headcount > $row->paid_positions) {
+                return "Pembayaran tender ini mencakup {$row->paid_positions} posisi. Kurangi posisi atau hubungi admin.";
             }
 
             $fields = ['status' => 'menunggu', 'queue_number' => Tender::nextQueueNumber(), 'submitted_at' => now()];
@@ -233,10 +236,13 @@ class TenderController extends Controller
             $row->update($fields);
 
             return $row;
-        });
+        }, 3);
 
-        if (! $sent) {
+        if (! $sent instanceof Tender) {
             Storage::disk('local')->delete(array_filter([$proof, $document]));
+            if (is_string($sent)) {
+                throw ValidationException::withMessages(['positions' => $sent]);
+            }
 
             return $this->locked($tender->fresh());
         }

@@ -3,8 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Availability;
+use App\Filament\Widgets\Chart;
+use App\Filament\Widgets\RevenueChart;
 use App\Models\Certification;
 use App\Models\JobApplication;
+use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use App\Models\Talent;
 use App\Models\Tender;
@@ -14,6 +17,7 @@ use App\Notifications\TenderApplicantsDigest;
 use App\Notifications\TenderApplicationClosed;
 use App\Notifications\TenderClosed;
 use App\Support\TenderClosing;
+use App\Support\TenderDigest;
 use App\Support\TenderReview;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -360,5 +364,56 @@ class WarTenderCompanyFlowTest extends TestCase
 
         Notification::assertSentTo($this->hrd(), ApplicationReceived::class);
         Notification::assertNotSentTo($this->hrd(), TenderApplicantsDigest::class);
+    }
+
+    public function test_an_applicant_in_the_same_second_as_a_digest_is_in_the_next_one(): void
+    {
+        $this->freezeSecond();
+        $tender = $this->live();
+        $position = $this->position($tender, 'Operator Komputer');
+        [, $a] = $this->talent('Awal');
+        $this->application($position, $a);
+        $this->assertTrue(TenderDigest::sendIfDue($tender->fresh()));
+
+        [, $b] = $this->talent('Sedetik');
+        $this->application($position, $b);
+        $this->travel(6)->hours();
+        $this->artisan('kabelota:tender-digest')->assertSuccessful();
+
+        $digests = Notification::sent($this->hrd(), TenderApplicantsDigest::class);
+        $this->assertCount(2, $digests);
+        $this->assertSame(['Operator Komputer' => 1], $digests->last()->counts);
+    }
+
+    public function test_revenue_chart_has_a_tender_series_with_exact_values(): void
+    {
+        $this->freezeTime();
+        $widget = new RevenueChart;
+        $data = fn () => (new \ReflectionMethod($widget, 'getData'))->invoke($widget);
+        $before = $data();
+        $yearBefore = $widget->getDescription();
+
+        $company = $this->company();
+        $make = fn (string $status, ?\DateTimeInterface $approved, int $price) => $company->tenders()->create([
+            'title' => 'Pendapatan '.$status, 'project_name' => 'P', 'location' => 'Palu', 'description' => 'Deskripsi tender pendapatan uji.',
+            'status' => $status, 'price' => $price, 'approved_at' => $approved,
+        ]);
+        $make('aktif', now(), 750000);
+        $make('ditutup', now()->subMonth(), 1500000);
+        $make('kedaluwarsa', now()->subYears(2), 900000);
+        $make('ditolak', now(), 5000000);
+        $make('menunggu', null, 750000);
+
+        $after = $data();
+        $series = collect($after['datasets'])->firstWhere('label', 'Tender Proyek');
+        $this->assertSame([0, 0, 0, 0, 1500000, 750000], array_map('intval', $series['data']));
+        // The other series do not change.
+        $this->assertSame($before['datasets'], array_values(array_filter($after['datasets'], fn ($d) => $d['label'] !== 'Tender Proyek')));
+
+        $year = (int) JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->sum('price')
+            + (int) JobCreditPurchase::where('status', 'disetujui')->whereYear('approved_at', now()->year)->sum('price')
+            + 750000 + (now()->subMonth()->year === now()->year ? 1500000 : 0);
+        $this->assertStringContainsString('Total tahun ini '.Chart::rupiah($year).'.', $widget->getDescription());
+        $this->assertNotSame($yearBefore, $widget->getDescription());
     }
 }
