@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\Availability;
+use App\Support\ListQuery;
 use App\Support\Package;
+use App\Support\ProfileChoices;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -66,6 +68,17 @@ class Talent extends Model
         return $this->hasMany(Project::class)->orderByDesc('year_start');
     }
 
+    public function educations(): HasMany
+    {
+        return $this->hasMany(TalentEducation::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** Highest jenjang (then latest year); expects educations loaded. */
+    public function highestEducation(): ?TalentEducation
+    {
+        return $this->educations->sortByDesc(fn (TalentEducation $e) => $e->rank() * 10000 + ($e->graduation_year ?? 9999))->first();
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(JobApplication::class);
@@ -107,6 +120,8 @@ class Talent extends Model
         $items = [
             'Foto profil' => (bool) $this->photo_path,
             'Ringkasan singkat' => filled($this->bio),
+            // Every stored row has jenjang and jurusan (rows without jurusan are not saved).
+            'Riwayat pendidikan' => $this->relationLoaded('educations') ? $this->educations->isNotEmpty() : $this->educations()->exists(),
             'CV (PDF)' => (bool) $this->cv_path,
             'Keahlian software' => count($this->skills ?? []) > 0,
             $this->isAlumni() ? 'SKK' : 'Transkrip nilai' => $this->isAlumni()
@@ -131,13 +146,27 @@ class Talent extends Model
         return $query
             ->where('is_visible', true)
             ->when($f['direkomendasikan'] ?? null, fn ($q) => $q->whereNotNull('endorsed_at'))
-            ->when($f['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w
-                ->where('name', 'like', "%{$term}%")
-                ->orWhere('headline', 'like', "%{$term}%")
-                ->orWhereHas('projects', fn ($p) => $p->where('name', 'like', "%{$term}%"))))
+            // Also finds typed-in values ("Lainnya"): concentration, software, jabatan kerja, jurusan.
+            ->when($f['q'] ?? null, fn ($q, $term) => $q->where(function ($w) use ($term) {
+                foreach (['name', 'headline', 'concentration', 'skills'] as $column) {
+                    ListQuery::whereContains($w, $column, $term, 'or');
+                }
+                $w->orWhereHas('projects', fn ($p) => ListQuery::whereContains($p, 'name', $term))
+                    ->orWhereHas('certifications', fn ($c) => ListQuery::whereContains($c, 'jabatan_kerja', $term))
+                    ->orWhereHas('educations', fn ($e) => ListQuery::whereContains($e, 'major', $term));
+            }))
             ->when($f['tipe'] ?? null, fn ($q, $t) => $q->where('type', $t))
-            ->when($f['konsentrasi'] ?? null, fn ($q, $k) => $q->where('concentration', $k))
-            ->when($f['jabatan'] ?? null, fn ($q, $j) => $q->whereHas('certifications', fn ($c) => $c->where('jabatan_kerja', $j)))
+            // "Lainnya": any value typed in by the talent, i.e. not in the config list.
+            ->when($f['konsentrasi'] ?? null, fn ($q, $k) => $k === ProfileChoices::OTHER
+                ? $q->whereNotIn('concentration', ProfileChoices::options('concentration'))
+                : $q->where('concentration', $k))
+            ->when($f['jabatan'] ?? null, fn ($q, $j) => $q->whereHas('certifications', fn ($c) => $j === ProfileChoices::OTHER
+                ? $c->whereNotIn('jabatan_kerja', ProfileChoices::options('jabatan_kerja'))
+                : $c->where('jabatan_kerja', $j)))
+            // Pendidikan terakhir: has this jenjang and nothing higher.
+            ->when($f['pendidikan'] ?? null, fn ($q, $level) => $q
+                ->whereHas('educations', fn ($e) => $e->where('level', $level))
+                ->whereDoesntHave('educations', fn ($e) => $e->whereIn('level', array_slice(array_keys(config('kabelota.education_levels')), TalentEducation::rankOf($level)))))
             ->when($f['jenjang'] ?? null, fn ($q, $levels) => $q->whereHas('certifications', fn ($c) => $c->whereIn('jenjang', (array) $levels)))
             ->when($f['pengalaman'] ?? null, fn ($q, $min) => $q->where('experience_since', '<=', now()->year - (int) $min))
             ->when($f['lokasi'] ?? null, fn ($q, $loc) => $q->where(fn ($w) => $w

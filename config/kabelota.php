@@ -182,6 +182,21 @@ return [
 
     'skills' => ['AutoCAD', 'Civil 3D', 'Revit', 'SAP2000', 'ETABS', 'SketchUp', 'MS Project', 'Primavera P6', 'HEC-RAS', 'Global Mapper', 'Excel (RAB)', 'Total Station'],
 
+    // Riwayat pendidikan talenta. Jenjang berurutan dari terendah ke tertinggi (dipakai untuk "pendidikan tertinggi"
+    // dan kecocokan syarat Pendidikan di Tender Proyek). Jurusan punya opsi "Lainnya (isi sendiri)" di formulir.
+    'education_levels' => ['D3' => 'Diploma 3', 'S1' => 'Sarjana', 'S2' => 'Magister', 'S3' => 'Doktor'],
+    'majors' => [
+        'Teknik Sipil',
+        'Teknik Arsitektur',
+        'Teknik Mesin',
+        'Teknik Elektro',
+        'Perencanaan Wilayah dan Kota',
+        'Teknik Lingkungan',
+        'Geologi',
+        'Manajemen Konstruksi',
+        'Teknik Geodesi',
+    ],
+
     // Transfer account shown in the posting flow. The defaults are placeholders; set the real account in .env.
     'bank' => [
         'name' => env('KABELOTA_BANK_NAME', 'Bank Mandiri'),

@@ -61,7 +61,7 @@ class AccountController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $user = $request->user();
-        $talent = Talent::with(['certifications', 'projects', 'offers', 'applications.jobPosting'])->where('user_id', $user->id)->first();
+        $talent = Talent::with(['certifications', 'projects', 'educations', 'offers', 'applications.jobPosting'])->where('user_id', $user->id)->first();
         $company = $user->company?->load(['jobPostings', 'tenders.positions']);
 
         $data = [
@@ -106,7 +106,7 @@ class AccountController extends Controller
 
         DB::transaction(function () use ($user, &$files) {
             // Talents and companies only null their user_id on delete, so remove them explicitly.
-            // Certifications, projects, offers, applications and job postings cascade from there.
+            // Certifications, projects, educations, offers, applications and job postings cascade from there.
             if ($talent = Talent::where('user_id', $user->id)->first()) {
                 $files['public'][] = $talent->photo_path;
                 array_push($files['local'], $talent->cv_path, $talent->transcript_path);

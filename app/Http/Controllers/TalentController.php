@@ -6,6 +6,7 @@ use App\Enums\Availability;
 use App\Models\Certification;
 use App\Models\Talent;
 use App\Support\Package;
+use App\Support\ProfileChoices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -20,8 +21,9 @@ class TalentController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
             'tipe' => ['nullable', Rule::in(['alumni', 'mahasiswa'])],
-            'konsentrasi' => ['nullable', Rule::in(config('kabelota.concentrations'))],
-            'jabatan' => ['nullable', Rule::in(array_keys(config('kabelota.jabatan_kerja')))],
+            'konsentrasi' => ['nullable', 'string', ProfileChoices::rule('concentration')],
+            'jabatan' => ['nullable', 'string', ProfileChoices::rule('jabatan_kerja')],
+            'pendidikan' => ['nullable', 'string', Rule::in(array_keys(config('kabelota.education_levels')))],
             'jenjang' => ['nullable', 'array'],
             'jenjang.*' => [Rule::in(array_keys(config('kabelota.jenjang')))],
             'pengalaman' => ['nullable', 'integer', 'min:0', 'max:40'],
@@ -42,7 +44,7 @@ class TalentController extends Controller
             ->orderByDesc('jenjang')
             ->limit(1);
 
-        $query = Talent::query()->with('primaryCertification')->search($filters);
+        $query = Talent::query()->with(['primaryCertification', 'educations'])->search($filters);
 
         // Summary of the whole filtered set, not just this page.
         $summary = (clone $query)->toBase()->reorder()
@@ -81,7 +83,7 @@ class TalentController extends Controller
         $user = $request->user();
         abort_unless($talent->is_visible || ($user && ($talent->user_id === $user->id || $user->isAdmin())), 404);
 
-        $talent->load(['certifications', 'projects']);
+        $talent->load(['certifications', 'projects', 'educations']);
 
         return view('talents.show', ['talent' => $talent]);
     }

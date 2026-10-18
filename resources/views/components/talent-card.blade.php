@@ -6,6 +6,7 @@
         <div>
             <h3><a class="card-link" href="{{ route('talents.show', $talent) }}">{{ $talent->name }}</a></h3>
             <p class="role">{{ $talent->headline }}</p>
+            @if ($edu = $talent->highestEducation())<p class="edu-line"><i class="ph ph-graduation-cap" aria-hidden="true"></i> {{ $edu->label() }}</p>@endif
             @if ($talent->isEndorsed())
                 <p class="endorse-mini"><span class="badge b-endorsed"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>
                     @if ($talent->endorsement_note)<q>{{ \Illuminate\Support\Str::limit($talent->endorsement_note, 90) }}</q>@endif</p>

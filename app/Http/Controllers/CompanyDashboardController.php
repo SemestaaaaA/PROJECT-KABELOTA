@@ -271,7 +271,7 @@ class CompanyDashboardController extends Controller
             'offersClosed' => TenderClosing::refusesOffers($job),
             'filter' => $filter,
             'tabs' => collect(self::APPLICANT_FILTERS)->map(fn (?array $statuses) => $statuses ? $perStatus->only($statuses)->sum() : $perStatus->sum()),
-            'applications' => $job->applications()->with($tender ? ['talent.primaryCertification', 'talent.certifications'] : ['talent.primaryCertification'])
+            'applications' => $job->applications()->with($tender ? ['talent.primaryCertification', 'talent.certifications', 'talent.educations'] : ['talent.primaryCertification'])
                 ->when(self::APPLICANT_FILTERS[$filter], fn ($q, array $statuses) => $q->whereIn('status', $statuses))
                 ->orderByRaw("case status when 'tawaran_kerja' then 0 when 'baru' then 1 when 'ditinjau' then 2 when 'diambil' then 3 else 4 end")
                 ->latest()->get(),

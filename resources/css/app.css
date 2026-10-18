@@ -1691,3 +1691,18 @@ html.cms-editing .cms-toggle { display: none; }
 .todo-tender-caret.is-open { transform: rotate(180deg); }
 .todo-tender-panel { padding-left: 14px; border-left: 2px solid var(--line); margin-left: 12px; }
 @media (prefers-reduced-motion: reduce) { .todo-tender-caret { transition: none; } }
+
+/* Profil: "Lainnya (isi sendiri)" and riwayat pendidikan */
+.fld-other { display: grid; gap: 4px; margin-top: 6px; }
+.fld-other > label { font: 600 12px var(--f-body); color: var(--muted); }
+.edu-row { margin: 0; min-width: 0; }
+.edu-grid { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 520px) { .edu-grid { grid-template-columns: 1fr; } }
+.edu-row .edu-del { min-height: 44px; }
+.tcard .edu-line, .cv-edu { display: flex; gap: 5px; align-items: center; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.cv-edu { font-size: 14px; margin-top: 4px; }
+.edu-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.edu-list li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: baseline; }
+.edu-list .lv { font: 700 13px var(--f-label); }
+.edu-list .meta { display: block; font-size: 13px; color: var(--muted); }
+@media (pointer: coarse) { .chip-picks label { min-height: 44px; display: inline-flex; align-items: center; } }

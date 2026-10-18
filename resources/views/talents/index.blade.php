@@ -3,8 +3,9 @@
     $active = collect([
         'q' => $filters['q'] ?? null,
         'tipe' => isset($filters['tipe']) ? ucfirst($filters['tipe']) : null,
-        'konsentrasi' => $filters['konsentrasi'] ?? null,
-        'jabatan' => $filters['jabatan'] ?? null,
+        'konsentrasi' => ($k = $filters['konsentrasi'] ?? null) === \App\Support\ProfileChoices::OTHER ? 'Konsentrasi lainnya' : $k,
+        'jabatan' => ($j = $filters['jabatan'] ?? null) === \App\Support\ProfileChoices::OTHER ? 'Jabatan kerja lainnya' : $j,
+        'pendidikan' => isset($filters['pendidikan']) ? 'Pendidikan terakhir '.$filters['pendidikan'] : null,
         'pengalaman' => isset($filters['pengalaman']) ? 'Min. '.$filters['pengalaman'].' thn' : null,
         'lokasi' => $filters['lokasi'] ?? null,
         'direkomendasikan' => $endorsements && ! empty($filters['direkomendasikan']) ? 'Direkomendasikan' : null,
@@ -32,7 +33,7 @@
         <form class="filters" id="talent-filters" method="get" action="{{ route('talents.index') }}" x-data="{ open: false }" @change="$el.requestSubmit()" aria-label="Filter talenta">
             <input type="hidden" name="view" value="{{ $view }}">
             <div class="filters-h desk-only-flex"><span class="lbl">Filter</span>@if ($activeCount)<span class="count">{{ $activeCount }}</span><a class="textlink" href="{{ route('talents.index', ['view' => $view]) }}">Reset</a>@endif</div>
-            <div class="fld"><label for="q">Nama atau proyek</label>
+            <div class="fld"><label for="q">Nama, proyek, atau keahlian</label>
                 <div class="box-icon box-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>
                 <input class="box" id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="mis. preservasi jalan" enterkeyhint="search">
                 <button class="box-go" type="submit" aria-label="Cari"><i class="ph ph-arrow-right" aria-hidden="true"></i></button></div></div>
@@ -54,6 +55,7 @@
                     @foreach (array_keys(config('kabelota.jabatan_kerja')) as $j)
                         <option @selected(($filters['jabatan'] ?? '') === $j)>{{ $j }}</option>
                     @endforeach
+                    <option value="{{ \App\Support\ProfileChoices::OTHER }}" @selected(($filters['jabatan'] ?? '') === \App\Support\ProfileChoices::OTHER)>Lainnya (diisi talenta)</option>
                 </select></div>
             <fieldset class="fld" style="border:0;padding:0;margin:0">
                 <legend class="lbl" style="font:600 13px var(--f-body);color:var(--ink);margin-bottom:6px">Jenjang SKK</legend>
@@ -72,6 +74,12 @@
                 <select class="box" id="konsentrasi" name="konsentrasi">
                     <option value="">Semua konsentrasi</option>
                     @foreach (config('kabelota.concentrations') as $k)<option @selected(($filters['konsentrasi'] ?? '') === $k)>{{ $k }}</option>@endforeach
+                    <option value="{{ \App\Support\ProfileChoices::OTHER }}" @selected(($filters['konsentrasi'] ?? '') === \App\Support\ProfileChoices::OTHER)>Lainnya (diisi talenta)</option>
+                </select></div>
+            <div class="fld"><label for="pendidikan">Pendidikan terakhir</label>
+                <select class="box" id="pendidikan" name="pendidikan">
+                    <option value="">Semua jenjang</option>
+                    @foreach (config('kabelota.education_levels') as $lvl => $label)<option value="{{ $lvl }}" @selected(($filters['pendidikan'] ?? '') === $lvl)>{{ $lvl }} · {{ $label }}</option>@endforeach
                 </select></div>
             <div class="fld"><label for="lokasi">Lokasi kerja</label>
                 <select class="box" id="lokasi" name="lokasi">
@@ -165,7 +173,7 @@
                         <tbody>
                         @foreach ($talents as $talent)
                             <tr @class(['intern-row' => ! $talent->isAlumni()]) data-href="{{ route('talents.show', $talent) }}">
-                                <td><a href="{{ route('talents.show', $talent) }}"><b>{{ $talent->name }}</b></a><div style="font-size:12.5px;color:var(--muted)">{{ $talent->concentration }}</div>
+                                <td><a href="{{ route('talents.show', $talent) }}"><b>{{ $talent->name }}</b></a><div style="font-size:12.5px;color:var(--muted)">{{ $talent->concentration }}@if ($edu = $talent->highestEducation()) · {{ $edu->title() }}@endif</div>
                                     @unless ($talent->isAlumni())<span class="badge b-intern" style="margin-top:4px"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless</td>
                                 <td>{{ $talent->primaryCertification?->jabatan_kerja ?? ($talent->isAlumni() ? '-' : 'Mahasiswa smt '.$talent->semester) }}</td>
                                 <td>@if ($talent->primaryCertification)<x-jenjang :level="$talent->primaryCertification->jenjang" />@else <span style="color:var(--muted)">-</span>@endif</td>

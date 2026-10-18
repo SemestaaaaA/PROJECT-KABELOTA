@@ -211,6 +211,16 @@ class DemoSeeder extends Seeder
 
         $t->update(['headline' => $t->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.strtolower($t->concentration)]);
 
+        // Riwayat pendidikan: S1 Teknik Sipil Untad (talents.graduation_year), plus S2 for some senior alumni.
+        $t->educations()->create(['level' => 'S1', 'major' => 'Teknik Sipil', 'institution' => 'Universitas Tadulako', 'graduation_year' => $t->graduation_year, 'sort_order' => 0]);
+        if ($years >= 10 && $t->id % 3 === 0) {
+            $t->educations()->create([
+                'level' => 'S2', 'major' => $t->concentration === 'Manajemen Konstruksi' ? 'Manajemen Konstruksi' : 'Teknik Sipil',
+                'institution' => fake()->randomElement(['Universitas Hasanuddin', 'Universitas Tadulako', 'Institut Teknologi Sepuluh Nopember']),
+                'graduation_year' => min(now()->year, $t->graduation_year + fake()->numberBetween(3, 6)), 'sort_order' => 1,
+            ]);
+        }
+
         $pool = collect(self::PROJECTS)->sortByDesc(fn ($p) => $p[3] === $t->concentration)->take(6)->shuffle();
         $year = $t->experience_since ?? now()->year;
         foreach ($pool->take(min(4, max(1, intdiv($years, 2)))) as [$name, $loc, $client]) {
@@ -230,6 +240,7 @@ class DemoSeeder extends Seeder
 
     private function fillStudent(Talent $t): void
     {
+        $t->educations()->create(['level' => 'S1', 'major' => 'Teknik Sipil', 'institution' => 'Universitas Tadulako', 'graduation_year' => null, 'sort_order' => 0]);
         $t->projects()->create([
             'name' => fake()->randomElement(['Asisten Laboratorium Mekanika Tanah', 'Asisten Praktikum Ilmu Ukur Tanah', 'Panitia Civil Week Untad', 'Kerja Praktik Proyek Gedung RSUD Undata']),
             'location' => 'Palu',
