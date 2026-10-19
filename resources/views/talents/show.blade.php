@@ -7,6 +7,10 @@
     $isPendingCompany = $viewer?->isCompany() && ! $isCompany;
     $isTalentViewer = (bool) $viewer?->isTalent();
     $isOwner = $viewer && $talent->user_id === $viewer->id;
+    // LinkedIn and portfolio: signed-in companies only.
+    $links = $viewer?->isCompany() ? array_filter(['LinkedIn' => $talent->linkedin_url, 'Portofolio atau situs web' => $talent->website_url]) : [];
+    // SKK barcode (proof): the owner, or a company once the admin verified the SKK (SkkBarcode::canView).
+    $barcodeCert = $cert?->hasBarcode() && ($isOwner || ($isCompany && $talent->isSkkVerified())) ? $cert : null;
     $docs = collect(['cv' => ['CV', $talent->cv_path], 'transkrip' => ['Transkrip nilai', $talent->transcript_path]])
         ->filter(fn ($d, $k) => ! $talent->isAlumni() || $k !== 'transkrip');
     $validity = \App\Support\Package::has('profile_completeness');
@@ -24,7 +28,7 @@
     {{-- Personal profiles stay out of search engines (UU PDP); the search page itself can be indexed. --}}
     @if (app()->isProduction())<meta name="robots" content="noindex, nofollow">@endif
 </x-slot:head>
-<div class="wrap" x-data="{ open: @js($openModal), statusOpen: @js($errors->status->any()), pdf: null }" @keydown.escape.window="open = false; statusOpen = false; pdf = null">
+<div class="wrap" x-data="{ open: @js($openModal), statusOpen: @js($errors->status->any()), pdf: null, barcode: false }" @keydown.escape.window="open = false; statusOpen = false; pdf = null; barcode = false">
     <p style="padding-top:24px;font-size:14px"><a class="textlink" href="{{ str_starts_with(url()->previous(), route('talents.index')) ? url()->previous() : route('talents.index') }}">&lsaquo; Kembali ke hasil pencarian</a></p>
 
     @if ($isOwner && ! $talent->is_visible)
@@ -45,7 +49,7 @@
     <div class="profile">
         <article class="cv">
             <div class="cv-head">
-                <div class="av" aria-hidden="true">@if ($talent->photoUrl())<img src="{{ $talent->photoUrl() }}" alt="">@else{{ $talent->initials() }}@endif</div>
+                <x-avatar-ring :talent="$talent" :size="88" />
                 <div>
                     <h1>{{ $talent->name }}</h1>
                     <p>{{ $talent->headline }} · {{ $talent->isAlumni() ? 'Alumni' : 'Mahasiswa' }} Teknik Sipil UNTAD</p>
@@ -56,6 +60,7 @@
                         @unless ($talent->isAlumni())<span class="badge b-intern"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless
                         <span @class(['badge', 'b-hmts' => $talent->isHmtsActive(), 'b-off' => ! $talent->isHmtsActive()]) title="Keanggotaan HMTS Universitas Tadulako">HMTS · {{ $talent->hmtsLabel() }}@if ($talent->hmts_position) · {{ $talent->hmts_position }}@endif</span>
                     </div>
+                    @if ($isOwner)<x-availability-switch :talent="$talent" id="avs-head" style="margin-top:12px;max-width:420px" />@endif
                 </div>
             </div>
             <div class="cv-block">
@@ -112,6 +117,9 @@
                         <div><b>{{ $c->jabatan_kerja }}</b><div style="font-size:13px;color:var(--muted)">Jenjang {{ $c->jenjang }} · {{ $c->jenjangLabel() }}</div></div>
                         @if ($validity)<span @class(['badge', 'b-ok' => $c->isValid(), 'b-off' => ! $c->isValid()])>{{ $c->isValid() ? 'Berlaku s.d. '.$c->expires_at->format('m/Y') : 'Kedaluwarsa' }}</span>@endif
                     </div>
+                    @if ($barcodeCert && $barcodeCert->is($c))
+                        <button type="button" class="btn btn-line btn-sm skk-proof" @click="barcode = true"><i class="ph ph-qr-code" aria-hidden="true"></i> Barcode SKK (bukti)</button>
+                    @endif
                 @empty
                     <p style="color:var(--muted)">Belum mengisi SKK.</p>
                 @endforelse
@@ -141,19 +149,30 @@
             </section>
 
             <section class="cv-sec">
-                <h2>{{ $talent->isAlumni() ? 'Riwayat proyek' : 'Organisasi dan pengalaman' }}</h2>
+                <h2>{{ $talent->isAlumni() ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik' }}</h2>
                 @foreach ($talent->projects as $p)
                     <div class="proj">
                         <span class="yr">{{ $p->period() }}</span>
                         <div>
                             <b>{{ $p->name }}</b>
-                            <span class="meta">{{ $p->position }} · {{ $p->location }}@if ($p->contractor !== '-') · {{ $p->contractor }}@endif</span>
+                            <span class="meta"><span class="sr-only">Posisi/jabatan: </span>{{ $p->position }} · {{ $p->location }}@if ($p->contractor !== '-') · {{ $p->contractor }}@endif</span>
                             @if ($p->client)<div class="meta">Pemberi kerja: {{ $p->client }}</div>@endif
                             @if ($p->description)<p>{{ $p->description }}</p>@endif
                         </div>
                     </div>
                 @endforeach
             </section>
+
+            @if ($links)
+            <section class="cv-sec">
+                <h2>Tautan profesional</h2>
+                <div class="pro-links">
+                    @foreach ($links as $label => $url)
+                        <a class="textlink" href="{{ $url }}" target="_blank" rel="noopener noreferrer nofollow"><i class="ph {{ $label === 'LinkedIn' ? 'ph-linkedin-logo' : 'ph-globe' }}" aria-hidden="true"></i> {{ $label }}<span class="sr-only"> (membuka tab baru)</span></a>
+                    @endforeach
+                </div>
+            </section>
+            @endif
         </article>
 
         <aside class="side">
@@ -175,6 +194,7 @@
                     </div>
                     @endif
                     <a class="btn btn-ink" href="{{ route('profile.edit') }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Ubah Profil</a>
+                    <a class="btn btn-line" href="{{ route('profile.pdf') }}"><i class="ph ph-file-arrow-down" aria-hidden="true"></i> Unduh profil PDF</a>
                     <button type="button" class="btn btn-line" @click="statusOpen = true"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> {{ $talent->isAlumni() ? 'Ubah ke Mahasiswa' : 'Saya Sudah Lulus' }}</button>
                 </div>
                 <div class="card">
@@ -288,6 +308,20 @@
                 <button type="submit" class="btn btn-accent">Simpan Status</button>
             </footer>
         </form>
+    </div>
+    @endif
+    @if ($barcodeCert)
+    <div class="modal-bg" x-show="barcode" x-cloak x-transition.opacity @click.self="barcode = false">
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bc-h" x-trap.noscroll="barcode">
+            <header style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <h2 id="bc-h">Barcode SKK (bukti)</h2>
+                <button type="button" class="btn btn-ink btn-sm" @click="barcode = false">Tutup</button>
+            </header>
+            <div class="content">
+                <template x-if="barcode"><img class="skk-proof-img" src="{{ route('skk.barcode', $barcodeCert) }}" alt="Barcode SKK {{ $talent->name }}"></template>
+                <p class="demo-note">Pindai untuk mencocokkan dengan data LPJK. Gambar ini bersifat pribadi, jangan disebarkan.</p>
+            </div>
+        </div>
     </div>
     @endif
     <div class="modal-bg" x-show="pdf" x-cloak x-transition.opacity @click.self="pdf = null">

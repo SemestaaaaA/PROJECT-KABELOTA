@@ -23,7 +23,7 @@
         $firstName = str_ends_with($words[0], '.') && isset($words[1]) ? $words[0].' '.$words[1] : $words[0];
     @endphp
     <div class="page-h page-h-split">
-        <div><h1>Halo, {{ $firstName }}</h1><p>Ringkasan tawaran dan lamaran Anda hari ini.</p></div>
+        <div class="tdash-id"><x-avatar-ring :talent="$talent" :size="64" /><div><h1>Halo, {{ $firstName }}</h1><p>Ringkasan tawaran dan lamaran Anda hari ini.</p></div></div>
         @if ($talent->is_visible)
             <a class="btn btn-line" href="{{ route('talents.show', $talent) }}"><i class="ph ph-eye" aria-hidden="true"></i> Lihat profil publik</a>
         @endif
@@ -80,9 +80,7 @@
 
         <section class="bento-card" aria-labelledby="t-avail">
             <div class="bento-head"><i class="ph ph-traffic-signal bento-ic" aria-hidden="true"></i><h2 id="t-avail" class="lbl">Ketersediaan</h2></div>
-            <p><x-avail-badge :status="$talent->availability" /></p>
-            <p class="demo-note">{{ $talent->availability->acceptsOffers() ? 'Perusahaan bisa mengirim Ajukan Rekrut dan tawaran kerja.' : 'Perusahaan belum bisa mengirim tawaran baru selama status ini aktif.' }}</p>
-            <a class="textlink tlink" href="{{ route('profile.edit', ['langkah' => 4]) }}">Ubah ketersediaan</a>
+            <x-availability-switch :talent="$talent" id="avs-dash" />
         </section>
 
         <section class="bento-card tspan" aria-labelledby="t-apps">

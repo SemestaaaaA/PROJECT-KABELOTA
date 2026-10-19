@@ -18,6 +18,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuickLoginController;
 use App\Http\Controllers\RecruitmentOfferController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SkkBarcodeController;
 use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
@@ -80,6 +81,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/akun', [AccountController::class, 'destroy'])->middleware('throttle:6,1')->name('account.destroy');
     Route::get('/talenta/{talent}/dokumen/{type}', [TalentController::class, 'document'])->name('talents.document');
     Route::get('/admin-file/{type}/{id}', AdminFileController::class)->name('admin.file');
+    // SKK barcode image: admin, the owner, and companies in the two cases of SkkBarcode::canView. 404 otherwise.
+    Route::get('/skk-barcode/{certification}', SkkBarcodeController::class)->whereNumber('certification')->middleware('throttle:60,1,skk-barcode')->name('skk.barcode');
 });
 
 // Talenta
@@ -89,6 +92,8 @@ Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profil', [ProfileController::class, 'store'])->middleware('throttle:20,1')->name('profile.store');
     Route::post('/profil/status', [ProfileController::class, 'updateStatus'])->middleware('throttle:20,1')->name('profile.status');
+    Route::post('/profil/ketersediaan', [ProfileController::class, 'updateAvailability'])->middleware('throttle:30,1,availability')->name('profile.availability');
+    Route::get('/profil/pdf', [ProfileController::class, 'pdf'])->middleware('throttle:10,1,profile-pdf')->name('profile.pdf');
     Route::get('/tawaran', [TalentInboxController::class, 'offers'])->name('talent.offers');
     Route::post('/tawaran/{offer}/jawab', [TalentInboxController::class, 'respond'])->middleware('throttle:20,1')->name('talent.offers.respond');
     Route::post('/tawaran-kerja/{type}/{id}/ambil', [TalentInboxController::class, 'acceptJob'])->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')->middleware('throttle:20,1')->name('talent.job-offer.accept');

@@ -1797,3 +1797,43 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
     .kc-tile:nth-child(2) { animation-delay: .06s; } .kc-tile:nth-child(3) { animation-delay: .12s; } .kc-tile:nth-child(4) { animation-delay: .18s; }
 }
 @keyframes kc-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- Profil talenta bagian 2: foto bulat, cincin lencana, saklar ketersediaan, tautan, barcode SKK ---- */
+.avr { position: relative; display: inline-block; width: var(--avr, 48px); height: var(--avr, 48px); flex: none; vertical-align: middle; }
+.avr > .av { width: 100%; height: 100%; border-radius: 50%; font-size: calc(var(--avr, 48px) * .34); }
+.avr.has-ring > .av { position: absolute; inset: 14%; width: auto; height: auto; box-shadow: 0 0 0 2px var(--surface); }
+.avr .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.photo-pick, .tcard .av, .applicant .av, .cv-head .av { border-radius: 50%; }
+.photo-pick { position: relative; }
+.photo-pick .ring-svg { position: absolute; inset: -14%; width: 128%; height: 128%; pointer-events: none; }
+.photo-row { align-items: center; }
+.cv-head { grid-template-columns: auto 1fr; }
+.tdash-id { display: flex; align-items: center; gap: 14px; }
+.avail-switch { border: 0; padding: 0; margin: 0; min-width: 0; }
+.avail-switch legend { font: 600 13px var(--f-body); color: var(--muted); margin-bottom: 6px; padding: 0; }
+.avail-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden; background: var(--paper); }
+.avail-seg label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 6px 8px; font: 600 13.5px/1.2 var(--f-body); color: var(--ink); text-align: center; cursor: pointer; border-left: 1px solid var(--line-strong); }
+.avail-seg label:first-child { border-left: 0; }
+.avail-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.avail-seg .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); flex: none; }
+.avail-seg label:has(input:checked) { background: #111113; color: #F7F7F5; }
+.avail-seg label:has(input:checked) .dot { background: #F5B800; }
+.avail-seg label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -4px; }
+:root[data-theme="dark"] .avail-seg label:has(input:checked) { background: #F5B800; color: #111113; }
+:root[data-theme="dark"] .avail-seg label:has(input:checked) .dot { background: #111113; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .avail-seg label:has(input:checked) { background: #F5B800; color: #111113; }
+    :root:not([data-theme="light"]) .avail-seg label:has(input:checked) .dot { background: #111113; }
+}
+.avail-switch .demo-note { margin-top: 6px; }
+.pro-links { display: grid; gap: 8px; }
+.pro-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
+.skk-proof { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.skk-proof-img { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; border-radius: var(--r); background: #fff; image-rendering: pixelated; }
+.barcode-current { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.barcode-current img { width: 72px; height: 72px; object-fit: contain; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--r); }
+.consent-more { margin: 8px 0 0 28px; font-size: 14px; }
+.consent-more summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.consent-more ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
+.ring-toggle .demo-note { display: block; margin-top: 6px; }
+@media (max-width: 420px) { .avail-seg label { font-size: 12.5px; padding: 6px 4px; } }

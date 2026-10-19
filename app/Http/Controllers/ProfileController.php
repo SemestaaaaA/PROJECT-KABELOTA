@@ -10,9 +10,12 @@ use App\Support\AdminAlerts;
 use App\Support\ImageStore;
 use App\Support\Package;
 use App\Support\ProfileChoices;
+use App\Support\ProfilePdf;
+use App\Support\SkkBarcode;
 use App\Support\SkkReview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -45,13 +48,25 @@ class ProfileController extends Controller
 
         // The registration number is only collected for the admin LPJK check (skk_verification).
         $skkCheck = Package::has('skk_verification');
+        // "Lainnya (isi sendiri)" among the placements: the typed text comes in preferred_location_other.
+        $prefOther = in_array($other, (array) $request->input('preferred_locations'), true);
+        $linkedinHost = function (string $attribute, mixed $value, \Closure $fail) {
+            $host = mb_strtolower((string) parse_url((string) $value, PHP_URL_HOST));
+            if ($host !== 'linkedin.com' && ! str_ends_with($host, '.linkedin.com')) {
+                $fail('Isi tautan profil LinkedIn, misalnya https://www.linkedin.com/in/nama-anda.');
+            }
+        };
 
         $data = $request->validate([
             'type' => ['required', Rule::in(['alumni', 'mahasiswa'])],
             'name' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:20'],
             'email' => ['required', 'email', 'max:120'],
-            'city' => ['required', Rule::in(config('kabelota.locations'))],
+            'city' => ['required', 'string', ProfileChoices::rule('city')],
+            'city_other' => ["exclude_unless:city,{$other}", 'required', 'string', 'max:'.ProfileChoices::LIMITS['city']],
+            'linkedin_url' => ['nullable', 'string', 'max:200', 'url:https', $linkedinHost],
+            'website_url' => ['nullable', 'string', 'max:200', 'url:https'],
+            'show_ring' => ['boolean'],
             'bio' => ['nullable', 'string', 'max:500'],
             'concentration' => ['required', 'string', ProfileChoices::rule('concentration')],
             'concentration_other' => ["exclude_unless:concentration,{$other}", 'required', 'string', 'max:'.ProfileChoices::LIMITS['concentration']],
@@ -78,6 +93,9 @@ class ProfileController extends Controller
             'skk.*.registration_number' => $skkCheck
                 ? ['nullable', 'required_with:skk.*.jabatan_kerja,skk.*.jenjang', 'string', 'max:60', 'regex:/^[\pL\pN][\pL\pN .\/-]*$/u']
                 : ['exclude'],
+            // Optional barcode/QR image of the SKK (proof); encrypted on the private disk, see SkkBarcode.
+            'skk_barcode' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:'.implode(',', SkkBarcode::MIMES), 'max:'.SkkBarcode::MAX_KB],
+            'skk_barcode_remove' => ['boolean'],
             'projects' => ['array'],
             'projects.*.name' => ['nullable', 'string', 'max:160'],
             'projects.*.position' => ['nullable', 'required_with:projects.*.name', 'string', 'max:80'],
@@ -86,7 +104,8 @@ class ProfileController extends Controller
             'projects.*.description' => ['nullable', 'string', 'max:400'],
             'availability' => ['required', Rule::enum(Availability::class)],
             'preferred_locations' => ['array', 'min:1'],
-            'preferred_locations.*' => [Rule::in(config('kabelota.locations'))],
+            'preferred_locations.*' => [ProfileChoices::rule('location')],
+            'preferred_location_other' => $prefOther ? ['required', 'string', 'max:'.ProfileChoices::LIMITS['location']] : ['exclude'],
             'consent' => ['accepted'],
             'skills' => ['array'],
             'skills.*' => [Rule::in(ProfileChoices::options('skills'))],
@@ -114,7 +133,17 @@ class ProfileController extends Controller
             'graduation_year.required' => 'Isi tahun lulus pada riwayat pendidikan.',
             'educations.max' => 'Riwayat pendidikan paling banyak '.TalentEducation::MAX.' baris.',
             'educations.*.array' => 'Isian pendidikan tidak valid.',
-            'educations.*.level.in' => 'Pilih jenjang D3, S1, S2, atau S3.',
+            'educations.*.level.in' => 'Pilih jenjang Vokasi, D3, D4, S1, S2, atau S3.',
+            'city.in' => 'Pilih domisili dari daftar, atau pilih Lainnya lalu tulis sendiri.',
+            'city_other.required' => 'Tulis kabupaten atau kota domisili Anda.',
+            'preferred_locations.*.in' => 'Pilih lokasi dari daftar, atau pilih Lainnya lalu tulis sendiri.',
+            'preferred_location_other.required' => 'Tulis lokasi lain tempat Anda bersedia ditempatkan.',
+            'linkedin_url.url' => 'Tautan LinkedIn harus diawali https://.',
+            'website_url.url' => 'Tautan portofolio harus alamat lengkap yang diawali https://.',
+            'skk_barcode.image' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
+            'skk_barcode.mimes' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
+            'skk_barcode.mimetypes' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
+            'skk_barcode.max' => 'Gambar barcode SKK paling besar 2 MB.',
             'educations.*.major.in' => 'Pilih jurusan dari daftar, atau pilih Lainnya lalu tulis sendiri.',
             'educations.*.major_other.required' => 'Tulis nama jurusan.',
             'educations.*.graduation_year.required_with' => 'Isi tahun lulus. Kosongkan hanya kalau masih kuliah (status Mahasiswa).',
@@ -125,95 +154,119 @@ class ProfileController extends Controller
             'skk.*.jabatan_kerja_other' => 'jabatan kerja', 'skills_other' => 'keahlian lain',
             'educations.*.level' => 'jenjang', 'educations.*.major' => 'jurusan', 'educations.*.major_other' => 'jurusan',
             'educations.*.institution' => 'universitas', 'educations.*.graduation_year' => 'tahun lulus',
-            'projects.*.position' => 'posisi', 'projects.*.year_start' => 'tahun',
+            'projects.*.position' => 'posisi/jabatan', 'projects.*.year_start' => 'tahun',
+            'city_other' => 'domisili', 'preferred_location_other' => 'lokasi lain', 'linkedin_url' => 'tautan LinkedIn',
+            'website_url' => 'tautan portofolio', 'skk_barcode' => 'barcode SKK',
             'hmts_status' => 'status keanggotaan', 'hmts_position' => 'jabatan',
             'photo' => 'foto', 'cv' => 'CV', 'transcript' => 'transkrip',
         ]);
 
         $skkChanged = false;
-        $talent = DB::transaction(function () use ($data, $alumni, $request, $skkCheck, &$skkChanged) {
-            $talent = Talent::where('user_id', $request->user()->id)->first() ?? new Talent([
-                'user_id' => $request->user()->id,
-                'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
-            ]);
-            $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
-                ->map(fn ($c) => [
-                    'jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at'],
-                    'registration_number' => $skkCheck ? preg_replace('/\s+/u', ' ', trim($c['registration_number'])) : null,
+        $obsolete = [];
+        // Stored before the transaction (file I/O); dropped again if the save fails or the SKK is left empty.
+        $newBarcode = $alumni && $skkCheck && $request->hasFile('skk_barcode') ? SkkBarcode::store($request->file('skk_barcode')) : null;
+        try {
+            $talent = DB::transaction(function () use ($data, $alumni, $request, $skkCheck, $newBarcode, &$skkChanged, &$obsolete) {
+                $talent = Talent::where('user_id', $request->user()->id)->first() ?? new Talent([
+                    'user_id' => $request->user()->id,
+                    'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
                 ]);
-            $concentration = ProfileChoices::resolve($data['concentration'], $data['concentration_other'] ?? null);
-            $educations = collect($data['educations'] ?? [])->filter(fn ($e) => filled($e['major'] ?? null))->values()
-                ->map(fn ($e, $i) => [
-                    'level' => $e['level'], 'major' => ProfileChoices::resolve($e['major'], $e['major_other'] ?? null),
-                    'institution' => filled($e['institution'] ?? null) ? $e['institution'] : null,
-                    'graduation_year' => filled($e['graduation_year'] ?? null) ? (int) $e['graduation_year'] : null, 'sort_order' => $i,
-                ]);
-            $skills = array_values(array_unique([...$data['skills'] ?? [], ...$data['skills_custom'] ?? []]));
+                $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
+                    ->map(fn ($c) => [
+                        'jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at'],
+                        'registration_number' => $skkCheck ? preg_replace('/\s+/u', ' ', trim($c['registration_number'])) : null,
+                    ]);
+                $concentration = ProfileChoices::resolve($data['concentration'], $data['concentration_other'] ?? null);
+                $educations = collect($data['educations'] ?? [])->filter(fn ($e) => filled($e['major'] ?? null))->values()
+                    ->map(fn ($e, $i) => [
+                        'level' => $e['level'], 'major' => ProfileChoices::resolve($e['major'], $e['major_other'] ?? null),
+                        'institution' => filled($e['institution'] ?? null) ? $e['institution'] : null,
+                        'graduation_year' => filled($e['graduation_year'] ?? null) ? (int) $e['graduation_year'] : null, 'sort_order' => $i,
+                    ]);
+                $skills = array_values(array_unique([...$data['skills'] ?? [], ...$data['skills_custom'] ?? []]));
 
-            $talent->fill([
-                'type' => $data['type'],
-                'name' => $data['name'],
-                'phone' => $data['phone'],
-                'email' => $data['email'],
-                'city' => $data['city'],
-                'bio' => $data['bio'] ?? null,
-                'concentration' => $concentration,
-                'gpa' => $data['gpa'] ?? null,
-                // The latest graduation in riwayat pendidikan (the search list shows it as "Lulus").
-                'graduation_year' => $alumni ? ($educations->max('graduation_year') ?? $data['graduation_year']) : null,
-                'experience_since' => $alumni ? $data['experience_since'] : null,
-                'semester' => $alumni ? null : $data['semester'],
-                'thesis_topic' => $alumni ? null : ($data['thesis_topic'] ?? null),
-                'availability' => $data['availability'],
-                'preferred_locations' => $data['preferred_locations'],
-                'skills' => $skills,
-                'hmts_status' => ($data['hmts_member'] ?? false) ? $data['hmts_status'] : 'pasif',
-                'hmts_position' => ($data['hmts_member'] ?? false) ? ($data['hmts_position'] ?? null) : null,
-                'headline' => $skk->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($concentration)),
-            ])->save();
+                $talent->fill([
+                    'type' => $data['type'],
+                    'name' => $data['name'],
+                    'phone' => $data['phone'],
+                    'email' => $data['email'],
+                    'city' => ProfileChoices::resolve($data['city'], $data['city_other'] ?? null),
+                    'bio' => $data['bio'] ?? null,
+                    'concentration' => $concentration,
+                    'gpa' => $data['gpa'] ?? null,
+                    // The latest graduation in riwayat pendidikan (the search list shows it as "Lulus").
+                    'graduation_year' => $alumni ? ($educations->max('graduation_year') ?? $data['graduation_year']) : null,
+                    'experience_since' => $alumni ? $data['experience_since'] : null,
+                    'semester' => $alumni ? null : $data['semester'],
+                    'thesis_topic' => $alumni ? null : ($data['thesis_topic'] ?? null),
+                    'availability' => $data['availability'],
+                    'preferred_locations' => collect($data['preferred_locations'])->map(fn ($l) => ProfileChoices::resolve($l, $data['preferred_location_other'] ?? null))->unique()->values()->all(),
+                    'preferred_location_other' => $data['preferred_location_other'] ?? null,
+                    'linkedin_url' => filled($data['linkedin_url'] ?? null) ? $data['linkedin_url'] : null,
+                    'website_url' => filled($data['website_url'] ?? null) ? $data['website_url'] : null,
+                    'show_ring' => (bool) ($data['show_ring'] ?? false),
+                    'skills' => $skills,
+                    'hmts_status' => ($data['hmts_member'] ?? false) ? $data['hmts_status'] : 'pasif',
+                    'hmts_position' => ($data['hmts_member'] ?? false) ? ($data['hmts_position'] ?? null) : null,
+                    'headline' => $skk->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($concentration)),
+                ])->save();
 
-            // Photo is public (shown on cards); documents stay on the private disk.
-            if ($request->hasFile('photo')) {
-                $talent->photo_path && Storage::disk('public')->delete($talent->photo_path);
-                $talent->photo_path = $this->storePhoto($request->file('photo'));
-            }
-            foreach (['cv' => 'cv_path', 'transcript' => 'transcript_path'] as $field => $column) {
-                if ($request->hasFile($field)) {
-                    $talent->{$column} && Storage::disk('local')->delete($talent->{$column});
-                    $talent->{$column} = $request->file($field)->store("documents/{$field}", 'local');
+                // Photo is public (shown on cards); documents stay on the private disk.
+                if ($request->hasFile('photo')) {
+                    $talent->photo_path && Storage::disk('public')->delete($talent->photo_path);
+                    $talent->photo_path = $this->storePhoto($request->file('photo'));
                 }
-            }
-            $talent->save();
-
-            // Rows are only replaced when the SKK changed, so an unchanged SKK keeps its verification and its
-            // place in the admin queue (oldest first). Any change needs a fresh LPJK check.
-            $wanted = $alumni ? $skk->values() : collect();
-            if (SkkReview::signature($talent) !== SkkReview::signatureOf($wanted)) {
-                $talent->certifications()->delete();
-                foreach ($wanted as $c) {
-                    $talent->certifications()->create($c + ['issued_at' => now()->subYear()->toDateString()]);
+                foreach (['cv' => 'cv_path', 'transcript' => 'transcript_path'] as $field => $column) {
+                    if ($request->hasFile($field)) {
+                        $talent->{$column} && Storage::disk('local')->delete($talent->{$column});
+                        $talent->{$column} = $request->file($field)->store("documents/{$field}", 'local');
+                    }
                 }
-                $talent->update(['skk_verified_at' => null, 'skk_review_note' => null]);
-                $skkChanged = $wanted->isNotEmpty();
-            }
+                $talent->save();
 
-            // Only sent by the profile form; a post without the field keeps the rows (like the status switch).
-            if ($request->has('educations')) {
-                $talent->educations()->delete();
-                $talent->educations()->createMany($educations->all());
-            }
+                // Rows are only replaced when the SKK changed, so an unchanged SKK keeps its verification and its
+                // place in the admin queue (oldest first). Any change needs a fresh LPJK check.
+                // The barcode belongs to the one SKK: a new upload replaces it, "hapus" or no SKK drops it, otherwise it stays.
+                $current = $talent->certifications()->first(['id', 'barcode_path', 'barcode_mime']);
+                $barcode = $newBarcode ?? ($current?->hasBarcode() && ! ($data['skk_barcode_remove'] ?? false)
+                    ? ['barcode_path' => $current->barcode_path, 'barcode_mime' => $current->barcode_mime]
+                    : ['barcode_path' => null, 'barcode_mime' => null]);
+                $wanted = $alumni ? $skk->values()->map(fn ($c) => $c + $barcode) : collect();
+                if (SkkReview::signature($talent) !== SkkReview::signatureOf($wanted)) {
+                    $kept = $wanted->pluck('barcode_path')->filter()->all();
+                    $obsolete = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->reject(fn ($p) => in_array($p, $kept, true))->all();
+                    $talent->certifications()->delete();
+                    foreach ($wanted as $c) {
+                        $talent->certifications()->create($c + ['issued_at' => now()->subYear()->toDateString()]);
+                    }
+                    $talent->update(['skk_verified_at' => null, 'skk_review_note' => null]);
+                    $skkChanged = $wanted->isNotEmpty();
+                }
 
-            $talent->projects()->delete();
-            foreach (collect($data['projects'] ?? [])->filter(fn ($p) => ! empty($p['name'])) as $p) {
-                $talent->projects()->create([
-                    'name' => $p['name'], 'position' => $p['position'], 'location' => $p['location'] ?? '-',
-                    'year_start' => $p['year_start'], 'year_end' => null, 'description' => $p['description'] ?? null,
-                    'client' => '', 'contractor' => '-',
-                ]);
-            }
+                // Only sent by the profile form; a post without the field keeps the rows (like the status switch).
+                if ($request->has('educations')) {
+                    $talent->educations()->delete();
+                    $talent->educations()->createMany($educations->all());
+                }
 
-            return $talent;
-        });
+                $talent->projects()->delete();
+                foreach (collect($data['projects'] ?? [])->filter(fn ($p) => ! empty($p['name'])) as $p) {
+                    $talent->projects()->create([
+                        'name' => $p['name'], 'position' => $p['position'], 'location' => $p['location'] ?? '-',
+                        'year_start' => $p['year_start'], 'year_end' => null, 'description' => $p['description'] ?? null,
+                        'client' => '', 'contractor' => '-',
+                    ]);
+                }
+
+                return $talent;
+            });
+        } catch (\Throwable $e) {
+            SkkBarcode::delete($newBarcode['barcode_path'] ?? null);
+            throw $e;
+        }
+        // Old images replaced or removed, and a new one that has no SKK to belong to.
+        $used = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->all();
+        SkkBarcode::delete(...array_diff([...$obsolete, $newBarcode['barcode_path'] ?? null], $used, [null]));
 
         if ($skkChanged) {
             AdminAlerts::send('skk_review', 'SKK perlu dicek', "{$talent->name} memperbarui data SKK.", TalentResource::getUrl('index'));
@@ -255,6 +308,27 @@ class ProfileController extends Controller
             : 'Status diubah ke Mahasiswa. Profil Anda tampil dengan tanda Intern for Hire.');
     }
 
+    /**
+     * Quick availability switch (profile header and talent dashboard). The Availability rules stay where they are:
+     * a talent who is not "Tersedia" gets no new offers, and the ring needs "Tersedia".
+     */
+    public function updateAvailability(Request $request): RedirectResponse
+    {
+        $talent = Talent::where('user_id', $request->user()->id)->firstOrFail();
+        $data = $request->validate(['availability' => ['required', Rule::enum(Availability::class)]]);
+        $talent->update(['availability' => $data['availability']]);
+
+        return back()->with('toast', 'Ketersediaan diubah ke '.$talent->availability->label().'.');
+    }
+
+    /** "Unduh profil PDF": the owner's own profile, without documents, contact data, registration number or barcode. */
+    public function pdf(Request $request): Response
+    {
+        $talent = Talent::with(['certifications', 'projects', 'educations'])->where('user_id', $request->user()->id)->firstOrFail();
+
+        return ProfilePdf::download($talent);
+    }
+
     /** Strip control and invisible characters from the free texts before validation, like the Tender form. */
     private function cleanChoices(Request $request): void
     {
@@ -272,6 +346,10 @@ class ProfileController extends Controller
 
         $request->merge(array_filter([
             'concentration_other' => ProfileChoices::clean($request->input('concentration_other')),
+            'city_other' => ProfileChoices::clean($request->input('city_other')),
+            'preferred_location_other' => ProfileChoices::clean($request->input('preferred_location_other')),
+            'linkedin_url' => ProfileChoices::clean($request->input('linkedin_url')),
+            'website_url' => ProfileChoices::clean($request->input('website_url')),
             'skk' => $rows('skk', ['jabatan_kerja_other', 'registration_number']),
             'educations' => $rows('educations', ['major_other', 'institution']),
         ], fn ($v) => $v !== null) + ['skills_custom' => ProfileChoices::parseSkills($request->input('skills_other'))]);

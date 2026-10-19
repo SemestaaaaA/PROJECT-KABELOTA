@@ -2,7 +2,7 @@
 @php($cert = $talent->primaryCertification)
 <article @class(['tcard', 'intern' => ! $talent->isAlumni()])>
     <div class="top">
-        <div class="av" aria-hidden="true">@if ($talent->photoUrl())<img src="{{ $talent->photoUrl() }}" alt="" loading="lazy">@else{{ $talent->initials() }}@endif</div>
+        <x-avatar-ring :talent="$talent" :size="48" />
         <div>
             <h3><a class="card-link" href="{{ route('talents.show', $talent) }}">{{ $talent->name }}</a></h3>
             <p class="role">{{ $talent->headline }}</p>
