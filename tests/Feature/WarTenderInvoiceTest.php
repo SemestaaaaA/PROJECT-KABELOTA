@@ -83,7 +83,7 @@ class WarTenderInvoiceTest extends TestCase
         }
         $this->assertSame('Dibatalkan', Invoice::forTender($tender)->statusLabel());
         $this->assertStringNotContainsString('Transfer ke', Invoice::forTender($tender)->html());
-        $this->assertStringContainsString('unggah bukti transfer dan dokumen tender', Invoice::forTender($this->makeTender())->html());
+        $this->assertStringContainsString('unggah bukti transfer dan persyaratan kualifikasi', Invoice::forTender($this->makeTender())->html());
     }
 
     public function test_owner_downloads_others_get_404(): void

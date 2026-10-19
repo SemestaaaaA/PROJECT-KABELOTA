@@ -173,7 +173,7 @@ class TenderResource extends Resource
         return [
             Action::make('setujui')->label('Setujui')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                 ->requiresConfirmation()->modalHeading('Setujui tender')
-                ->modalDescription(fn (Tender $r) => 'Pastikan dana '.JobPrices::rupiah((int) $r->price).' sudah masuk dan dokumen tender sesuai. Tender langsung tayang '.$r->days.' hari, sampai '.today()->addDays(max(1, (int) $r->days))->translatedFormat('j F Y').'.')
+                ->modalDescription(fn (Tender $r) => 'Pastikan dana '.JobPrices::rupiah((int) $r->price).' sudah masuk dan persyaratan kualifikasi sesuai. Tender langsung tayang '.$r->days.' hari, sampai '.today()->addDays(max(1, (int) $r->days))->translatedFormat('j F Y').'.')
                 ->visible($waiting)
                 ->action(fn (Tender $r) => $result(TenderReview::approve($r), 'Tender tayang')),
             Action::make('revisi')->label('Minta revisi')->icon(Heroicon::OutlinedArrowUturnLeft)->color('info')
@@ -200,7 +200,7 @@ class TenderResource extends Resource
             Action::make('bukti')->label('Bukti transfer')->icon(Heroicon::OutlinedBanknotes)->color('gray')
                 ->url(fn (Tender $r) => route('admin.file', ['bukti-tender', $r->id]), shouldOpenInNewTab: true)
                 ->visible(fn (Tender $r) => (bool) $r->payment_proof_path),
-            Action::make('dokumen')->label('Dokumen tender')->icon(Heroicon::OutlinedDocumentText)->color('gray')
+            Action::make('dokumen')->label('Persyaratan Kualifikasi')->icon(Heroicon::OutlinedDocumentText)->color('gray')
                 ->url(fn (Tender $r) => route('admin.file', ['dokumen-tender', $r->id]), shouldOpenInNewTab: true)
                 ->visible(fn (Tender $r) => (bool) $r->document_path),
             Action::make('invoice')->label('Unduh invoice')->icon(Heroicon::OutlinedDocumentArrowDown)->color('gray')
@@ -238,8 +238,8 @@ class TenderResource extends Resource
                 TextEntry::make('payment_proof_path')->label('Bukti transfer')->placeholder('Belum ada')
                     ->formatStateUsing(fn () => 'Buka bukti transfer')->icon(Heroicon::OutlinedBanknotes)->color('primary')
                     ->url(fn (Tender $r) => $r->payment_proof_path ? route('admin.file', ['bukti-tender', $r->id]) : null, shouldOpenInNewTab: true),
-                TextEntry::make('document_path')->label('Dokumen tender')->placeholder('Belum ada')
-                    ->formatStateUsing(fn () => 'Buka dokumen tender (PDF)')->icon(Heroicon::OutlinedDocumentText)->color('primary')
+                TextEntry::make('document_path')->label('Persyaratan Kualifikasi')->placeholder('Belum ada')
+                    ->formatStateUsing(fn () => 'Buka persyaratan kualifikasi (PDF)')->icon(Heroicon::OutlinedDocumentText)->color('primary')
                     ->url(fn (Tender $r) => $r->document_path ? route('admin.file', ['dokumen-tender', $r->id]) : null, shouldOpenInNewTab: true),
                 TextEntry::make('submitted_at')->label('Dikirim')->formatStateUsing($date)->placeholder('-'),
                 TextEntry::make('approved_at')->label('Disetujui')->formatStateUsing($date)->placeholder('-'),

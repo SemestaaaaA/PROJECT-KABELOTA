@@ -27,7 +27,7 @@
         <div class="tender-queue" role="status">
             <span class="num mono">{{ $tender->queue_number }}</span>
             <b>Nomor antrean verifikasi</b>
-            <p>Admin Kabelota memeriksa bukti transfer dan dokumen tender sesuai urutan, biasanya dalam 1 hari kerja. Tender tidak bisa diubah selama diperiksa.</p>
+            <p>Admin Kabelota memeriksa bukti transfer dan persyaratan kualifikasi sesuai urutan, biasanya dalam 1 hari kerja. Tender tidak bisa diubah selama diperiksa.</p>
         </div>
     @elseif ($tender->isRevision())
         <section class="tender-alert is-warn" aria-labelledby="ta-rev-h">
@@ -133,9 +133,9 @@
                 <section class="formcard tender-card" id="kirim" aria-labelledby="ts-send-h">
                     <h2 class="tender-sec-h" id="ts-send-h">{{ $paid ? 'Kirim ulang untuk verifikasi' : 'Kirim untuk verifikasi' }}</h2>
                     @if ($paid)
-                        <p class="demo-note" style="font-size:14.5px">Kirim ulang tanpa biaya baru: pembayaran {{ JobPrices::rupiah($tender->price) }} tetap berlaku. Tender masuk lagi ke antrean dengan nomor baru. Dokumen tender boleh diganti.</p>
+                        <p class="demo-note" style="font-size:14.5px">Kirim ulang tanpa biaya baru: pembayaran {{ JobPrices::rupiah($tender->price) }} tetap berlaku. Tender masuk lagi ke antrean dengan nomor baru. Persyaratan Kualifikasi boleh diganti.</p>
                     @else
-                        <p class="demo-note" style="font-size:14.5px">Transfer sesuai total, lalu unggah bukti transfer dan dokumen tender (KAK, undangan, atau dokumen pemilihan) sebagai bukti tender nyata. Setelah dikirim, tender tidak bisa diubah sampai admin memeriksanya.</p>
+                        <p class="demo-note" style="font-size:14.5px">Transfer sesuai total, lalu unggah bukti transfer dan persyaratan kualifikasi (KAK, undangan, atau dokumen pemilihan) sebagai bukti tender nyata. Setelah dikirim, tender tidak bisa diubah sampai admin memeriksanya.</p>
                         <div class="bank">
                             <span class="lbl">Transfer ke</span>
                             <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
@@ -151,7 +151,7 @@
                             <x-file-drop name="payment_proof" id="ts-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
                                 placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
                         @endunless
-                        <x-file-drop name="document" id="ts-doc" label="Dokumen tender (PDF)" accept="application/pdf" icon="ph-file-pdf" :current="$tender->document_path"
+                        <x-file-drop name="document" id="ts-doc" label="Persyaratan Kualifikasi (PDF)" accept="application/pdf" icon="ph-file-pdf" :current="$tender->document_path"
                             placeholder="Pilih PDF KAK, undangan, atau dokumen pemilihan" hint="PDF, maksimal 5 MB" />
                         <button type="submit" class="btn btn-accent" style="justify-self:start;min-height:44px" data-umami-event="kirim-tender"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> {{ $paid ? 'Kirim ulang' : 'Kirim untuk verifikasi' }}</button>
                     </form>
@@ -188,8 +188,11 @@
                     <a class="btn btn-ink" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Ubah tender</a>
                 @endif
                 <a class="btn btn-line" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> {{ $paid ? 'Unduh invoice' : 'Unduh invoice (perkiraan)' }}</a>
+                @if (in_array($tender->status, \App\Support\TenderReport::CLOSED, true))
+                    <a class="btn btn-line" href="{{ route('company.tenders.report', $tender) }}" download><i class="ph ph-file-text" aria-hidden="true"></i> Unduh laporan tender</a>
+                @endif
                 @if ($tender->document_path)
-                    <a class="btn btn-line" href="{{ route('company.tenders.document', $tender) }}" target="_blank" rel="noopener"><i class="ph ph-file-pdf" aria-hidden="true"></i> Lihat dokumen tender</a>
+                    <a class="btn btn-line" href="{{ route('company.tenders.document', $tender) }}" target="_blank" rel="noopener"><i class="ph ph-file-pdf" aria-hidden="true"></i> Lihat persyaratan kualifikasi</a>
                 @endif
                 @if ($tender->status === 'aktif')
                     <div x-data="{ confirmClose: false }">

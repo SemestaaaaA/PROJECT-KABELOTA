@@ -11,6 +11,7 @@ use App\Support\ListQuery;
 use App\Support\Package;
 use App\Support\TenderClosing;
 use App\Support\TenderPositions;
+use App\Support\TenderReport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -197,10 +198,10 @@ class TenderController extends Controller
             'payment_proof.required' => 'Unggah bukti transfer supaya admin bisa memverifikasi.',
             'payment_proof.mimes' => 'Bukti transfer berupa JPG, PNG, atau PDF.',
             'payment_proof.max' => 'Bukti transfer maksimal 2 MB.',
-            'document.required' => 'Unggah dokumen tender (KAK, undangan, atau dokumen pemilihan) dalam PDF.',
-            'document.mimes' => 'Dokumen tender harus PDF.',
-            'document.max' => 'Dokumen tender maksimal 5 MB.',
-        ], ['payment_proof' => 'bukti transfer', 'document' => 'dokumen tender']);
+            'document.required' => 'Unggah persyaratan kualifikasi (KAK, undangan, atau dokumen pemilihan) dalam PDF.',
+            'document.mimes' => 'Persyaratan Kualifikasi harus PDF.',
+            'document.max' => 'Persyaratan Kualifikasi maksimal 5 MB.',
+        ], ['payment_proof' => 'bukti transfer', 'document' => 'persyaratan kualifikasi']);
 
         $proof = $paid ? null : $request->file('payment_proof')->store('tender-proofs', 'local');
         $document = $request->file('document')?->store('tender-documents', 'local');
@@ -301,6 +302,15 @@ class TenderController extends Controller
 
         return redirect()->route('company.tenders.show', $tender)
             ->with('toast', 'Tender ditutup. Pelamar yang belum diproses sudah diberi tahu, talenta yang direkrut ada di Riwayat.');
+    }
+
+    /** Laporan penutupan (PDF), generated on demand for the company's own closed tender. */
+    public function report(Request $request, Tender $tender): Response
+    {
+        $this->ensureOwner($request, $tender);
+        abort_unless(in_array($tender->status, TenderReport::CLOSED, true), 404);
+
+        return TenderReport::download($tender);
     }
 
     /** Only the hires (diambil) of each position, with the talent, oldest first. */

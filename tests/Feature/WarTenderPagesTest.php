@@ -79,14 +79,14 @@ class WarTenderPagesTest extends TestCase
     {
         $paid = ['payment_proof_path' => 'tender-proofs/b.jpg'];
         $rev = $this->makeTender(attributes: ['title' => 'Tender Revisi', 'status' => 'perlu_revisi', 'revision_note' => 'Lampirkan KAK yang ditandatangani PPK.'] + $paid);
-        $rej = $this->makeTender(attributes: ['title' => 'Tender Ditolak', 'status' => 'ditolak', 'reject_reason' => 'Dokumen tender bukan milik perusahaan ini.'] + $paid);
+        $rej = $this->makeTender(attributes: ['title' => 'Tender Ditolak', 'status' => 'ditolak', 'reject_reason' => 'Persyaratan Kualifikasi bukan milik perusahaan ini.'] + $paid);
         $this->actingAs($this->hrd());
 
         $this->get(route('company.tenders.show', $rev))->assertSee('Admin meminta revisi')->assertSee('Lampirkan KAK yang ditandatangani PPK.')->assertSee('Perbaiki tender');
         $this->get(route('company.tenders.edit', $rev))->assertSee('Lampirkan KAK yang ditandatangani PPK.');
         $this->get(route('company.tenders.index', ['tab' => 'aktif']))->assertSee('Catatan admin:')->assertSee('Lampirkan KAK yang ditandatangani PPK.');
-        $this->get(route('company.tenders.show', $rej))->assertSee('Tender ditolak')->assertSee('Dokumen tender bukan milik perusahaan ini.');
-        $this->get(route('company.tenders.index', ['tab' => 'riwayat']))->assertSee('Alasan ditolak:')->assertSee('Dokumen tender bukan milik perusahaan ini.');
+        $this->get(route('company.tenders.show', $rej))->assertSee('Tender ditolak')->assertSee('Persyaratan Kualifikasi bukan milik perusahaan ini.');
+        $this->get(route('company.tenders.index', ['tab' => 'riwayat']))->assertSee('Alasan ditolak:')->assertSee('Persyaratan Kualifikasi bukan milik perusahaan ini.');
     }
 
     public function test_empty_states(): void
