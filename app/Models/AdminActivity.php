@@ -31,6 +31,8 @@ class AdminActivity extends Model
         'tender_approved' => 'Tender disetujui',
         'tender_revision' => 'Tender diminta revisi',
         'tender_rejected' => 'Tender ditolak',
+        'testimonial_approved' => 'Testimoni disetujui',
+        'testimonial_rejected' => 'Testimoni ditolak',
     ];
 
     protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'description'];

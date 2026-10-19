@@ -118,6 +118,7 @@
             </div>
         </section>
     </div>
+    <p class="demo-note" style="margin-top:20px"><i class="ph ph-chats-circle" aria-hidden="true"></i> Puas memakai Kabelota? <a class="textlink" href="{{ route('testimonials.write') }}">Tulis testimoni</a></p>
 @endif
 </div>
 </x-layouts.app>
