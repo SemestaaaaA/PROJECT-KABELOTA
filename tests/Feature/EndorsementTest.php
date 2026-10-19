@@ -40,6 +40,7 @@ class EndorsementTest extends TestCase
     #[DataProvider('packages')]
     public function test_public_badge_quote_and_filter_follow_the_package(string $package, bool $on): void
     {
+        $this->member();
         [$endorsed] = $this->talents();
         config(['kabelota.package' => $package]);
 

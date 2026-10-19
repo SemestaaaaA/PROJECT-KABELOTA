@@ -1,6 +1,6 @@
 @props(['job'])
 @php($featured = $job->isFeatured())
-<article @class(['job', 'hot' => $job->isHighlighted(), 'is-featured' => $featured])>
+<article @class(['job', 'hot' => $job->isHighlighted(), 'is-featured' => $featured]) data-job-full>
     @if ($job->isHighlighted())<div class="strip" aria-hidden="true"></div>@endif
     <div class="body">
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">

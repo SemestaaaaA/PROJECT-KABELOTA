@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ContactMessages;
 
 use App\Filament\Resources\ContactMessages\Pages\ListContactMessages;
+use App\Http\Controllers\ContactController;
 use App\Models\ContactMessage;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -67,7 +68,7 @@ class ContactMessageResource extends Resource
             ])
             ->filters([
                 TernaryFilter::make('read_at')->label('Status baca')->nullable()->trueLabel('Sudah dibaca')->falseLabel('Belum dibaca'),
-                SelectFilter::make('topic')->label('Topik')->options(array_combine(\App\Http\Controllers\ContactController::TOPICS, \App\Http\Controllers\ContactController::TOPICS)),
+                SelectFilter::make('topic')->label('Topik')->options(array_combine(ContactController::TOPICS, ContactController::TOPICS)),
             ])
             ->recordActions([
                 // Opening the message marks it read; the default fill is kept so the infolist has its state.
@@ -79,6 +80,7 @@ class ContactMessageResource extends Resource
                     ->schema([
                         TextEntry::make('name')->label('Nama'),
                         TextEntry::make('email')->label('Email')->copyable(),
+                        TextEntry::make('phone')->label('Telepon')->placeholder('-')->copyable(),
                         TextEntry::make('topic')->label('Topik')->badge(),
                         TextEntry::make('message')->label('Pesan')->columnSpanFull()->extraAttributes(['style' => 'white-space: pre-line']),
                         TextEntry::make('created_at')->label('Masuk')->dateTime('d M Y H:i'),

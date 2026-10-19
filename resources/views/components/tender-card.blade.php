@@ -10,7 +10,7 @@
     $pill = ['ahli' => 'Ahli', 'sub_ahli' => 'Sub Prof', 'pendukung' => 'Pendukung'];
     $co = $tender->company;
 @endphp
-<article class="job tender-pub">
+<article class="job tender-pub" data-job-full>
     <div class="tcd-band">
         <span class="tcd-kind"><i class="ph ph-stack" aria-hidden="true"></i> Tender Proyek</span>
         <x-tender-days :left="$left" class="tcd-left" />

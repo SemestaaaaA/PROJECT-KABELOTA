@@ -13,6 +13,9 @@ use Illuminate\View\View;
 
 class JobPostingController extends Controller
 {
+    /** Listings a guest sees in full on the job, tender and company pages; the rest render as locked cards. */
+    public const GUEST_FULL = 3;
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -30,7 +33,8 @@ class JobPostingController extends Controller
             ->when($filters['paket'] ?? null, fn ($q, $p) => $q->where('package', $p))
             ->when($filters['untuk'] ?? null, fn ($q, $type) => $q->openTo($type))
             ->featuredOrder()
-            ->paginate(12)
+            // Guests: page 1 only; the view shows the top GUEST_FULL in full and locks the rest.
+            ->paginate(12, ['*'], 'page', $request->user() ? null : 1)
             ->withQueryString();
 
         // Tender Proyek switch above the list (war_tender): only the count of live tenders.

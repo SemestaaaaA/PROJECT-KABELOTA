@@ -38,10 +38,10 @@ class PortalTest extends TestCase
             ->assertSee('@kb-file-invalid', false);
     }
 
-    public function test_guest_still_fills_name_and_email_on_contact(): void
+    public function test_guest_sees_a_locked_contact_form(): void
     {
-        $this->get('/kontak')->assertOk()->assertSee('id="c-name"', false)->assertSee('Ke mana pesan ini dikirim?');
-        $this->post('/kontak', ['topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.'])->assertSessionHasErrors(['name', 'email']);
+        $this->get('/kontak')->assertOk()->assertSee('Masuk untuk mengirim pesan')->assertSee('Ke mana pesan ini dikirim?')->assertSee('<fieldset disabled', false);
+        $this->post('/kontak', ['topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.'])->assertRedirect(route('login'));
     }
 
     public function test_logged_in_user_sends_contact_message_as_their_account(): void
@@ -49,8 +49,8 @@ class PortalTest extends TestCase
         $user = User::factory()->create(['role' => 'talenta', 'name' => 'Rahmat Uji', 'email' => 'rahmat@contoh.id']);
 
         $this->actingAs($user)->get('/kontak')->assertOk()
-            ->assertDontSee('id="c-name"', false)
-            ->assertSee('Dikirim sebagai')->assertSee('rahmat@contoh.id');
+            ->assertSee('value="Rahmat Uji"', false)->assertSee('value="rahmat@contoh.id"', false)->assertSee('readonly aria-describedby="c-from"', false)
+            ->assertSee('Nama dan email diambil dari akun Anda.');
 
         $this->post('/kontak', [
             'name' => 'Nama Palsu', 'email' => 'palsu@contoh.id', 'topic' => 'Kendala akun', 'message' => 'Saya tidak bisa mengunggah CV.',

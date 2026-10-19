@@ -14,7 +14,7 @@ class ContactReceived extends KabelotaMail
     {
         return (new MailMessage)->subject('[Kabelota] Pesan baru: '.$this->contact->topic)
             ->replyTo($this->contact->email, $this->contact->name)
-            ->line("Dari {$this->contact->name} ({$this->contact->email}).")
+            ->line("Dari {$this->contact->name} ({$this->contact->email})".($this->contact->phone ? ", telepon {$this->contact->phone}" : '').'.')
             ->line($this->contact->message)
             ->line('Balas langsung email ini untuk menjawab pengirim.')
             ->action('Buka di Panel Admin', url('/admin/contact-messages'));

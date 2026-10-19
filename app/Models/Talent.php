@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class Talent extends Model
 {
@@ -159,6 +160,18 @@ class Talent extends Model
         ];
 
         return ['items' => $items, 'percent' => (int) round(collect($items)->filter()->count() / count($items) * 100)];
+    }
+
+    /** Name shown to guests: first name plus the initial of the last name ("Rina L."), without degrees. */
+    public function guestName(): string
+    {
+        $name = trim(Str::before((string) $this->name, ','));
+        $words = preg_split('/\s+/', preg_replace('/^(Muh\.|Moh\.|Hj\.|Ir\.)\s*/', '', $name), -1, PREG_SPLIT_NO_EMPTY);
+        if (count($words) < 2) {
+            return $words[0] ?? 'Talenta';
+        }
+
+        return $words[0].' '.mb_strtoupper(mb_substr(end($words), 0, 1)).'.';
     }
 
     public function initials(): string

@@ -31,7 +31,7 @@ class TenderBoardController extends Controller
             ->when($filters['kelompok'], fn (Builder $q, string $g) => $q->whereHas('positions', fn (Builder $p) => $p->where('group', $g)))
             ->when($filters['bidang'], fn (Builder $q, string $b) => $q->whereHas('positions', fn (Builder $p) => $p->where('skk_field', $b)))
             ->orderByDesc('approved_at')->orderByDesc('id')
-            ->paginate(12)->withQueryString();
+            ->paginate(12, ['*'], 'page', $request->user() ? null : 1)->withQueryString();
 
         return view('tenders.index', compact('tenders', 'filters'));
     }

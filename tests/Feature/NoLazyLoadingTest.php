@@ -41,9 +41,14 @@ class NoLazyLoadingTest extends TestCase
         $job = $hrd->company->jobPostings()->firstOrFail();
         JobApplication::firstOrCreate(['job_posting_id' => $job->id, 'talent_id' => $talent->id], ['status' => 'baru']);
 
-        $public = ['/', '/talenta', '/talenta?view=list', route('talents.show', $talent), '/lowongan', route('jobs.show', $job), route('companies.show', $hrd->company), '/tentang', '/kontak', '/untuk-perusahaan'];
+        $public = ['/', '/talenta', '/lowongan', route('companies.show', $hrd->company), '/tentang', '/kontak', '/untuk-perusahaan'];
         foreach ($public as $url) {
             $this->get($url)->assertOk();
+        }
+
+        // Full lists and detail pages for a signed-in talent.
+        foreach (['/talenta?view=list', route('jobs.show', $job), '/lowongan', '/kontak', route('companies.show', $hrd->company)] as $url) {
+            $this->actingAs($talentUser)->get($url)->assertOk();
         }
 
         foreach (['/profil', '/tawaran', '/lamaran', '/akun', '/talenta/dasbor', '/talenta/perusahaan', route('talents.show', $talent)] as $url) {

@@ -16,6 +16,8 @@ use Illuminate\View\View;
 
 class TalentController extends Controller
 {
+    public const GUEST_LIMIT = 12;
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -45,6 +47,12 @@ class TalentController extends Controller
             unset($filters['direkomendasikan']);
         }
 
+        // Guests: no name search, grid only, the first guest_limit cards (limited fields, see talent-card-guest).
+        $guest = ! $request->user();
+        if ($guest) {
+            unset($filters['q'], $filters['view']);
+        }
+
         // Sorting by SKK level only uses an SKK that counts: unverified ones sort like no SKK.
         $topLevel = Certification::select('jenjang')
             ->whereColumn('talent_id', 'talents.id')
@@ -72,7 +80,10 @@ class TalentController extends Controller
         };
 
         return view('talents.index', [
-            'talents' => $query->paginate(config('kabelota.per_page'))->withQueryString(),
+            'talents' => $guest
+                ? $query->paginate(self::GUEST_LIMIT, ['*'], 'page', 1)->withQueryString()
+                : $query->paginate(config('kabelota.per_page'))->withQueryString(),
+            'guest' => $guest,
             'filters' => $filters,
             'view' => $filters['view'] ?? 'grid',
             'sort' => $sort,

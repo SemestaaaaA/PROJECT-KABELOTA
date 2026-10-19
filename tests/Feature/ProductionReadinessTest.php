@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\JobPosting;
 use App\Models\Talent;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
@@ -112,16 +113,18 @@ class ProductionReadinessTest extends TestCase
     public function test_robots_and_sitemap_in_production(): void
     {
         $this->app['env'] = 'production';
-        $job = \App\Models\JobPosting::open()->firstOrFail();
+        $job = JobPosting::open()->firstOrFail();
 
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Sitemap: ');
         $this->get('/sitemap.xml')->assertOk()
             ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
-            ->assertSee(route('jobs.show', $job), false)
+            ->assertSee(route('jobs.index'), false)
+            ->assertDontSee(route('jobs.show', $job), false)
             ->assertDontSee('/talenta/', false);
 
-        // Talent profiles never get indexed; job pages carry JobPosting data for Google.
-        $this->get(route('talents.show', \App\Models\Talent::first()))->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        // Talent profiles never get indexed. Job details need an account now, so crawlers (guests) get no JobPosting data;
+        // signed-in users still see it.
+        $this->member()->get(route('talents.show', Talent::first()))->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         $this->get(route('jobs.show', $job))->assertOk()->assertSee('"@type":"JobPosting"', false)->assertHeaderMissing('X-Robots-Tag');
     }
 
