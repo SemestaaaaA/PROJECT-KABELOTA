@@ -4,11 +4,13 @@
     $t = $talent;
     $OTHER = ProfileChoices::OTHER;
     $val = fn ($key, $default = '') => old($key, $t?->{$key} ?? $default);
-    // One SKK per talent: the highest (or most relevant) one, no registration number and no scan.
+    // One SKK per talent: the highest (or most relevant) one, no scan. The registration number is asked only
+    // when the admin checks it on the LPJK site (skk_verification).
+    $skkCheck = \App\Support\Package::has('skk_verification');
     $cert = $t?->certifications->sortByDesc('jenjang')->first();
     [$jSel, $jOther] = ProfileChoices::toForm('jabatan_kerja', $cert?->jabatan_kerja);
-    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'expires_at' => $cert->expires_at->toDateString()] : []))
-        + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'expires_at' => ''];
+    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'registration_number' => $skkCheck ? $cert->registration_number : '', 'expires_at' => $cert->expires_at->toDateString()] : []))
+        + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'registration_number' => '', 'expires_at' => ''];
     [$concSel, $concOther] = ProfileChoices::toForm('concentration', $t?->concentration);
     // Education rows as the form opens them; a typed-in jurusan reopens as Lainnya plus its text.
     $eduBlank = ['level' => 'S1', 'major' => '', 'major_other' => '', 'institution' => '', 'graduation_year' => ''];
@@ -315,7 +317,16 @@
         <div data-step="3" x-show="step === 3" x-cloak class="stack" style="gap:20px">
             <div x-show="type === 'alumni'" class="stack" style="gap:14px">
                 <span class="fld-legend">SKK Konstruksi <span class="demo-note">(lewati kalau belum punya)</span></span>
-                <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Kami tidak meminta nomor registrasi atau scan sertifikat.</p>
+                @if ($skkCheck)
+                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Admin Kabelota mengecek nomor registrasinya di situs LPJK. Kami tidak meminta scan sertifikat.</p>
+                    @if ($t?->skk_review_note && $cert)
+                        <div class="err-box" role="alert"><b>SKK ditolak admin.</b> {{ $t->skk_review_note }} Perbaiki datanya di bawah, lalu simpan profil.</div>
+                    @elseif ($t?->isSkkVerified() && $cert)
+                        <p class="demo-note"><i class="ph ph-seal-check" aria-hidden="true"></i> SKK Anda sudah terverifikasi. Kalau datanya diubah, admin akan mengecek ulang.</p>
+                    @endif
+                @else
+                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Kami tidak meminta nomor registrasi atau scan sertifikat.</p>
+                @endif
                 <div class="rep">
                     <div class="two">
                         <div class="fld"><label for="skk-j">Jabatan kerja</label>
@@ -335,7 +346,15 @@
                                 @foreach (config('kabelota.jenjang') as $lvl => $label)<option value="{{ $lvl }}">{{ $lvl }} · {{ $label }}</option>@endforeach
                             </select></div>
                     </div>
-                    <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
+                    <div @class(['two' => $skkCheck])>
+                        @if ($skkCheck)
+                            <div class="fld"><label for="skk-r">Nomor registrasi SKK</label>
+                                <input class="box mono" id="skk-r" name="skk[0][registration_number]" x-model="skk.registration_number" maxlength="60" autocomplete="off" spellcheck="false"
+                                    aria-describedby="skk-r-hint" @input="clr('skk.0.registration_number')" :class="err('skk.0.registration_number') && 'is-err'" :aria-invalid="err('skk.0.registration_number') ? 'true' : null">
+                                <span class="demo-note" id="skk-r-hint">Hanya dilihat admin untuk dicek di situs LPJK. Tidak ditampilkan ke perusahaan.</span></div>
+                        @endif
+                        <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
+                    </div>
                 </div>
                 @foreach (collect($errors->get('skk'))->merge($errors->get('skk.*'))->flatten()->unique() as $msg)<span class="err">{{ $msg }}</span>@endforeach
             </div>

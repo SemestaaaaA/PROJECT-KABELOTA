@@ -63,7 +63,8 @@ class EndorsementTest extends TestCase
         config(['kabelota.package' => $package]);
         $this->actingAs($this->admin());
 
-        $list = Livewire::test(ListTalent::class);
+        // All talents: the list opens on the "SKK perlu dicek" tab while the seeded queue has items.
+        $list = Livewire::test(ListTalent::class)->set('activeTab', 'semua');
         if ($on) {
             $list->assertTableActionVisible('rekomendasi', $plain)->assertTableActionHidden('cabut_rekomendasi', $plain)
                 ->assertTableActionVisible('cabut_rekomendasi', $endorsed)

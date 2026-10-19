@@ -406,6 +406,7 @@ footer.site #kontak a { overflow-wrap: anywhere; }
 .co-points { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; margin-top: 30px; border-top: 1px solid var(--line); }
 .co-points div { padding: 20px 20px 20px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 36px 1fr; gap: 12px; }
 .co-points .ph-icon { font-size: 26px; }
+.co-points div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .co-points > div > span > b { display: block; font-size: 17px; } /* the point title only, not bold text inside the description */
 .co-points span { color: var(--muted); font-size: 14.5px; }
 @media (max-width: 860px) { .co-hero, .co-points { grid-template-columns: 1fr; } }
@@ -744,6 +745,17 @@ html.no-scroll { overflow: hidden; }
 .btn-danger:hover { filter: brightness(1.08); }
 
 .b-endorsed { background: #1E6FB0; color: #fff; }
+.b-verified { background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); }
+.b-unverified { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.skk-notice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line-strong); background: var(--surface); padding: 12px 14px; border-radius: var(--r); font-size: 14px; margin-bottom: 16px; }
+.skk-notice > .ph { font-size: 20px; flex: none; margin-top: 1px; }
+.skk-notice.is-ok { border-color: var(--ok); }
+.skk-notice.is-ok > .ph { color: var(--ok); }
+.skk-notice.is-wait > .ph { color: var(--warn); }
+.skk-notice.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+.skk-notice.is-bad > .ph { color: var(--bad); }
+.skk-notice p { margin: 2px 0 0; }
+.skk-line { margin: 6px 0 0; }
 .credit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-top: 20px; }
 .credit-balance { display: grid; gap: 6px; }
 @media (max-width: 760px) { .credit-grid { grid-template-columns: 1fr; } }

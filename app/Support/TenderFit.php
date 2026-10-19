@@ -10,7 +10,7 @@ use App\Models\TalentEducation;
 /**
  * How a talent compares with the requirements of one tender position (Tender Proyek, war_tender). Informational
  * only: it never blocks applying (the audience rule does that). Only requirements the position sets are checked;
- * only certificates still valid count. Pendidikan: a finished study (with a graduation year) of the same or a
+ * only certificates still valid count, and with skk_verification only a verified SKK. Pendidikan: a finished study (with a graduation year) of the same or a
  * higher jenjang whose jurusan matches. Expects $talent->certifications and $talent->educations loaded.
  */
 final class TenderFit
@@ -19,6 +19,7 @@ final class TenderFit
         'pendidikan' => ['Pendidikan sesuai', 'Belum memenuhi pendidikan'],
         'skk' => ['Sesuai SKK', 'Belum memenuhi SKK'],
         'jenjang' => ['Jenjang cukup', 'Belum memenuhi jenjang'],
+        'skk_unverified' => ['SKK belum diverifikasi', 'SKK belum diverifikasi'],
         'pengalaman' => ['Pengalaman cukup', 'Belum memenuhi pengalaman'],
     ];
 
@@ -31,12 +32,17 @@ final class TenderFit
         if (filled($position->education) && ($ok = self::education($position->education, $talent)) !== null) {
             $checks['pendidikan'] = $ok;
         }
-        if (filled($position->skk_field)) {
-            $field = mb_strtolower(trim($position->skk_field));
-            $checks['skk'] = $certs->contains(fn (Certification $c) => mb_strtolower(trim($c->jabatan_kerja)) === $field);
-        }
-        if ($position->skk_level) {
-            $checks['jenjang'] = (int) $certs->max('jenjang') >= $position->skk_level;
+        if ((filled($position->skk_field) || $position->skk_level) && $certs->isNotEmpty() && ! $talent->skkCounts()) {
+            // Not checked by the admin yet (or rejected): the SKK cannot vouch for a requirement.
+            $checks['skk_unverified'] = false;
+        } else {
+            if (filled($position->skk_field)) {
+                $field = mb_strtolower(trim($position->skk_field));
+                $checks['skk'] = $certs->contains(fn (Certification $c) => mb_strtolower(trim($c->jabatan_kerja)) === $field);
+            }
+            if ($position->skk_level) {
+                $checks['jenjang'] = (int) $certs->max('jenjang') >= $position->skk_level;
+            }
         }
         if ($position->experience_years) {
             $checks['pengalaman'] = (int) $talent->experienceYears() >= $position->experience_years;

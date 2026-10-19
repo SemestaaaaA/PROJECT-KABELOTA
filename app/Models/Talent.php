@@ -34,7 +34,35 @@ class Talent extends Model
             'gpa' => 'decimal:2',
             'is_visible' => 'boolean',
             'endorsed_at' => 'datetime',
+            'skk_verified_at' => 'datetime',
         ];
+    }
+
+    /** Admin checked the registration number on the LPJK site (skk_verification). */
+    public function isSkkVerified(): bool
+    {
+        return $this->skk_verified_at !== null;
+    }
+
+    /**
+     * Whether the SKK counts in jenjang filters, sorting and TenderFit. With admin verification only a verified
+     * SKK counts; without it (basic) the self-declared SKK counts, as there is no check to wait for.
+     */
+    public function skkCounts(): bool
+    {
+        return $this->isSkkVerified() || ! Package::has('skk_verification');
+    }
+
+    /** Talents waiting for the admin LPJK check: an SKK, not verified and not rejected. */
+    public function scopeSkkQueue(Builder $query): Builder
+    {
+        return $query->whereHas('certifications')->whereNull('skk_verified_at')->whereNull('skk_review_note');
+    }
+
+    /** Talents whose SKK counts (see skkCounts()). */
+    public function scopeSkkCounted(Builder $query): Builder
+    {
+        return $query->when(Package::has('skk_verification'), fn ($q) => $q->whereNotNull('skk_verified_at'));
     }
 
     /** "Direkomendasikan HMTS" (endorsement). False outside a package with the feature; the data stays. */
@@ -146,6 +174,7 @@ class Talent extends Model
         return $query
             ->where('is_visible', true)
             ->when($f['direkomendasikan'] ?? null, fn ($q) => $q->whereNotNull('endorsed_at'))
+            ->when($f['terverifikasi'] ?? null, fn ($q) => $q->whereNotNull('skk_verified_at')->whereHas('certifications'))
             // Also finds typed-in values ("Lainnya"): concentration, software, jabatan kerja, jurusan.
             ->when($f['q'] ?? null, fn ($q, $term) => $q->where(function ($w) use ($term) {
                 foreach (['name', 'headline', 'concentration', 'skills'] as $column) {
@@ -167,7 +196,8 @@ class Talent extends Model
             ->when($f['pendidikan'] ?? null, fn ($q, $level) => $q
                 ->whereHas('educations', fn ($e) => $e->where('level', $level))
                 ->whereDoesntHave('educations', fn ($e) => $e->whereIn('level', array_slice(array_keys(config('kabelota.education_levels')), TalentEducation::rankOf($level)))))
-            ->when($f['jenjang'] ?? null, fn ($q, $levels) => $q->whereHas('certifications', fn ($c) => $c->whereIn('jenjang', (array) $levels)))
+            // An unverified SKK is shown (labelled) but does not meet a jenjang requirement.
+            ->when($f['jenjang'] ?? null, fn ($q, $levels) => $q->skkCounted()->whereHas('certifications', fn ($c) => $c->whereIn('jenjang', (array) $levels)))
             ->when($f['pengalaman'] ?? null, fn ($q, $min) => $q->where('experience_since', '<=', now()->year - (int) $min))
             ->when($f['lokasi'] ?? null, fn ($q, $loc) => $q->where(fn ($w) => $w
                 ->where('city', $loc)

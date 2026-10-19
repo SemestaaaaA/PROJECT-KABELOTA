@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Talent\Widgets;
 
 use App\Models\Talent;
+use App\Support\Package;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -25,17 +26,23 @@ class TalentStats extends StatsOverviewWidget
 
         $total = (int) $c->total;
         $withCv = (int) $c->with_cv;
+        // Same condition as the "SKK perlu dicek" tab and filter (Talent::skkQueue).
+        $queue = Package::has('skk_verification') ? Talent::skkQueue()->count() : null;
 
-        return [
+        return array_values(array_filter([
             Stat::make('Total talenta', $total)
                 ->description((int) $c->alumni.' alumni · '.(int) $c->students.' mahasiswa')
                 ->icon(Heroicon::OutlinedUserGroup),
             Stat::make('Tersedia', (int) $c->available)
                 ->description('siap bekerja sekarang')
                 ->icon(Heroicon::OutlinedCheckCircle),
+            $queue === null ? null : Stat::make('SKK perlu dicek', $queue)
+                ->description($queue ? 'cek nomor registrasi di situs LPJK' : 'tidak ada antrean')
+                ->color($queue ? 'warning' : 'gray')
+                ->icon(Heroicon::OutlinedIdentification),
             Stat::make('Punya CV', ($total ? round($withCv / $total * 100) : 0).'%')
                 ->description("$withCv dari $total")
                 ->icon(Heroicon::OutlinedDocumentText),
-        ];
+        ]));
     }
 }

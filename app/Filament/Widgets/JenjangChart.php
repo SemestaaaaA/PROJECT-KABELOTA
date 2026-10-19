@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Certification;
 use App\Models\Talent;
+use App\Support\Package;
 use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 
@@ -25,8 +26,12 @@ class JenjangChart extends ChartWidget
     {
         $withSkk = Talent::whereHas('certifications')->count();
         $expired = Certification::whereDate('expires_at', '<', today())->count();
+        if (! Package::has('skk_verification')) {
+            return $withSkk.' alumni ber-SKK · '.$expired.' SKK kedaluwarsa';
+        }
+        $verified = Talent::whereHas('certifications')->whereNotNull('skk_verified_at')->count();
 
-        return $withSkk.' alumni ber-SKK · '.$expired.' SKK kedaluwarsa';
+        return $withSkk.' alumni ber-SKK · '.($withSkk ? round($verified / $withSkk * 100) : 0).'% terverifikasi · '.$expired.' SKK kedaluwarsa';
     }
 
     protected function getType(): string

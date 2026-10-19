@@ -109,6 +109,7 @@ class WarTenderCompanyFlowTest extends TestCase
         $tender = $this->live();
         $position = $this->position($tender, 'Ahli Struktur');
         [, $talent] = $this->talent('Sari Cocok');
+        $talent->update(['skk_verified_at' => now()]);
         Certification::create(['talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Teknik Bangunan Gedung', 'jenjang' => 8, 'issued_at' => today()->subYear(), 'expires_at' => today()->addYear()]);
         $app = $this->application($position, $talent, 'ditinjau');
         $url = route('company.tenders.applicants', [$tender, $position]);

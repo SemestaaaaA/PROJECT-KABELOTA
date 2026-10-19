@@ -51,7 +51,7 @@ class ProfileEducationTest extends TestCase
         $user = $this->user();
         $this->save($user, [
             'concentration' => self::OTHER, 'concentration_other' => "  Teknik\u{200B} Pantai\t ",
-            'skk' => [['jabatan_kerja' => self::OTHER, 'jabatan_kerja_other' => 'Ahli Teknik Lingkungan', 'jenjang' => 7, 'expires_at' => now()->addYear()->toDateString()]],
+            'skk' => [['jabatan_kerja' => self::OTHER, 'jabatan_kerja_other' => 'Ahli Teknik Lingkungan', 'jenjang' => 7, 'registration_number' => 'SKK-UJI-9', 'expires_at' => now()->addYear()->toDateString()]],
             'skills' => ['AutoCAD'], 'skills_other' => 'Plaxis, autocad; GeoStudio, plaxis, <b>Tebal</b>',
         ])->assertSessionHasNoErrors();
 
@@ -70,7 +70,8 @@ class ProfileEducationTest extends TestCase
         auth()->logout();
         $this->get(route('talents.show', $talent))->assertOk()->assertSee('Teknik Pantai')->assertSee('Ahli Teknik Lingkungan')->assertSee('Plaxis')
             ->assertSee('&lt;b&gt;Tebal&lt;/b&gt;', false)->assertDontSee('<b>Tebal</b>', false);
-        $this->get('/talenta')->assertOk()->assertSee('Ahli Teknik Lingkungan');
+        // Searched: an unverified SKK sorts like no SKK, so on a seeded database it may not be on page 1.
+        $this->get('/talenta?q=Teknik+Lingkungan')->assertOk()->assertSee('Ahli Teknik Lingkungan');
     }
 
     public function test_choices_reject_tampering_empty_and_too_long_text(): void

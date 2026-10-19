@@ -105,7 +105,7 @@ class AdminAlertsTest extends TestCase
         $this->assertSame(0, $this->admin()->notifications()->count());
     }
 
-    public function test_saving_skk_raises_no_alert(): void
+    public function test_changed_skk_raises_an_alert(): void
     {
         Storage::fake('public');
         Storage::fake('local');
@@ -115,11 +115,13 @@ class AdminAlertsTest extends TestCase
             'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
             'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'expires_at' => now()->addYears(2)->toDateString()]],
+            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => 'SKK-001', 'expires_at' => now()->addYears(2)->toDateString()]],
         ])->assertSessionHasNoErrors();
 
-        // SKK is self-declared now: no admin review, so no bell.
-        $this->assertSame(0, $this->admin()->notifications()->count());
+        // The admin checks the registration number on the LPJK site; the bell never carries the number.
+        $this->assertStringContainsString('SKK', $this->latestAdminTitle());
+        $this->assertStringContainsString('Sari Uji', $this->admin()->notifications()->latest()->first()->data['body']);
+        $this->assertStringNotContainsString('SKK-001', json_encode($this->admin()->notifications()->first()->data));
     }
 
     public function test_contact_messages_track_read_state(): void

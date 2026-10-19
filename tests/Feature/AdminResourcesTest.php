@@ -239,36 +239,37 @@ class AdminResourcesTest extends TestCase
         $madya = $this->talent(['cv_path' => 'cv/a.pdf'], 8);
         $expired = $this->talent(['cv_path' => 'cv/b.pdf'], 5, today()->subDay()->toDateString());
         $hidden = $this->talent(['is_visible' => false]);
+        // The list opens on the "SKK perlu dicek" tab while the seeded queue has items.
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('jenjang', [8, 9])
             ->assertCanSeeTableRecords([$madya])
             ->assertCanNotSeeTableRecords([$expired, $hidden]);
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('skk_expired')
             ->assertCanSeeTableRecords([$expired])
             ->assertCanNotSeeTableRecords([$madya, $hidden]);
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('has_cv', false)
             ->assertCanSeeTableRecords([$hidden])
             ->assertCanNotSeeTableRecords([$madya, $expired]);
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('is_visible', false)
             ->assertCanSeeTableRecords([$hidden])
             ->assertCanNotSeeTableRecords([$madya, $expired]);
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('city', 'Kota Uji Satu')
             ->assertCanSeeTableRecords([$madya, $expired, $hidden]);
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('availability', $madya->availability->value)
             ->assertCanSeeTableRecords([$madya]);
 
-        Livewire::test(ListTalent::class)
+        Livewire::test(ListTalent::class)->set('activeTab', 'semua')
             ->filterTable('concentration', $madya->concentration)
             ->assertCanSeeTableRecords([$madya]);
     }

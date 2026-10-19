@@ -9,9 +9,12 @@ class Certification extends Model
 {
     protected $guarded = [];
 
+    /** Only for the admin LPJK check: never in JSON, company views or search (the owner's export shows it). */
+    protected $hidden = ['registration_number'];
+
     protected function casts(): array
     {
-        return ['issued_at' => 'date', 'expires_at' => 'date'];
+        return ['issued_at' => 'date', 'expires_at' => 'date', 'registration_number' => 'encrypted'];
     }
 
     public function talent(): BelongsTo

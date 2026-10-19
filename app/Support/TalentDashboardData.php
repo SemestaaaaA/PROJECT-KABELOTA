@@ -16,6 +16,20 @@ class TalentDashboardData
 
     public function __construct(public Talent $talent) {}
 
+    /** SKK check state for the dashboard notice: verified, rejected or pending; null without an SKK or the feature. */
+    public function skk(): ?string
+    {
+        if (! Package::has('skk_verification') || ! $this->talent->certifications()->exists()) {
+            return null;
+        }
+
+        return match (true) {
+            $this->talent->isSkkVerified() => 'verified',
+            (bool) $this->talent->skk_review_note => 'rejected',
+            default => 'pending',
+        };
+    }
+
     /**
      * Job offers still waiting for the talent's answer (deadline in the future), from both paths.
      * The button opens the inbox that holds the offer with the nearest deadline.

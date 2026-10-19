@@ -278,7 +278,8 @@ class WarTenderTalentTest extends TestCase
 
     public function test_fit_checks_compare_skk_jenjang_and_experience(): void
     {
-        [, $talent] = $this->talent('alumni', ['experience_since' => now()->year - 6]);
+        // A verified SKK (skk_verification): an unverified one shows "SKK belum diverifikasi" (SkkVerificationTest).
+        [, $talent] = $this->talent('alumni', ['experience_since' => now()->year - 6, 'skk_verified_at' => now()]);
         $talent->certifications()->create(['jabatan_kerja' => 'Ahli Teknik Bangunan Gedung', 'jenjang' => 7, 'issued_at' => today()->subYear(), 'expires_at' => today()->addYears(2)]);
         $talent->load('certifications');
         $position = fn (array $a) => new JobPosting($a + ['skk_field' => null, 'skk_level' => null, 'experience_years' => null]);

@@ -30,6 +30,22 @@
     </div>
     <x-talent-tabs />
 
+    @switch($d->skk())
+        @case('rejected')
+            <div class="skk-notice is-bad" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>
+                <div><b>SKK ditolak, perbaiki</b><p>Alasan admin: {{ $talent->skk_review_note }}</p>
+                    <p>Selama belum terverifikasi, SKK Anda tampil sebagai Belum diverifikasi dan tidak dihitung di filter jenjang. <a class="textlink" href="{{ route('profile.edit', ['langkah' => 3]) }}">Perbaiki data SKK</a></p></div></div>
+            @break
+        @case('pending')
+            <div class="skk-notice is-wait" role="status"><i class="ph ph-hourglass-medium" aria-hidden="true"></i>
+                <div><b>SKK menunggu verifikasi admin</b><p>Admin mengecek nomor registrasi Anda di situs LPJK. Sementara itu SKK tampil sebagai Belum diverifikasi.</p></div></div>
+            @break
+        @case('verified')
+            <div class="skk-notice is-ok" role="status"><i class="ph ph-seal-check" aria-hidden="true"></i>
+                <div><b>SKK terverifikasi</b><p>Nomor registrasi Anda sudah dicek admin di situs LPJK. Kalau data SKK diubah, admin akan mengecek ulang.</p></div></div>
+            @break
+    @endswitch
+
     <div class="bento tbento">
         <section @class(['bento-card', 'wide', 'alert' => $jobOffers['pending']]) aria-labelledby="t-joboffers">
             <div class="bento-head"><i class="ph ph-handshake bento-ic" aria-hidden="true"></i><h2 id="t-joboffers" class="lbl">Tawaran kerja menunggu jawaban</h2></div>

@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Availability;
+use App\Filament\Resources\Talent\TalentResource;
 use App\Models\Talent;
 use App\Models\TalentEducation;
+use App\Support\AdminAlerts;
 use App\Support\ImageStore;
+use App\Support\Package;
 use App\Support\ProfileChoices;
+use App\Support\SkkReview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -39,6 +43,9 @@ class ProfileController extends Controller
         // Alumni give the graduation year in riwayat pendidikan; the old single field still counts when posted.
         $eduYear = collect((array) $request->input('educations'))->contains(fn ($e) => is_array($e) && filled($e['major'] ?? null) && filled($e['graduation_year'] ?? null));
 
+        // The registration number is only collected for the admin LPJK check (skk_verification).
+        $skkCheck = Package::has('skk_verification');
+
         $data = $request->validate([
             'type' => ['required', Rule::in(['alumni', 'mahasiswa'])],
             'name' => ['required', 'string', 'max:80'],
@@ -61,12 +68,16 @@ class ProfileController extends Controller
             'experience_since' => [Rule::requiredIf($alumni), 'nullable', 'integer', 'between:1990,'.$year],
             'semester' => [Rule::requiredIf(! $alumni), 'nullable', 'integer', 'between:1,14'],
             'thesis_topic' => ['nullable', 'string', 'max:160'],
-            // One SKK per talent (the highest or most relevant). No registration number and no scan (UU PDP).
+            // One SKK per talent (the highest or most relevant). No scan (UU PDP); the registration number is
+            // required with an SKK when the admin checks it on the LPJK site, and not collected otherwise.
             'skk' => ['array', 'max:1'],
             'skk.*.jabatan_kerja' => ['nullable', 'string', ProfileChoices::rule('jabatan_kerja')],
             'skk.*.jabatan_kerja_other' => ["exclude_unless:skk.*.jabatan_kerja,{$other}", 'required', 'string', 'max:'.ProfileChoices::LIMITS['jabatan_kerja']],
             'skk.*.jenjang' => ['nullable', 'required_with:skk.*.jabatan_kerja', Rule::in(array_keys(config('kabelota.jenjang')))],
             'skk.*.expires_at' => ['nullable', 'required_with:skk.*.jabatan_kerja', 'date'],
+            'skk.*.registration_number' => $skkCheck
+                ? ['nullable', 'required_with:skk.*.jabatan_kerja,skk.*.jenjang', 'string', 'max:60', 'regex:/^[\pL\pN][\pL\pN .\/-]*$/u']
+                : ['exclude'],
             'projects' => ['array'],
             'projects.*.name' => ['nullable', 'string', 'max:160'],
             'projects.*.position' => ['nullable', 'required_with:projects.*.name', 'string', 'max:80'],
@@ -96,6 +107,8 @@ class ProfileController extends Controller
             'concentration_other.required' => 'Tulis konsentrasi Anda.',
             'skk.*.jabatan_kerja.in' => 'Pilih jabatan kerja dari daftar, atau pilih Lainnya lalu tulis sendiri.',
             'skk.*.jabatan_kerja_other.required' => 'Tulis jabatan kerja SKK Anda.',
+            'skk.*.registration_number.required_with' => 'Isi nomor registrasi SKK supaya admin bisa mengeceknya di situs LPJK.',
+            'skk.*.registration_number.regex' => 'Nomor registrasi hanya boleh berisi huruf, angka, spasi, titik, tanda hubung (-), dan garis miring (/).',
             'skills_custom.max' => 'Keahlian lain paling banyak '.ProfileChoices::MAX_CUSTOM_SKILLS.' item.',
             'skills_custom.*.max' => 'Setiap keahlian lain paling panjang '.ProfileChoices::LIMITS['skill'].' karakter.',
             'graduation_year.required' => 'Isi tahun lulus pada riwayat pendidikan.',
@@ -108,7 +121,7 @@ class ProfileController extends Controller
         ], [
             'name' => 'nama lengkap', 'phone' => 'nomor HP', 'city' => 'domisili', 'concentration' => 'konsentrasi',
             'gpa' => 'IPK', 'graduation_year' => 'tahun lulus', 'experience_since' => 'mulai bekerja', 'semester' => 'semester',
-            'skk.*.jenjang' => 'jenjang', 'skk.*.expires_at' => 'masa berlaku', 'concentration_other' => 'konsentrasi',
+            'skk.*.jenjang' => 'jenjang', 'skk.*.expires_at' => 'masa berlaku', 'skk.*.registration_number' => 'nomor registrasi SKK', 'concentration_other' => 'konsentrasi',
             'skk.*.jabatan_kerja_other' => 'jabatan kerja', 'skills_other' => 'keahlian lain',
             'educations.*.level' => 'jenjang', 'educations.*.major' => 'jurusan', 'educations.*.major_other' => 'jurusan',
             'educations.*.institution' => 'universitas', 'educations.*.graduation_year' => 'tahun lulus',
@@ -117,13 +130,17 @@ class ProfileController extends Controller
             'photo' => 'foto', 'cv' => 'CV', 'transcript' => 'transkrip',
         ]);
 
-        $talent = DB::transaction(function () use ($data, $alumni, $request) {
+        $skkChanged = false;
+        $talent = DB::transaction(function () use ($data, $alumni, $request, $skkCheck, &$skkChanged) {
             $talent = Talent::where('user_id', $request->user()->id)->first() ?? new Talent([
                 'user_id' => $request->user()->id,
                 'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
             ]);
             $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
-                ->map(fn ($c) => ['jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at']]);
+                ->map(fn ($c) => [
+                    'jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at'],
+                    'registration_number' => $skkCheck ? preg_replace('/\s+/u', ' ', trim($c['registration_number'])) : null,
+                ]);
             $concentration = ProfileChoices::resolve($data['concentration'], $data['concentration_other'] ?? null);
             $educations = collect($data['educations'] ?? [])->filter(fn ($e) => filled($e['major'] ?? null))->values()
                 ->map(fn ($e, $i) => [
@@ -168,11 +185,16 @@ class ProfileController extends Controller
             }
             $talent->save();
 
-            $talent->certifications()->delete();
-            if ($alumni) {
-                foreach ($skk as $c) {
+            // Rows are only replaced when the SKK changed, so an unchanged SKK keeps its verification and its
+            // place in the admin queue (oldest first). Any change needs a fresh LPJK check.
+            $wanted = $alumni ? $skk->values() : collect();
+            if (SkkReview::signature($talent) !== SkkReview::signatureOf($wanted)) {
+                $talent->certifications()->delete();
+                foreach ($wanted as $c) {
                     $talent->certifications()->create($c + ['issued_at' => now()->subYear()->toDateString()]);
                 }
+                $talent->update(['skk_verified_at' => null, 'skk_review_note' => null]);
+                $skkChanged = $wanted->isNotEmpty();
             }
 
             // Only sent by the profile form; a post without the field keeps the rows (like the status switch).
@@ -192,6 +214,10 @@ class ProfileController extends Controller
 
             return $talent;
         });
+
+        if ($skkChanged) {
+            AdminAlerts::send('skk_review', 'SKK perlu dicek', "{$talent->name} memperbarui data SKK.", TalentResource::getUrl('index'));
+        }
 
         return redirect()->route('talents.show', $talent)->with('status', 'Profil tersimpan. Beginilah tampilan profil Anda di mata perusahaan.');
     }
@@ -246,7 +272,7 @@ class ProfileController extends Controller
 
         $request->merge(array_filter([
             'concentration_other' => ProfileChoices::clean($request->input('concentration_other')),
-            'skk' => $rows('skk', ['jabatan_kerja_other']),
+            'skk' => $rows('skk', ['jabatan_kerja_other', 'registration_number']),
             'educations' => $rows('educations', ['major_other', 'institution']),
         ], fn ($v) => $v !== null) + ['skills_custom' => ProfileChoices::parseSkills($request->input('skills_other'))]);
     }
