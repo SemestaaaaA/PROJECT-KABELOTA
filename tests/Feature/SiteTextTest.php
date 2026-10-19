@@ -322,7 +322,7 @@ class SiteTextTest extends TestCase
         '/tentang' => 'Kenapa HMTS memulai ini',
         '/untuk-talenta' => 'Profil Anda dicari perusahaan konstruksi Sulawesi Tengah.',
         '/untuk-perusahaan' => 'Tenaga ahli lokal untuk tender Anda.',
-        '/kontak' => 'Pertanyaan, kerja sama, atau kendala akun. Admin membalas di hari kerja.',
+        '/kontak' => 'Pertanyaan soal Kabelota, lowongan, atau Tender Proyek? Isi formulir, kami membalas dalam 1 hari kerja.',
     ];
 
     public function test_pages_render_the_defaults_for_guests_without_editor_markup(): void

@@ -28,6 +28,7 @@ class AdminContactTest extends TestCase
 
     public function test_contact_page_and_footer_show_admin_email_and_whatsapp(): void
     {
+        $this->member();
         $this->get('/kontak')->assertOk()
             ->assertSee('href="mailto:kabelota.treasure@gmail.com"', false)
             ->assertSee('href="https://wa.me/62895402450029"', false)

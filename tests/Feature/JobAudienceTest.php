@@ -134,6 +134,7 @@ class JobAudienceTest extends TestCase
 
     public function test_badges_on_cards_detail_and_company_list(): void
     {
+        $this->member();
         $alumniOnly = $this->openJob('alumni');
         $both = $this->openJob('semua');
 
@@ -161,6 +162,7 @@ class JobAudienceTest extends TestCase
 
     public function test_filter_on_lowongan_and_existing_filters_still_work(): void
     {
+        $this->member();
         $alumniOnly = $this->openJob('alumni');
         $studentsOnly = $this->openJob('mahasiswa', 'magang');
         $both = $this->openJob('semua');

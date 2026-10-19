@@ -95,7 +95,9 @@ class WarTenderTalentTest extends TestCase
         $this->get('/lowongan')->assertOk()->assertSee('Tender Proyek')->assertSee(route('tenders.index'));
         $this->get('/tender')->assertOk()->assertSee('Konsultan MK RSUD Undata')->assertSee('Gedung Rawat Inap')
             ->assertSee('16 orang')->assertSee('12 posisi')->assertSee(route('companies.show', $tender->company));
-        $this->get(route('tenders.show', $tender))->assertOk()
+        // The detail needs an account: guests get the list with the login popup.
+        $this->get(route('tenders.show', $tender))->assertRedirect(route('tenders.index'))->assertSessionHas('open_auth', 'masuk');
+        $this->member()->get(route('tenders.show', $tender))->assertOk()
             ->assertSee('Konsultan MK RSUD Undata')
             ->assertSee(Tender::GROUPS['ahli'])->assertSee(Tender::GROUPS['sub_ahli'])->assertSee(Tender::GROUPS['pendukung'])
             ->assertSee('Tim Leader MK')->assertSee('Madya')->assertSee('Ahli Manajemen Konstruksi')
@@ -105,6 +107,7 @@ class WarTenderTalentTest extends TestCase
 
     public function test_only_live_tenders_of_verified_companies_are_visible(): void
     {
+        $this->member();
         $live = $this->live(['title' => 'Tender Tayang']);
         $hidden = [
             $this->makeTender(attributes: ['title' => 'Tender Draf']),
@@ -188,6 +191,7 @@ class WarTenderTalentTest extends TestCase
 
     public function test_cards_warn_in_the_last_week_and_show_fill_progress(): void
     {
+        $this->member();
         $tender = $this->live(['title' => 'Tender Hampir Tutup']);
         $this->get('/tender')->assertOk()->assertSee('data-days-left="30"', false)
             ->assertDontSee('days-chip is-soon', false)->assertDontSee('data-progress', false);

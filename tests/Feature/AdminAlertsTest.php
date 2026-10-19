@@ -54,7 +54,7 @@ class AdminAlertsTest extends TestCase
 
     public function test_contact_message_raises_an_alert(): void
     {
-        $this->post('/kontak', ['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.']);
+        $this->member()->post('/kontak', ['topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.'])->assertSessionHasNoErrors();
 
         $this->assertStringContainsString('Pesan kontak', $this->latestAdminTitle());
     }
@@ -157,7 +157,8 @@ class AdminAlertsTest extends TestCase
 
     public function test_alert_text_from_user_input_cannot_inject_links(): void
     {
-        $this->post('/kontak', ['name' => '<a href="https://evil.example/x">klik</a>', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo <a href="https://evil.example/y">di sini</a> ya.'])
+        $this->actingAs(User::factory()->create(['role' => 'talenta', 'name' => '<a href="https://evil.example/x">klik</a>']))
+            ->post('/kontak', ['topic' => 'Pertanyaan umum', 'message' => 'Halo <a href="https://evil.example/y">di sini</a> ya.'])
             ->assertSessionHasNoErrors();
 
         $data = $this->admin()->notifications()->latest()->firstOrFail()->data;

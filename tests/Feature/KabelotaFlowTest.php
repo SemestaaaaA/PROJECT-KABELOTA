@@ -49,7 +49,10 @@ class KabelotaFlowTest extends TestCase
     {
         $this->get('/')->assertOk()->assertSee('membangun daerahnya', false);
         $this->get('/talenta')->assertOk()->assertSee('talenta cocok');
-        $this->get('/talenta?view=list')->assertOk()->assertSee('<table', false);
+        // Guests get the limited grid only; the list view needs an account.
+        $this->get('/talenta?view=list')->assertOk()->assertDontSee('<table', false);
+        $this->member()->get('/talenta?view=list')->assertOk()->assertSee('<table', false);
+        auth()->logout();
         $this->get('/lowongan')->assertOk();
         $this->get('/tentang')->assertOk()->assertSee('Kenapa HMTS');
         $this->get('/kontak')->assertOk()->assertSee('hmts.tadulako');
@@ -58,6 +61,7 @@ class KabelotaFlowTest extends TestCase
 
     public function test_search_filters_by_jabatan_and_jenjang(): void
     {
+        $this->member();
         $response = $this->get('/talenta?view=list&jabatan=Ahli+Teknik+Jalan&jenjang[]=9');
         $expected = Talent::search(['jabatan' => 'Ahli Teknik Jalan', 'jenjang' => [9]])->get();
         $other = Talent::whereDoesntHave('certifications', fn ($q) => $q->where('jabatan_kerja', 'Ahli Teknik Jalan'))->first();
@@ -125,6 +129,7 @@ class KabelotaFlowTest extends TestCase
 
     public function test_profile_never_exposes_contact_details(): void
     {
+        $this->member();
         $talent = Talent::first();
 
         $this->get(route('talents.show', $talent))->assertOk()->assertDontSee($talent->phone)->assertDontSee($talent->email);
@@ -187,7 +192,7 @@ class KabelotaFlowTest extends TestCase
 
     public function test_contact_form_stores_message(): void
     {
-        $this->post('/kontak', ['name' => 'Rina', 'email' => 'x'])->assertSessionHasErrors(['email', 'message']);
+        $this->member()->post('/kontak', ['name' => 'Rina', 'email' => 'x', 'phone' => 'bukan nomor'])->assertSessionHasErrors(['phone', 'message']);
         $this->post('/kontak', ['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Halo, mau tanya soal pilot.'])
             ->assertRedirect('/kontak');
         $this->assertDatabaseCount('contact_messages', 1);
@@ -444,6 +449,7 @@ class KabelotaFlowTest extends TestCase
 
     public function test_job_detail_company_page_and_legal_pages(): void
     {
+        $this->member();
         $job = JobPosting::open()->with('company')->firstOrFail();
 
         $this->get(route('jobs.show', $job))->assertOk()->assertSee(e($job->title), false)->assertSee($job->company->name);
@@ -499,7 +505,7 @@ class KabelotaFlowTest extends TestCase
             ->assertSee('class="nav-progress"', false);
 
         $this->get('/talenta')->assertSee('data-skeleton="talent:9"', false);
-        $this->get('/talenta?view=list')->assertSee('data-skeleton="row:8"', false);
+        $this->member()->get('/talenta?view=list')->assertSee('data-skeleton="row:8"', false);
         $this->get('/lowongan')->assertSee('data-skeleton="job:6"', false);
 
         // Error pages use their own light layout without the loader.
@@ -508,6 +514,7 @@ class KabelotaFlowTest extends TestCase
 
     public function test_talent_search_sorting_quick_filters_and_summary(): void
     {
+        $this->member();
         $this->get('/talenta')->assertOk()
             ->assertSee('Tersedia sekarang')->assertSee('Ahli Muda ke atas')->assertSee('Paling relevan')
             ->assertSee(Talent::where('type', 'alumni')->count().' alumni', false);

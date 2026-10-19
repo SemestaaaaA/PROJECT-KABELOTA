@@ -146,6 +146,7 @@ class TalentDashboardTest extends TestCase
 
     public function test_dashboard_url_does_not_clash_with_public_profiles(): void
     {
+        $this->member();
         [, $talent] = $this->talent();
         $talent->update(['is_visible' => true]);
 

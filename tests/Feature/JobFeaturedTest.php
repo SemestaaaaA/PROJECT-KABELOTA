@@ -150,6 +150,7 @@ class JobFeaturedTest extends TestCase
 
     public function test_featured_frame_shows_on_list_home_company_page_and_detail(): void
     {
+        $this->member();
         $this->postJob(['featured' => '1'])->assertSessionHasNoErrors();
         $job = $this->job();
         $this->approve($job);
@@ -161,7 +162,7 @@ class JobFeaturedTest extends TestCase
             $this->assertStringContainsString('<span class="badge b-featured"><i class="ph ph-star" aria-hidden="true"></i> Disorot</span>', $html, $url);
         }
 
-        $this->get(route('jobs.show', $job))->assertOk()->assertSee('<article class="cv is-featured">', false)->assertSee('b-featured', false);
+        $this->member()->get(route('jobs.show', $job))->assertOk()->assertSee('<article class="cv is-featured">', false)->assertSee('b-featured', false);
 
         $job->update(['featured_until' => today()->subDay()]);
         $this->get(route('jobs.show', $job))->assertDontSee('cv is-featured', false);

@@ -26,8 +26,9 @@ class SecurityTest extends TestCase
         $contact = ['name' => 'Bot', 'email' => 'bot@spam.test', 'topic' => 'Pertanyaan umum', 'message' => 'Beli obat murah sekarang juga.'];
         $before = ContactMessage::count();
 
-        $this->post('/kontak', $contact + ['kb_trap' => 'http://spam.test'])->assertSessionHasErrors('kb_trap');
+        $this->member()->post('/kontak', $contact + ['kb_trap' => 'http://spam.test'])->assertSessionHasErrors('kb_trap');
         $this->assertSame($before, ContactMessage::count());
+        auth()->logout();
 
         $this->post('/daftar', ['role' => 'talenta', 'name' => 'Bot', 'email' => 'bot@spam.test', 'password' => 'rahasia123', 'consent' => '1', 'kb_trap' => 'x'])
             ->assertSessionHasErrorsIn('register', 'kb_trap');
@@ -59,6 +60,7 @@ class SecurityTest extends TestCase
 
     public function test_back_link_never_points_to_another_site(): void
     {
+        $this->member();
         $talent = Talent::firstOrFail();
 
         $this->get(route('talents.show', $talent), ['referer' => 'https://evil.example/phish'])
@@ -134,7 +136,8 @@ class SecurityTest extends TestCase
         Notification::fake();
         config(['kabelota.ops_email' => 'ops@contoh.id']);
 
-        $this->post('/kontak', ['name' => 'Rina', 'email' => 'rina@contoh.id', 'topic' => 'Pertanyaan umum', 'message' => 'Apakah mahasiswa semester 5 boleh daftar?', 'kb_trap' => ''])
+        $this->actingAs(User::factory()->create(['role' => 'talenta', 'email' => 'rina@contoh.id']))
+            ->post('/kontak', ['topic' => 'Pertanyaan umum', 'message' => 'Apakah mahasiswa semester 5 boleh daftar?', 'kb_trap' => ''])
             ->assertRedirect(route('contact'));
 
         $this->assertDatabaseHas('contact_messages', ['email' => 'rina@contoh.id']);

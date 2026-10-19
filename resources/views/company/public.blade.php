@@ -15,8 +15,13 @@
         <div class="empty" style="margin-top:16px">Belum ada lowongan yang sedang tayang.</div>
     @else
         <div class="jobs" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
-            @foreach ($jobs as $job)<x-job-card :job="$job" />@endforeach
+            @foreach ($jobs as $job)
+                @if (auth()->guest() && $loop->index >= \App\Http\Controllers\JobPostingController::GUEST_FULL)<x-guest-locked-card :title="$job->title" kind="lowongan" />@else<x-job-card :job="$job" />@endif
+            @endforeach
         </div>
+        @guest
+            @if ($jobs->count() > \App\Http\Controllers\JobPostingController::GUEST_FULL)<x-guest-more text="Tamu melihat 3 lowongan teratas. Masuk untuk membuka semua lowongan perusahaan ini." />@endif
+        @endguest
     @endif
 </div>
 </x-layouts.app>

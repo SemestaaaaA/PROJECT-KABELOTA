@@ -41,9 +41,15 @@
         </div>
         <h2 class="sr-only">Daftar tender proyek</h2>
         <div class="tender-grid">
-            @foreach ($tenders as $tender)<x-tender-card :tender="$tender" />@endforeach
+            @foreach ($tenders as $tender)
+                @if (auth()->guest() && $loop->index >= \App\Http\Controllers\JobPostingController::GUEST_FULL)<x-guest-locked-card :title="$tender->title" kind="tender" />@else<x-tender-card :tender="$tender" />@endif
+            @endforeach
         </div>
     @endif
-    {{ $tenders->links('pagination::kabelota') }}
+    @guest
+        @if ($tenders->total() > \App\Http\Controllers\JobPostingController::GUEST_FULL)<x-guest-more text="Tamu melihat 3 tender teratas. Masuk untuk membuka semua Tender Proyek, posisi, dan halaman berikutnya." />@endif
+    @else
+        {{ $tenders->links('pagination::kabelota') }}
+    @endguest
 </div>
 </x-layouts.app>

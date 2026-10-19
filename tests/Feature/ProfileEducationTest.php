@@ -48,6 +48,7 @@ class ProfileEducationTest extends TestCase
 
     public function test_typed_in_concentration_jabatan_and_skills_round_trip_and_show_publicly(): void
     {
+        $this->member();
         $user = $this->user();
         $this->save($user, [
             'concentration' => self::OTHER, 'concentration_other' => "  Teknik\u{200B} Pantai\t ",
@@ -67,8 +68,7 @@ class ProfileEducationTest extends TestCase
         $this->get(route('profile.edit'))->assertOk()->assertSee('Teknik Pantai')->assertSee('Plaxis, GeoStudio')->assertSee('Lainnya (isi sendiri)')
             ->assertDontSee('<b>Tebal</b>', false);
 
-        auth()->logout();
-        $this->get(route('talents.show', $talent))->assertOk()->assertSee('Teknik Pantai')->assertSee('Ahli Teknik Lingkungan')->assertSee('Plaxis')
+        $this->member()->get(route('talents.show', $talent))->assertOk()->assertSee('Teknik Pantai')->assertSee('Ahli Teknik Lingkungan')->assertSee('Plaxis')
             ->assertSee('&lt;b&gt;Tebal&lt;/b&gt;', false)->assertDontSee('<b>Tebal</b>', false);
         // Searched: an unverified SKK sorts like no SKK, so on a seeded database it may not be on page 1.
         $this->get('/talenta?q=Teknik+Lingkungan')->assertOk()->assertSee('Ahli Teknik Lingkungan');
@@ -96,6 +96,7 @@ class ProfileEducationTest extends TestCase
 
     public function test_search_filters_have_lainnya_for_typed_in_values_and_q_finds_them(): void
     {
+        $this->member();
         $custom = Talent::factory()->create(['name' => 'Talenta Kustom', 'concentration' => 'Rekayasa Togean', 'skills' => ['Plaxis']]);
         $custom->certifications()->create(['jabatan_kerja' => 'Ahli Teknik Pesisir', 'jenjang' => 7, 'issued_at' => '2024-01-01', 'expires_at' => '2030-01-01']);
         $custom->educations()->create(['level' => 'S1', 'major' => 'Teknik Kelautan', 'graduation_year' => 2015]);
@@ -121,6 +122,7 @@ class ProfileEducationTest extends TestCase
 
     public function test_pendidikan_terakhir_filter_matches_the_highest_level(): void
     {
+        $this->member();
         $s1 = Talent::factory()->create(['name' => 'Hanya Sarjana']);
         $s1->educations()->create(['level' => 'S1', 'major' => 'Teknik Sipil', 'graduation_year' => 2015]);
         $s2 = Talent::factory()->create(['name' => 'Sudah Magister']);
@@ -142,6 +144,7 @@ class ProfileEducationTest extends TestCase
 
     public function test_education_rows_are_saved_recreated_and_shown_with_the_highest_first(): void
     {
+        $this->member();
         $user = $this->user();
         $this->save($user, ['educations' => [
             ['level' => 'S1', 'major' => 'Teknik Sipil', 'institution' => " Universitas\u{200B} Tadulako ", 'graduation_year' => 2016],
@@ -156,8 +159,7 @@ class ProfileEducationTest extends TestCase
         $this->assertSame('S2 Teknik Kelautan, 2020', $talent->highestEducation()->label());
 
         $this->get(route('profile.edit'))->assertOk()->assertSee('Teknik Kelautan')->assertSee('Tambah pendidikan')->assertSee('Riwayat pendidikan');
-        auth()->logout();
-        $this->get('/talenta?q=Sari+Uji')->assertSee('S2 Teknik Kelautan, 2020');
+        $this->member()->get('/talenta?q=Sari+Uji')->assertSee('S2 Teknik Kelautan, 2020');
         $this->get('/talenta?view=list&q=Sari+Uji')->assertSee('S2 Teknik Kelautan');
         $this->get(route('talents.show', $talent))->assertSee('S2 Teknik Kelautan, 2020')->assertSee('Lulus 2016')->assertSee('Universitas Tadulako')
             ->assertDontSee(route('talents.document', [$talent, 'cv']));

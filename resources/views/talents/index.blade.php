@@ -36,10 +36,12 @@
         <form class="filters" id="talent-filters" method="get" action="{{ route('talents.index') }}" x-data="{ open: false }" @change="$el.requestSubmit()" aria-label="Filter talenta">
             <input type="hidden" name="view" value="{{ $view }}">
             <div class="filters-h desk-only-flex"><span class="lbl">Filter</span>@if ($activeCount)<span class="count">{{ $activeCount }}</span><a class="textlink" href="{{ route('talents.index', ['view' => $view]) }}">Reset</a>@endif</div>
+@unless ($guest)
             <div class="fld"><label for="q">Nama, proyek, atau keahlian</label>
                 <div class="box-icon box-search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>
                 <input class="box" id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="mis. preservasi jalan" enterkeyhint="search">
                 <button class="box-go" type="submit" aria-label="Cari"><i class="ph ph-arrow-right" aria-hidden="true"></i></button></div></div>
+            @endunless
             <button type="button" class="btn btn-line filter-toggle" @click="open = !open" :aria-expanded="open" aria-controls="filter-body">
                 <i class="ph ph-sliders-horizontal" aria-hidden="true"></i> Filter
                 @if ($activeCount)<span class="count">{{ $activeCount }}</span>@endif
@@ -140,10 +142,12 @@
                                 <option value="{{ $key }}" @selected($sort === $key)>{{ $label }}</option>
                             @endforeach
                         </select></label>
+                    @unless ($guest)
                     <div class="seg" role="group" aria-label="Tampilan">
                         <a href="{{ request()->fullUrlWithQuery(['view' => 'grid', 'page' => null]) }}" aria-pressed="{{ $view === 'grid' ? 'true' : 'false' }}" style="text-decoration:none"><i class="ph ph-squares-four" aria-hidden="true"></i> Grid</a>
                         <a href="{{ request()->fullUrlWithQuery(['view' => 'list', 'page' => null]) }}" aria-pressed="{{ $view === 'list' ? 'true' : 'false' }}" style="text-decoration:none"><i class="ph ph-list-bullets" aria-hidden="true"></i> List</a>
                     </div>
+                    @endunless
                 </div>
             </div>
 
@@ -194,11 +198,17 @@
                 </div>
             @else
                 <div class="tgrid wide" data-skeleton="talent:9">
-                    @foreach ($talents as $talent)<x-talent-card :talent="$talent" />@endforeach
+                    @foreach ($talents as $talent)
+                        @if ($guest)<x-talent-card-guest :talent="$talent" />@else<x-talent-card :talent="$talent" />@endif
+                    @endforeach
                 </div>
             @endif
 
-            {{ $talents->links('pagination::kabelota') }}
+            @if ($guest)
+                @if ($talents->total() > $talents->count())<x-guest-more text="Tamu melihat {{ $talents->count() }} talenta pertama dengan data ringkas. Masuk untuk membuka profil lengkap, filter, dan halaman berikutnya." />@endif
+            @else
+                {{ $talents->links('pagination::kabelota') }}
+            @endif
         </div>
     </div>
 </div>

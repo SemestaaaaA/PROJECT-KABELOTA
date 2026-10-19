@@ -27,9 +27,15 @@
     @else
         <h2 class="sr-only">Daftar lowongan</h2>
         <div class="jobs" data-skeleton="job:6" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">
-            @foreach ($jobs as $job)<x-job-card :job="$job" />@endforeach
+            @foreach ($jobs as $job)
+                @if (auth()->guest() && $loop->index >= \App\Http\Controllers\JobPostingController::GUEST_FULL)<x-guest-locked-card :title="$job->title" kind="lowongan" />@else<x-job-card :job="$job" />@endif
+            @endforeach
         </div>
     @endif
-    {{ $jobs->links('pagination::kabelota') }}
+    @guest
+        @if ($jobs->total() > \App\Http\Controllers\JobPostingController::GUEST_FULL)<x-guest-more text="Tamu melihat 3 lowongan teratas. Masuk untuk membuka semua lowongan, detail, dan halaman berikutnya." />@endif
+    @else
+        {{ $jobs->links('pagination::kabelota') }}
+    @endguest
 </div>
 </x-layouts.app>

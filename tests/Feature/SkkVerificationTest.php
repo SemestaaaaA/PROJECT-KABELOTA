@@ -93,6 +93,7 @@ class SkkVerificationTest extends TestCase
 
     public function test_number_is_encrypted_at_rest_and_never_reaches_companies_or_the_public(): void
     {
+        $this->member();
         $user = User::factory()->create(['role' => 'talenta']);
         $this->actingAs($user)->post('/profil', $this->payload([$this->entry()]))->assertSessionHasNoErrors();
         $talent = Talent::where('user_id', $user->id)->firstOrFail();
@@ -117,8 +118,8 @@ class SkkVerificationTest extends TestCase
         foreach ([route('talents.show', $talent), route('talents.index', ['q' => 'Sari Uji']), route('company.applicants', $job)] as $url) {
             $this->actingAs($hrd)->get($url)->assertOk()->assertDontSee('7.1-2024');
         }
-        auth()->logout();
-        $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('7.1-2024');
+        // Another talent account: the number never shows outside admin and owner.
+        $this->member()->get(route('talents.show', $talent))->assertOk()->assertDontSee('7.1-2024');
         $this->get(route('talents.index', ['q' => self::NUMBER]))->assertOk()->assertDontSee('Sari Uji');
     }
 
@@ -240,6 +241,7 @@ class SkkVerificationTest extends TestCase
 
     public function test_unverified_skk_is_excluded_from_jenjang_filter_verified_filter_and_sort(): void
     {
+        $this->member();
         $this->talent('pending', 'Zeta Belum Cek', 9);
         $this->talent('rejected', 'Zeta Ditolak', 9);
         $this->talent('verified', 'Zeta Terverifikasi', 9);
@@ -267,6 +269,7 @@ class SkkVerificationTest extends TestCase
 
     public function test_badges_and_owner_notices(): void
     {
+        $this->member();
         $verified = $this->talent('verified', 'Badge Terverifikasi');
         $pending = $this->talent('pending', 'Badge Menunggu');
         $rejected = $this->talent('rejected', 'Badge Ditolak');
@@ -283,6 +286,7 @@ class SkkVerificationTest extends TestCase
 
     public function test_skk_pages_render_without_lazy_loading(): void
     {
+        $this->member();
         $rejected = $this->talent('rejected', 'Lazy Ditolak');
         $this->talent('verified', 'Lazy Cek');
         $hrd = User::where('email', 'hrd@demo.kabelota.test')->firstOrFail();
@@ -315,6 +319,7 @@ class SkkVerificationTest extends TestCase
     #[DataProvider('packages')]
     public function test_feature_gating(string $package, bool $on): void
     {
+        $this->member();
         config(['kabelota.package' => $package]);
         $pending = $this->talent('pending', 'Gating Menunggu', 9);
 
@@ -327,9 +332,7 @@ class SkkVerificationTest extends TestCase
         $this->post('/profil', $this->payload([$this->entry()]))->assertSessionHasNoErrors();
         $stored = Talent::where('user_id', $user->id)->firstOrFail()->certifications()->sole()->getRawOriginal('registration_number');
         $on ? $this->assertNotNull($stored) : $this->assertNull($stored);
-        auth()->logout();
-
-        $show = $this->get(route('talents.show', $pending))->assertOk();
+        $show = $this->member()->get(route('talents.show', $pending))->assertOk();
         $on ? $show->assertSee('Belum diverifikasi') : $show->assertDontSee('Belum diverifikasi')->assertSee('Diisi sendiri oleh talenta');
         $index = $this->get(route('talents.index', ['q' => 'Gating', 'jenjang' => [9]]))->assertOk();
         $on ? $index->assertDontSee('Gating Menunggu')->assertSee('Hanya SKK terverifikasi') : $index->assertSee('Gating Menunggu')->assertDontSee('Hanya SKK terverifikasi');

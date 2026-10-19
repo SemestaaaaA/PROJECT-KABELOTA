@@ -25,22 +25,22 @@ use App\Http\Controllers\TenderBoardController;
 use App\Http\Controllers\TenderController;
 use Illuminate\Support\Facades\Route;
 
-// Public
+// Public. Talent, job and tender details are for signed-in users: guests get the list page with the login popup (members).
 Route::get('/', HomeController::class)->name('home');
 Route::view('/tentang', 'about')->name('about');
 Route::view('/untuk-perusahaan', 'companies')->name('companies');
 Route::view('/untuk-talenta', 'for-talents')->name('for-talents');
 Route::get('/kontak', [ContactController::class, 'show'])->name('contact');
-Route::post('/kontak', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+Route::post('/kontak', [ContactController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('contact.store');
 Route::get('/talenta', [TalentController::class, 'index'])->name('talents.index');
 // Talent account pages live under /talenta too: those words are never a profile slug (slugs end in -xxxx).
-Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan)$)[^/]+')->name('talents.show');
+Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan)$)[^/]+')->middleware('members:talents.index,Masuk untuk melihat profil lengkap talenta.')->name('talents.show');
 Route::get('/lowongan', [JobPostingController::class, 'index'])->name('jobs.index');
-Route::get('/lowongan/{job}', [JobPostingController::class, 'show'])->whereNumber('job')->name('jobs.show');
+Route::get('/lowongan/{job}', [JobPostingController::class, 'show'])->whereNumber('job')->middleware('members:jobs.index,Masuk untuk melihat detail lowongan.')->name('jobs.show');
 // Tender Proyek (war_tender) for talents and guests: 404 outside the package.
 Route::middleware('feature:war_tender')->group(function () {
     Route::get('/tender', [TenderBoardController::class, 'index'])->name('tenders.index');
-    Route::get('/tender/{tender}', [TenderBoardController::class, 'show'])->whereNumber('tender')->name('tenders.show');
+    Route::get('/tender/{tender}', [TenderBoardController::class, 'show'])->whereNumber('tender')->middleware('members:tenders.index,Masuk untuk melihat detail tender.')->name('tenders.show');
 });
 Route::get('/mitra/{company}', [JobPostingController::class, 'company'])->name('companies.show');
 Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
