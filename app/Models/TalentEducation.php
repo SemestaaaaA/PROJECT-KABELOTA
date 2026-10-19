@@ -24,7 +24,7 @@ class TalentEducation extends Model
         return $this->belongsTo(Talent::class);
     }
 
-    /** D3 = 1 ... S3 = 4 (config order); unknown levels 0. */
+    /** Vokasi = 1, D3 = 2, D4 = 3, S1 = 4 ... S3 = 6 (config order); unknown levels 0. */
     public static function rankOf(?string $level): int
     {
         $position = array_search($level, array_keys(config('kabelota.education_levels')), true);

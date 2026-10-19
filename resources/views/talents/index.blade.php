@@ -8,7 +8,7 @@
         'jabatan' => ($j = $filters['jabatan'] ?? null) === \App\Support\ProfileChoices::OTHER ? 'Jabatan kerja lainnya' : $j,
         'pendidikan' => isset($filters['pendidikan']) ? 'Pendidikan terakhir '.$filters['pendidikan'] : null,
         'pengalaman' => isset($filters['pengalaman']) ? 'Min. '.$filters['pengalaman'].' thn' : null,
-        'lokasi' => $filters['lokasi'] ?? null,
+        'lokasi' => ($l = $filters['lokasi'] ?? null) === \App\Support\ProfileChoices::OTHER ? 'Lokasi lainnya' : $l,
         'terverifikasi' => $skkCheck && ! empty($filters['terverifikasi']) ? 'SKK terverifikasi' : null,
         'direkomendasikan' => $endorsements && ! empty($filters['direkomendasikan']) ? 'Direkomendasikan' : null,
     ])->filter();
@@ -94,6 +94,7 @@
                     @foreach (array_diff(config('kabelota.locations'), [config('kabelota.outside_region')]) as $l)<option @selected(($filters['lokasi'] ?? '') === $l)>{{ $l }}</option>@endforeach
                     </optgroup>
                     <option value="{{ config('kabelota.outside_region') }}" @selected(($filters['lokasi'] ?? '') === config('kabelota.outside_region'))>Luar Sulawesi Tengah</option>
+                    <option value="{{ \App\Support\ProfileChoices::OTHER }}" @selected(($filters['lokasi'] ?? '') === \App\Support\ProfileChoices::OTHER)>Lainnya</option>
                 </select></div>
             <fieldset class="fld" style="border:0;padding:0;margin:0">
                 <legend class="lbl" style="font:600 13px var(--f-body);color:var(--ink);margin-bottom:6px">Ketersediaan</legend>

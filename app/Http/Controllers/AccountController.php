@@ -71,7 +71,14 @@ class AccountController extends Controller
             'akun' => $user->only(['name', 'email', 'role', 'created_at', 'email_verified_at', 'consented_at']),
             'profil_talenta' => $talent?->makeVisible(['email', 'phone'])->makeHidden(['cv_path', 'transcript_path'])->toArray(),
             'perusahaan' => $company?->makeHidden(['legal_doc_path'])->toArray(),
-            'catatan' => 'File CV, transkrip, dan dokumen legalitas bisa diunduh dari profil masing-masing.',
+            // Readable names for the columns whose label differs from the field name.
+            'label_kolom' => $talent ? [
+                'projects' => $talent->isAlumni() ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik',
+                'projects.*.position' => 'Posisi/jabatan',
+                'linkedin_url' => 'LinkedIn', 'website_url' => 'Portofolio atau situs web',
+                'show_ring' => 'Lencana cincin di foto', 'preferred_locations' => 'Bersedia ditempatkan di', 'city' => 'Domisili',
+            ] : null,
+            'catatan' => 'File CV, transkrip, dokumen legalitas, dan gambar barcode SKK bisa dilihat dari profil masing-masing.',
         ];
 
         return response()->streamDownload(
@@ -112,6 +119,8 @@ class AccountController extends Controller
             if ($talent = Talent::where('user_id', $user->id)->first()) {
                 $files['public'][] = $talent->photo_path;
                 array_push($files['local'], $talent->cv_path, $talent->transcript_path);
+                // Encrypted SKK barcode images (Talent::deleting removes them too, e.g. for admin deletes).
+                array_push($files['local'], ...$talent->certifications()->pluck('barcode_path')->all());
                 $talent->delete();
             }
 

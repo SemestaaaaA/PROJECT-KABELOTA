@@ -15,7 +15,7 @@ final class ProfileChoices
     public const OTHER = TenderPositions::OTHER;
 
     /** Longest free text per field. */
-    public const LIMITS = ['concentration' => 60, 'jabatan_kerja' => 120, 'major' => 120, 'institution' => 120, 'skill' => 40];
+    public const LIMITS = ['city' => 60, 'location' => 60, 'concentration' => 60, 'jabatan_kerja' => 120, 'major' => 120, 'institution' => 120, 'skill' => 40];
 
     /** Most extra software a talent may type. */
     public const MAX_CUSTOM_SKILLS = 5;
@@ -24,6 +24,7 @@ final class ProfileChoices
     public static function options(string $field): array
     {
         return array_values(array_map('strval', match ($field) {
+            'city', 'location' => config('kabelota.locations'),
             'concentration' => config('kabelota.concentrations'),
             'jabatan_kerja' => array_keys(config('kabelota.jabatan_kerja')),
             'major' => config('kabelota.majors'),

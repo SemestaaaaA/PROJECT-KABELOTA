@@ -36,7 +36,53 @@ class Talent extends Model
             'is_visible' => 'boolean',
             'endorsed_at' => 'datetime',
             'skk_verified_at' => 'datetime',
+            'show_ring' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Admin deletes (Filament) and account deletion: the encrypted SKK barcode files go with the talent.
+        static::deleting(function (Talent $talent) {
+            $paths = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->all();
+            $paths && Storage::disk('local')->delete($paths);
+        });
+    }
+
+    /** Has an SKK; uses a loaded relation when there is one (cards load primaryCertification). */
+    public function hasSkk(): bool
+    {
+        return match (true) {
+            $this->relationLoaded('certifications') => $this->certifications->isNotEmpty(),
+            $this->relationLoaded('primaryCertification') => $this->primaryCertification !== null,
+            default => $this->certifications()->exists(),
+        };
+    }
+
+    /**
+     * Rule 1b of the plan: the #OpenToWork ring, paid listing and the "SKK Terverifikasi" mark need a verified SKK
+     * once an SKK is entered; a talent without SKK is not held to it. Without admin verification (basic) there is
+     * no check to wait for, so it passes.
+     */
+    public function hasVerifiedOrNoSkk(): bool
+    {
+        return ! Package::has('skk_verification') || $this->isSkkVerified() || ! $this->hasSkk();
+    }
+
+    /** The optional ring around the photo: switched on, available for work, and SKK verified (or none). */
+    public function showsRing(): bool
+    {
+        return $this->show_ring && $this->availability === Availability::Tersedia && $this->hasVerifiedOrNoSkk();
+    }
+
+    /** intern (mahasiswa), hmts (alumni with an active HMTS membership) or open (other alumni). */
+    public function ringVariant(): string
+    {
+        return match (true) {
+            ! $this->isAlumni() => 'intern',
+            $this->isHmtsActive() => 'hmts',
+            default => 'open',
+        };
     }
 
     /** Admin checked the registration number on the LPJK site (skk_verification). */
@@ -156,7 +202,7 @@ class Talent extends Model
             $this->isAlumni() ? 'SKK' : 'Transkrip nilai' => $this->isAlumni()
                 ? $this->certifications()->exists()
                 : (bool) $this->transcript_path,
-            $this->isAlumni() ? 'Riwayat proyek' : 'Organisasi atau kerja praktik' => $this->projects()->exists(),
+            $this->isAlumni() ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik' => $this->projects()->exists(),
         ];
 
         return ['items' => $items, 'percent' => (int) round(collect($items)->filter()->count() / count($items) * 100)];
@@ -212,9 +258,10 @@ class Talent extends Model
             // An unverified SKK is shown (labelled) but does not meet a jenjang requirement.
             ->when($f['jenjang'] ?? null, fn ($q, $levels) => $q->skkCounted()->whereHas('certifications', fn ($c) => $c->whereIn('jenjang', (array) $levels)))
             ->when($f['pengalaman'] ?? null, fn ($q, $min) => $q->where('experience_since', '<=', now()->year - (int) $min))
-            ->when($f['lokasi'] ?? null, fn ($q, $loc) => $q->where(fn ($w) => $w
-                ->where('city', $loc)
-                ->orWhereJsonContains('preferred_locations', $loc)))
+            // "Lainnya": a typed-in domisili or placement (not in the config list).
+            ->when($f['lokasi'] ?? null, fn ($q, $loc) => $q->where(fn ($w) => $loc === ProfileChoices::OTHER
+                ? $w->whereNotIn('city', ProfileChoices::options('city'))->orWhereNotNull('preferred_location_other')
+                : $w->where('city', $loc)->orWhereJsonContains('preferred_locations', $loc)))
             ->when($f['status'] ?? null, fn ($q, $s) => $q->whereIn('availability', (array) $s));
     }
 }
