@@ -94,6 +94,7 @@
             <a href="{{ route('talents.index') }}" @if (request()->routeIs('talents.*')) aria-current="page" @endif>Cari Talenta</a>
             <a href="{{ route('jobs.index') }}" @if (request()->routeIs('jobs.*')) aria-current="page" @endif>Lowongan</a>
             <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>Tentang Kami</a>
+            <a href="{{ route('testimonials') }}" @if (request()->routeIs('testimonials*')) aria-current="page" @endif>Testimoni</a>
             @if ($me?->isTalent())
                 <a href="{{ route('for-talents') }}" @if (request()->routeIs('for-talents')) aria-current="page" @endif>Untuk Talenta</a>
             @else
@@ -168,6 +169,7 @@
                     <a href="{{ route('companies') }}" @if (request()->routeIs('companies')) aria-current="page" @endif><i class="ph ph-buildings" aria-hidden="true"></i> Untuk Perusahaan</a>
                 @endif
                 <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif><i class="ph ph-info" aria-hidden="true"></i> Tentang Kami</a>
+                <a href="{{ route('testimonials') }}" @if (request()->routeIs('testimonials*')) aria-current="page" @endif><i class="ph ph-chats-circle" aria-hidden="true"></i> Testimoni</a>
                 <a href="{{ route('contact') }}" @if (request()->routeIs('contact')) aria-current="page" @endif><i class="ph ph-chat-circle-text" aria-hidden="true"></i> Kontak</a>
             </nav>
             @auth

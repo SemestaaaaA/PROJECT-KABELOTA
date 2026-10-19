@@ -32,6 +32,8 @@ return [
         // Tayang profil berbayar: talenta membeli paket kredit tayang. Tetap mati sampai admin menyalakan saklarnya
         // di /admin/harga-lowongan (app_settings 'paid_listing'); saat mati semua profil tampil seperti biasa.
         'paid_listing' => 'basic',
+        // Halaman Testimoni publik dan pengajuan testimoni oleh pengguna (tersedia di semua paket).
+        'testimonials' => 'basic',
         // Disiapkan untuk fitur berikutnya (belum dibangun).
         'price_settings' => 'standard',
         'custom_duration' => 'standard',

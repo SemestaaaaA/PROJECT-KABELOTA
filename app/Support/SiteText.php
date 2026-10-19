@@ -52,6 +52,9 @@ class SiteText
         'home.final.co.desc',
         'home.final.ta.title',
         'home.final.ta.desc',
+        // Testimoni (testimonials.blade.php)
+        'testimonials.title',
+        'testimonials.sub',
         // Tentang Kami (about.blade.php)
         'about.hero.title',
         'about.hero.lead',

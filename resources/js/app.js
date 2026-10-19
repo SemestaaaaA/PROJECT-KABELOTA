@@ -6,6 +6,7 @@ import './motion';
 import './toast';
 import './file-stabilize';
 import tenderForm from './tender-form';
+import testimonialCarousel from './testimonials';
 
 Alpine.plugin(collapse);
 Alpine.plugin(focus);
@@ -41,6 +42,7 @@ document.addEventListener('alpine:init', () => {
     });
     Alpine.store('apply', { job: null, show(job) { this.job = job; } });
     Alpine.data('tenderForm', tenderForm);
+    Alpine.data('testimonialCarousel', testimonialCarousel);
 });
 window.addEventListener('auth', (e) => Alpine.store('auth').show(e.detail));
 

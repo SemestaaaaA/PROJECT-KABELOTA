@@ -42,7 +42,7 @@ class NoLazyLoadingTest extends TestCase
         $job = $hrd->company->jobPostings()->firstOrFail();
         JobApplication::firstOrCreate(['job_posting_id' => $job->id, 'talent_id' => $talent->id], ['status' => 'baru']);
 
-        $public = ['/', '/talenta', '/lowongan', route('companies.show', $hrd->company), '/tentang', '/kontak', '/untuk-perusahaan'];
+        $public = ['/', '/talenta', '/lowongan', route('companies.show', $hrd->company), '/tentang', '/kontak', '/untuk-perusahaan', '/testimoni'];
         foreach ($public as $url) {
             $this->get($url)->assertOk();
         }

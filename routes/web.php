@@ -25,11 +25,18 @@ use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
 use App\Http\Controllers\TenderBoardController;
 use App\Http\Controllers\TenderController;
+use App\Http\Controllers\TestimonialController;
 use Illuminate\Support\Facades\Route;
 
 // Public. Talent, job and tender details are for signed-in users: guests get the list page with the login popup (members).
 Route::get('/', HomeController::class)->name('home');
 Route::view('/tentang', 'about')->name('about');
+// Testimoni: public, guests included. Writing one needs a talent or company account (checked in the controller).
+Route::get('/testimoni', [TestimonialController::class, 'index'])->middleware('feature:testimonials')->name('testimonials');
+Route::middleware(['auth', 'verified', 'feature:testimonials'])->group(function () {
+    Route::get('/testimoni/tulis', [TestimonialController::class, 'write'])->name('testimonials.write');
+    Route::post('/testimoni/tulis', [TestimonialController::class, 'store'])->middleware('throttle:6,1,testimonial')->name('testimonials.store');
+});
 Route::view('/untuk-perusahaan', 'companies')->name('companies');
 Route::view('/untuk-talenta', 'for-talents')->name('for-talents');
 Route::get('/kontak', [ContactController::class, 'show'])->name('contact');

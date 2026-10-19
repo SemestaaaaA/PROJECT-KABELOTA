@@ -9,6 +9,7 @@ use App\Support\Package;
 use App\Support\PaidListing;
 use App\Support\TenderClosing;
 use App\Support\TenderDigest;
+use App\Support\Testimonials;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
@@ -223,3 +224,8 @@ Artisan::command('kabelota:preflight', function () {
 
     return $fails ? 1 : 0;
 })->purpose('Cek setelan sebelum launch produksi');
+
+Artisan::command('kabelota:seed-testimoni', function () {
+    $made = Testimonials::seedSamples();
+    $this->info("{$made} testimoni contoh dibuat. Ganti dengan testimoni asli di /admin/testimoni.");
+})->purpose('Buat 6 testimoni contoh berlabel Contoh (aman diulang, tidak menimpa yang sudah ada)');
