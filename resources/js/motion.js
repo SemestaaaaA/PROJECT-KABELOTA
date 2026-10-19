@@ -175,7 +175,7 @@ function reveal() {
 
     document.querySelectorAll(REVEAL.join(',')).forEach((el) => {
         // One animation per area: skip anything inside an element that already animates.
-        if (el.closest('.rv') || el.getBoundingClientRect().top < fold) return;
+        if (el.closest('.rv') || el.getBoundingClientRect().top < fold || el.matches('.tgrid > :nth-child(-n+8)')) return;
         const siblings = el.parentElement ? [...el.parentElement.children] : [];
         el.style.setProperty('--i', Math.min(siblings.indexOf(el) % 6, 5));
         el.classList.add('rv');
