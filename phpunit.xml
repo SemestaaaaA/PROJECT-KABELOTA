@@ -23,6 +23,7 @@
         <env name="APP_ENV" value="testing"/>
         <env name="KABELOTA_QUICK_LOGIN" value="false"/>
         <env name="KABELOTA_PACKAGE" value="pro"/>
+        <env name="KABELOTA_ADDONS" value="*"/>
         <!-- Empty so the tests see the config defaults, not a local .env. -->
         <env name="KABELOTA_ADMIN_EMAIL" value=""/>
         <env name="KABELOTA_OPS_EMAIL" value=""/>

@@ -158,6 +158,11 @@ Artisan::command('kabelota:preflight', function () {
         ! config('kabelota.package_set', true) => $add(app()->isProduction() ? 'fail' : 'warn', 'KABELOTA_PACKAGE belum diisi, memakai bawaan '.Package::label(), 'Isi basic, standard, atau pro sesuai kontrak'),
         default => $add('ok', 'Paket: '.Package::label()),
     };
+    $addons = Package::enabledAddons();
+    $add('ok', $addons ? 'Add-on aktif: '.implode(', ', $addons) : 'Add-on: tidak ada');
+    if ($unknown = Package::unknownAddons()) {
+        $add('warn', 'KABELOTA_ADDONS berisi kunci tidak dikenal: '.implode(', ', $unknown), 'Pakai '.implode(', ', Package::addonKeys()).' atau *');
+    }
     config('kabelota.quick_login') ? $add('fail', 'Masuk cepat (HRD/Talenta tanpa akun) menyala', 'Set KABELOTA_QUICK_LOGIN=false') : $add('ok', 'Masuk cepat mati');
     config('session.secure') ? $add('ok', 'Cookie sesi hanya lewat https') : $add('warn', 'SESSION_SECURE_COOKIE belum true');
     config('queue.default') === 'sync' ? $add('warn', 'QUEUE_CONNECTION=sync, email memperlambat halaman') : $add('ok', 'Queue: '.config('queue.default'));
