@@ -118,6 +118,7 @@ class ProfileController extends Controller
             'hmts_member' => ['boolean'],
             'hmts_status' => ['nullable', 'required_if:hmts_member,1', Rule::in(array_keys(config('kabelota.hmts_statuses')))],
             'hmts_position' => ['nullable', 'string', 'max:80'],
+            'hmts_share_consent' => ['nullable', 'boolean'],
         ], [
             'consent.accepted' => 'Centang persetujuan data untuk melanjutkan.',
             'preferred_locations.min' => 'Pilih minimal satu lokasi kerja.',
@@ -208,6 +209,8 @@ class ProfileController extends Controller
                     'skills' => $skills,
                     'hmts_status' => ($data['hmts_member'] ?? false) ? $data['hmts_status'] : 'pasif',
                     'hmts_position' => ($data['hmts_member'] ?? false) ? ($data['hmts_position'] ?? null) : null,
+                    // Optional and separate from the main consent: only alumni, and unchecked never blocks saving.
+                    'hmts_share_consent' => $alumni && (bool) ($data['hmts_share_consent'] ?? false),
                     'headline' => $skk->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($concentration)),
                 ])->save();
 

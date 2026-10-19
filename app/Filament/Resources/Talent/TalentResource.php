@@ -8,6 +8,7 @@ use App\Filament\Resources\Talent\Pages\ListTalent;
 use App\Filament\Resources\Talent\Widgets\TalentStats;
 use App\Models\AdminActivity;
 use App\Models\Talent;
+use App\Support\HmtsExport;
 use App\Support\Package;
 use App\Support\SkkReview;
 use BackedEnum;
@@ -17,8 +18,10 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -113,6 +116,27 @@ class TalentResource extends Resource
                     ->trueLabel('Tampil')->falseLabel('Disembunyikan'),
                 TernaryFilter::make('has_cv')->label('CV')->attribute('cv_path')->nullable()
                     ->trueLabel('Sudah unggah CV')->falseLabel('Belum unggah CV'),
+            ])
+            ->headerActions([
+                Action::make('ekspor_hmts')->label('Ekspor alumni HMTS (CSV)')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
+                    ->modalHeading('Ekspor alumni HMTS (CSV)')
+                    ->modalDescription('Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Tanpa dokumen dan nomor SKK.')
+                    ->modalSubmitActionLabel('Unduh CSV')
+                    ->schema([
+                        Toggle::make('only_consent')->label('Hanya yang setuju dibagikan')->default(true)->live()
+                            ->helperText(fn (Get $get) => $get('only_consent') ? null : 'Peringatan: alumni yang belum setuju datanya dibagikan ikut terekspor. Pastikan HMTS berhak menerimanya.'),
+                        Toggle::make('only_skk')->label('Hanya SKK terverifikasi')->default(false),
+                        Toggle::make('only_members')->label('Hanya anggota HMTS')->default(false),
+                        Toggle::make('contacts')->label('Sertakan email dan telepon')->default(false)
+                            ->helperText('Hanya untuk talenta yang setuju dibagikan.')
+                            ->visible(fn () => HmtsExport::contactsAllowed()),
+                    ])
+                    ->action(function (array $data) {
+                        $count = HmtsExport::query($data)->count();
+                        AdminActivity::record('hmts_exported', auth()->user(), "{$count} alumni".(($data['contacts'] ?? false) && HmtsExport::contactsAllowed() ? ' (dengan kontak)' : '').(($data['only_consent'] ?? true) ? '' : ', termasuk yang belum setuju'));
+
+                        return HmtsExport::download($data);
+                    }),
             ])
             ->recordActions([
                 Action::make('profil')->label('Lihat profil')->icon(Heroicon::OutlinedEye)->color('gray')

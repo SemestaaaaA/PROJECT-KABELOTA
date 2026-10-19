@@ -35,6 +35,7 @@
     <li><b>Hanya perusahaan yang tawarannya Anda terima, atau yang menerima lamaran Anda:</b> nomor HP dan email.</li>
     <li><b>Admin Kabelota:</b> data yang diperlukan untuk verifikasi dan penanganan masalah.</li>
 </ul>
+<p><b>Pendataan alumni HMTS (opsional):</b> bila alumni mencentang izin di profilnya, nama, tahun lulus, konsentrasi, serta status dan jabatan HMTS dapat dibagikan ke pendataan alumni Himpunan Mahasiswa Teknik Sipil. Email, nomor HP, dan dokumen tidak ikut. Izin ini terpisah dari persetujuan utama, bisa dicabut kapan saja, dan tidak memengaruhi layanan lain.</p>
 <p>Kami tidak menjual data pribadi. Dokumen disimpan di penyimpanan privat yang tidak bisa diakses langsung dari internet.</p>
 
 <h2>Berapa lama data disimpan</h2>

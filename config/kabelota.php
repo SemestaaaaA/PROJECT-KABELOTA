@@ -193,6 +193,9 @@ return [
         'pasif' => 'Pasif',
     ],
 
+    // Email and phone in the HMTS alumni CSV export stay off until HMTS confirms it needs them (docs/sinkron-alumni-hmts.md).
+    'hmts_export_contacts' => (bool) env('KABELOTA_HMTS_EXPORT_CONTACTS', false),
+
     'upload' => ['photo_kb' => 5120, 'document_kb' => 3072],
 
     'skills' => ['AutoCAD', 'Civil 3D', 'Revit', 'SAP2000', 'ETABS', 'SketchUp', 'MS Project', 'Primavera P6', 'HEC-RAS', 'Global Mapper', 'Excel (RAB)', 'Total Station'],
