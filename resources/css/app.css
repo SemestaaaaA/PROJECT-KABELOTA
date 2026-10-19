@@ -1846,3 +1846,22 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .listing-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
 .listing-steps li { display: flex; gap: 10px; align-items: flex-start; }
 .listing-steps .ph { font-size: 18px; flex: none; margin-top: 2px; }
+
+/* ---- Tampilan 5: kartu talenta, gerak halus (hanya transform/opacity, 150-300ms) ---- */
+.tcard .top:has(.avr) { grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.tcard .top .avr { margin-top: 2px; }
+.tcard .role { overflow-wrap: anywhere; }
+.tcard .tblock .v { overflow-wrap: anywhere; }
+@media (max-width: 380px) { .tcard .tblock { grid-template-columns: 1fr 1fr; } .tcard .tblock > div:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line-strong); } }
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Kartu delapan pertama muncul berurutan 40ms; sisanya diurus scroll reveal (motion.js). */
+    .tgrid > :nth-child(-n+8) { animation: cardIn .3s cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(.08s + var(--ci, 0) * 40ms); }
+    .tgrid > :nth-child(1) { --ci: 0; } .tgrid > :nth-child(2) { --ci: 1; } .tgrid > :nth-child(3) { --ci: 2; } .tgrid > :nth-child(4) { --ci: 3; }
+    .tgrid > :nth-child(5) { --ci: 4; } .tgrid > :nth-child(6) { --ci: 5; } .tgrid > :nth-child(7) { --ci: 6; } .tgrid > :nth-child(8) { --ci: 7; }
+    .btn:not([disabled]):active { transform: scale(.97); box-shadow: none; transition-duration: .1s; }
+    /* Jendela dialog: fade + naik sedikit setiap kali x-show menampilkannya. */
+    .modal-bg .sheet { animation: sheetIn .22s cubic-bezier(.16,1,.3,1) backwards; }
+}
+@keyframes cardIn { from { opacity: 0; transform: translateY(12px); } }
+@keyframes sheetIn { from { opacity: 0; transform: translateY(10px) scale(.98); } }

@@ -3,12 +3,12 @@
 @php($listed = $talent->isListed())
 <article @class(['tcard', 'intern' => ! $talent->isAlumni(), 'is-listed' => $listed])>
     <div class="top">
-        <x-avatar-ring :talent="$talent" :size="48" />
+        <x-avatar-ring :talent="$talent" :size="56" />
         <div>
             <h3><a class="card-link" href="{{ route('talents.show', $talent) }}">{{ $talent->name }}</a></h3>
             <p class="role">{{ $talent->headline }}</p>
             @if ($listed)<p class="skk-line"><span class="badge b-listed" data-listed title="Profil sedang ditayangkan"><i class="ph ph-megaphone-simple" aria-hidden="true"></i> Tayang</span></p>@endif
-            @if ($cert && \App\Support\Package::has('skk_verification'))<p class="skk-line"><x-skk-badge :talent="$talent" /></p>@endif
+            @if ($talent->isAlumni() && \App\Support\Package::has('skk_verification'))<p class="skk-line"><x-skk-badge :talent="$talent" /></p>@endif
             @if ($edu = $talent->highestEducation())<p class="edu-line"><i class="ph ph-graduation-cap" aria-hidden="true"></i> {{ $edu->label() }}</p>@endif
             @if ($talent->isEndorsed())
                 <p class="endorse-mini"><span class="badge b-endorsed"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>
