@@ -18,7 +18,7 @@
             <p>Menang proyek dan butuh banyak tenaga sekaligus? Buat satu tender berisi semua posisi. Mulai {{ JobPrices::rupiah(JobPrices::tenderPrice()) }} untuk sampai {{ JobPrices::tenderBlockSize() }} posisi, tayang {{ JobPrices::tenderDays() }} hari.</p>
             <ol class="tender-empty-steps">
                 <li><span class="mono" aria-hidden="true">1</span> Isi posisi per kelompok, simpan sebagai draf gratis.</li>
-                <li><span class="mono" aria-hidden="true">2</span> Transfer, unggah bukti bayar dan dokumen tender.</li>
+                <li><span class="mono" aria-hidden="true">2</span> Transfer, unggah bukti bayar dan persyaratan kualifikasi.</li>
                 <li><span class="mono" aria-hidden="true">3</span> Admin memverifikasi, tender tayang ke talenta.</li>
             </ol>
             <div class="empty-actions"><a class="btn btn-accent" href="{{ route('company.tenders.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang Tender Proyek pertama</a></div>
@@ -89,6 +89,9 @@
                 <div class="inbox-actions">
                     <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}">Lihat tender</a>
                     <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
+                    @if (in_array($tender->status, \App\Support\TenderReport::CLOSED, true))
+                        <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.report', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh laporan</a>
+                    @endif
                     @if ($tender->isEditable())
                         <a class="btn btn-ink btn-sm tender-btn" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {{ $tender->isRevision() ? 'Perbaiki' : 'Ubah' }}</a>
                         <a class="btn btn-accent btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}#kirim"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> {{ $tender->isPaid() ? 'Kirim ulang' : 'Kirim untuk verifikasi' }}</a>

@@ -143,7 +143,7 @@ final class Invoice
             status: $status,
             paidWithCredit: false,
             itemized: $itemized,
-            paymentNote: 'Setelah transfer, unggah bukti transfer dan dokumen tender di halaman Tender Proyek, lalu tekan Kirim untuk verifikasi.',
+            paymentNote: 'Setelah transfer, unggah bukti transfer dan persyaratan kualifikasi di halaman Tender Proyek, lalu tekan Kirim untuk verifikasi.',
         );
     }
 

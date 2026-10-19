@@ -14,7 +14,7 @@ class TenderApproved extends KabelotaMail
     {
         $mail = (new MailMessage)
             ->subject("Tender tayang: {$this->tender->title}")
-            ->line('Pembayaran dan dokumen tender Anda sudah diperiksa. Tender **'.self::plain($this->tender->title).'** sudah tayang dan talenta bisa melamar per posisi.');
+            ->line('Pembayaran dan persyaratan kualifikasi Anda sudah diperiksa. Tender **'.self::plain($this->tender->title).'** sudah tayang dan talenta bisa melamar per posisi.');
 
         return self::facts($mail, [
             'Tender' => $this->tender->title,

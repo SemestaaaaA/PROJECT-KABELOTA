@@ -175,7 +175,7 @@
             <ul class="tender-facts">
                 <li><i class="ph ph-graduation-cap" aria-hidden="true"></i> Tenaga Ahli dan Sub Professional hanya bisa dilamar alumni.</li>
                 <li><i class="ph ph-users-three" aria-hidden="true"></i> Tenaga Pendukung bisa dilamar alumni dan mahasiswa.</li>
-                <li><i class="ph ph-shield-check" aria-hidden="true"></i> Tender tayang setelah admin memeriksa bukti bayar dan dokumen tender.</li>
+                <li><i class="ph ph-shield-check" aria-hidden="true"></i> Tender tayang setelah admin memeriksa bukti bayar dan persyaratan kualifikasi.</li>
             </ul>
         </aside>
 

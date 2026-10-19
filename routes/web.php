@@ -162,5 +162,6 @@ Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified'])->prefix
     Route::post('/{tender}/tutup', [TenderController::class, 'close'])->middleware('throttle:10,1,tender')->name('close');
     Route::get('/{tender}/posisi/{position}/pelamar', [CompanyDashboardController::class, 'tenderApplicants'])->whereNumber('position')->name('applicants');
     Route::get('/{tender}/dokumen', [TenderController::class, 'document'])->middleware('throttle:30,1,tender-file')->name('document');
+    Route::get('/{tender}/laporan', [TenderController::class, 'report'])->middleware('throttle:30,1,tender-file')->name('report');
     Route::get('/{tender}/invoice', [InvoiceController::class, 'tender'])->middleware('throttle:30,1,tender-file')->name('invoice');
 });
