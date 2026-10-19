@@ -10,6 +10,12 @@
     $docs = collect(['cv' => ['CV', $talent->cv_path], 'transkrip' => ['Transkrip nilai', $talent->transcript_path]])
         ->filter(fn ($d, $k) => ! $talent->isAlumni() || $k !== 'transkrip');
     $validity = \App\Support\Package::has('profile_completeness');
+    $skkCheck = \App\Support\Package::has('skk_verification');
+    $skkNote = match (true) {
+        ! $skkCheck => 'Diisi sendiri oleh talenta dan tidak diperiksa Kabelota. Minta sertifikat aslinya dan cek ke sistem LPJK sebelum merekrut.',
+        $talent->isSkkVerified() => 'Nomor registrasi sudah dicek admin Kabelota di situs LPJK pada '.$talent->skk_verified_at->translatedFormat('j F Y').'. Tetap minta sertifikat aslinya saat seleksi.',
+        default => 'Belum diverifikasi admin Kabelota. Minta sertifikat aslinya dan cek ke situs LPJK sebelum merekrut.',
+    };
     $completeness = $isOwner && $validity ? $talent->completeness() : null;
     $openModal = $errors->offer->any();
 @endphp
@@ -23,6 +29,10 @@
 
     @if ($isOwner && ! $talent->is_visible)
         <div class="locked" role="status" style="margin-bottom:16px"><b>Profil Anda sedang disembunyikan.</b> Perusahaan tidak bisa menemukannya. <a class="textlink" href="{{ route('account') }}">Tampilkan lagi di Pengaturan akun</a></div>
+    @endif
+
+    @if ($isOwner && $skkCheck && $cert && $talent->skk_review_note)
+        <div class="err-box" role="alert" style="margin-bottom:16px"><b>SKK ditolak admin.</b> {{ $talent->skk_review_note }} <a class="textlink" href="{{ route('profile.edit', ['langkah' => 3]) }}">Perbaiki data SKK</a></div>
     @endif
 
     @if (session('offer_sent'))
@@ -42,6 +52,7 @@
                     @if ($highest)<p class="cv-edu"><i class="ph ph-graduation-cap" aria-hidden="true"></i> <span><span class="sr-only">Pendidikan tertinggi: </span>{{ $highest->label() }}</span></p>@endif
                     <div class="chips" style="margin-top:8px">
                         @if ($talent->isEndorsed())<span class="badge b-endorsed" title="Direkomendasikan oleh {{ $talent->endorsed_by }}"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
+                        <x-skk-badge :talent="$talent" :has="(bool) $cert" />
                         @unless ($talent->isAlumni())<span class="badge b-intern"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless
                         <span @class(['badge', 'b-hmts' => $talent->isHmtsActive(), 'b-off' => ! $talent->isHmtsActive()]) title="Keanggotaan HMTS Universitas Tadulako">HMTS · {{ $talent->hmtsLabel() }}@if ($talent->hmts_position) · {{ $talent->hmts_position }}@endif</span>
                     </div>
@@ -93,7 +104,7 @@
             <section class="cv-sec">
                 <h2>SKK Konstruksi</h2>
                 @if ($talent->certifications->isNotEmpty())
-                    <p class="demo-note" style="margin-bottom:8px">Diisi sendiri oleh talenta dan tidak diperiksa Kabelota. Minta sertifikat aslinya dan cek ke sistem LPJK sebelum merekrut.</p>
+                    <p class="demo-note" style="margin-bottom:8px">{{ $skkNote }}</p>
                 @endif
                 @forelse ($talent->certifications as $c)
                     <div class="skk">

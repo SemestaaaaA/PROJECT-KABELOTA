@@ -130,7 +130,11 @@
         </article>
         <article class="tile yellow marks">
             <x-cms key="home.why.co.2.title" tag="h3">CV dan data SKK di satu profil</x-cms>
-            <x-cms key="home.why.co.2.desc" tag="p">SKK diisi sendiri oleh talenta. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</x-cms>
+            @feature('skk_verification')
+            <x-cms key="home.why.co.2.desc" tag="p">SKK diverifikasi admin lewat LPJK, yang belum dicek diberi label. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</x-cms>
+            @else
+            <p>SKK diisi sendiri oleh talenta. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</p>
+            @endfeature
         </article>
         <article class="tile">
             <x-cms key="home.why.co.3.title" tag="h3">Riwayat tawaran tercatat</x-cms>

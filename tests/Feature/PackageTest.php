@@ -31,8 +31,8 @@ class PackageTest extends TestCase
     /** Features each package includes (existing plus reserved keys). */
     private const INCLUDED = [
         'basic' => ['war_tender'],
-        'standard' => ['war_tender', 'cms', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
-        'pro' => ['war_tender', 'cms', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
+        'standard' => ['war_tender', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
+        'pro' => ['war_tender', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
     ];
 
     public static function packages(): array
@@ -102,6 +102,7 @@ class PackageTest extends TestCase
     {
         $this->assertSame([
             'cms' => 'standard',
+            'skk_verification' => 'standard',
             'profile_completeness' => 'standard',
             'admin_profile' => 'standard',
             'admin_dashboard' => 'pro',
@@ -354,12 +355,13 @@ class PackageTest extends TestCase
     }
 
     #[DataProvider('packages')]
-    public function test_action_queue_last_of_three_cards_fills_the_row(string $package): void
+    public function test_action_queue_last_card_fills_the_row_when_one_is_hidden(string $package): void
     {
         $this->use($package);
         $this->actingAs($this->admin());
 
+        // Four cards with the SKK queue (2x2); three without it, the last one spanning its row.
         $html = Livewire::test(Widgets\ActionQueue::class)->html();
-        $this->assertSame(1, substr_count($html, 'grid-column: 1 / -1'));
+        $this->assertSame($this->on($package, 'skk_verification') ? 0 : 1, substr_count($html, 'grid-column: 1 / -1'));
     }
 }

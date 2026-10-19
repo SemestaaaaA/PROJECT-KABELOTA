@@ -31,16 +31,24 @@ class TalentController extends Controller
             'status' => ['nullable', 'array'],
             'status.*' => [Rule::enum(Availability::class)],
             'view' => ['nullable', Rule::in(['grid', 'list'])],
+            'terverifikasi' => ['nullable', 'boolean'],
             'direkomendasikan' => ['nullable', 'boolean'],
             'urut' => ['nullable', Rule::in(['relevan', 'jenjang', 'pengalaman', 'terbaru'])],
         ]);
 
+        // "Only verified SKK" belongs to the SKK verification feature; outside the package the query is ignored.
+        $skkCheck = Package::has('skk_verification');
+        if (! $skkCheck) {
+            unset($filters['terverifikasi']);
+        }
         if (! Package::has('endorsement')) {
             unset($filters['direkomendasikan']);
         }
 
+        // Sorting by SKK level only uses an SKK that counts: unverified ones sort like no SKK.
         $topLevel = Certification::select('jenjang')
             ->whereColumn('talent_id', 'talents.id')
+            ->when($skkCheck, fn ($q) => $q->whereRaw('talents.skk_verified_at is not null'))
             ->orderByDesc('jenjang')
             ->limit(1);
 
@@ -73,6 +81,7 @@ class TalentController extends Controller
             'pool' => Cache::remember('talent-pool-stats', now()->addMinutes(10), fn () => [
                 'total' => Talent::where('is_visible', true)->count(),
                 'tersedia' => Talent::where('is_visible', true)->where('availability', 'tersedia')->count(),
+                'verified' => Talent::where('is_visible', true)->whereNotNull('skk_verified_at')->whereHas('certifications')->count(),
             ]),
         ]);
     }

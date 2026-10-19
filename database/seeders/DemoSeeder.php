@@ -198,15 +198,18 @@ class DemoSeeder extends Seeder
             $years >= 14 => 9, $years >= 8 => 8, $years >= 4 => 7, default => fake()->numberBetween(5, 6)
         };
 
-        // One self-declared SKK per talent (UU PDP: no registration number, no scan).
+        // One SKK per talent, no scan. The registration numbers are fake (prefix DEMO). About two in three are
+        // verified by the admin; the rest wait in the "SKK perlu dicek" queue.
         if ($years >= 1 && $jabatan->isNotEmpty()) {
             $issued = today()->subMonths(fake()->numberBetween(4, 60));
             $t->certifications()->create([
                 'jabatan_kerja' => $jabatan->random(),
                 'jenjang' => $jenjang,
+                'registration_number' => 'DEMO-'.$jenjang.'.'.fake()->numerify('#.###.##/####'),
                 'issued_at' => $issued,
                 'expires_at' => $issued->copy()->addYears(5),
             ]);
+            $t->skk_verified_at = $t->id % 3 === 0 ? null : now()->subDays(fake()->numberBetween(1, 60));
         }
 
         $t->update(['headline' => $t->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.strtolower($t->concentration)]);

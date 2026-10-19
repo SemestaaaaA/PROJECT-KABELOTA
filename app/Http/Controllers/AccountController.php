@@ -64,6 +64,8 @@ class AccountController extends Controller
         $talent = Talent::with(['certifications', 'projects', 'educations', 'offers', 'applications.jobPosting'])->where('user_id', $user->id)->first();
         $company = $user->company?->load(['jobPostings', 'tenders.positions']);
 
+        // The talent's own SKK registration number is part of their data (hidden everywhere else).
+        $talent?->certifications->each->makeVisible('registration_number');
         $data = [
             'diunduh_pada' => now()->toIso8601String(),
             'akun' => $user->only(['name', 'email', 'role', 'created_at', 'email_verified_at', 'consented_at']),

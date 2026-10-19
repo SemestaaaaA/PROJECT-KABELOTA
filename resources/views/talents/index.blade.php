@@ -1,5 +1,6 @@
 @php
     $endorsements = \App\Support\Package::has('endorsement');
+    $skkCheck = \App\Support\Package::has('skk_verification');
     $active = collect([
         'q' => $filters['q'] ?? null,
         'tipe' => isset($filters['tipe']) ? ucfirst($filters['tipe']) : null,
@@ -8,6 +9,7 @@
         'pendidikan' => isset($filters['pendidikan']) ? 'Pendidikan terakhir '.$filters['pendidikan'] : null,
         'pengalaman' => isset($filters['pengalaman']) ? 'Min. '.$filters['pengalaman'].' thn' : null,
         'lokasi' => $filters['lokasi'] ?? null,
+        'terverifikasi' => $skkCheck && ! empty($filters['terverifikasi']) ? 'SKK terverifikasi' : null,
         'direkomendasikan' => $endorsements && ! empty($filters['direkomendasikan']) ? 'Direkomendasikan' : null,
     ])->filter();
     $levels = array_map('intval', $filters['jenjang'] ?? []);
@@ -23,6 +25,7 @@
         <dl class="pool">
             <div><dt>Talenta</dt><dd class="mono">{{ $pool['total'] }}</dd></div>
             <div><dt>Tersedia</dt><dd class="mono">{{ $pool['tersedia'] }}</dd></div>
+            @if ($skkCheck)<div><dt>SKK terverifikasi</dt><dd class="mono">{{ $pool['verified'] ?? 0 }}</dd></div>@endif
         </dl>
     </div>
 
@@ -64,6 +67,7 @@
                         <label title="Jenjang {{ $lvl }}, {{ $label }}"><input type="checkbox" name="jenjang[]" value="{{ $lvl }}" @checked(in_array($lvl, $levels))> {{ $lvl }} · {{ str_replace(['Ahli ', 'Teknisi/Analis'], ['', 'Teknisi'], $label) }}</label>
                     @endforeach
                 </div>
+                @if ($skkCheck)<p class="demo-note" style="margin-top:6px">Hanya menghitung SKK yang sudah diverifikasi admin lewat LPJK.</p>@endif
             </fieldset>
             <div class="fld"><label for="pengalaman">Pengalaman minimal</label>
                 <select class="box" id="pengalaman" name="pengalaman">
@@ -97,6 +101,7 @@
                     @endforeach
                 </div>
             </fieldset>
+            @if ($skkCheck)<label class="check-line"><input type="checkbox" name="terverifikasi" value="1" @checked(! empty($filters['terverifikasi']))> <i class="ph ph-seal-check" aria-hidden="true"></i> Hanya SKK terverifikasi</label>@endif
             @if ($endorsements)<label class="check-line"><input type="checkbox" name="direkomendasikan" value="1" @checked(! empty($filters['direkomendasikan']))> <i class="ph ph-hand-heart" aria-hidden="true"></i> Hanya yang direkomendasikan HMTS</label>@endif
             <noscript><button class="btn btn-ink btn-sm" type="submit">Terapkan</button></noscript>
             @if ($activeCount)<a class="textlink" href="{{ route('talents.index', ['view' => $view]) }}" style="font-size:14px">Hapus semua filter</a>@endif
@@ -113,6 +118,7 @@
                     ['Tersedia sekarang', 'ph-lightning', $hasStatus, request()->fullUrlWithQuery(['status' => $hasStatus ? array_values(array_diff($statuses, ['tersedia'])) : [...$statuses, 'tersedia'], 'page' => null])],
                     ['Ahli Muda ke atas', 'ph-medal', $ahli, request()->fullUrlWithQuery(['jenjang' => $ahli ? array_values(array_diff($levels, [7, 8, 9])) : array_values(array_unique([...$levels, 7, 8, 9])), 'page' => null])],
                     ['Intern for Hire', 'ph-student', ($filters['tipe'] ?? null) === 'mahasiswa', $toggle('tipe', ($filters['tipe'] ?? null) === 'mahasiswa', 'mahasiswa')],
+                    $skkCheck ? ['SKK terverifikasi', 'ph-seal-check', ! empty($filters['terverifikasi']), $toggle('terverifikasi', ! empty($filters['terverifikasi']), 1)] : null,
                     $endorsements ? ['Direkomendasikan', 'ph-hand-heart', ! empty($filters['direkomendasikan']), $toggle('direkomendasikan', ! empty($filters['direkomendasikan']), 1)] : null,
                     ['Domisili Palu', 'ph-map-pin', ($filters['lokasi'] ?? null) === 'Palu', $toggle('lokasi', ($filters['lokasi'] ?? null) === 'Palu', 'Palu')],
                 ];
@@ -176,7 +182,7 @@
                                 <td><a href="{{ route('talents.show', $talent) }}"><b>{{ $talent->name }}</b></a><div style="font-size:12.5px;color:var(--muted)">{{ $talent->concentration }}@if ($edu = $talent->highestEducation()) · {{ $edu->title() }}@endif</div>
                                     @unless ($talent->isAlumni())<span class="badge b-intern" style="margin-top:4px"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless</td>
                                 <td>{{ $talent->primaryCertification?->jabatan_kerja ?? ($talent->isAlumni() ? '-' : 'Mahasiswa smt '.$talent->semester) }}</td>
-                                <td>@if ($talent->primaryCertification)<x-jenjang :level="$talent->primaryCertification->jenjang" />@else <span style="color:var(--muted)">-</span>@endif</td>
+                                <td>@if ($talent->primaryCertification)<x-jenjang :level="$talent->primaryCertification->jenjang" /><x-skk-badge :talent="$talent" style="margin-top:4px" />@else <span style="color:var(--muted)">-</span>@endif</td>
                                 <td class="mono">{{ $talent->isAlumni() ? $talent->experienceYears().' thn' : '-' }}</td>
                                 <td class="mono">{{ $talent->graduation_year ?? '-' }}</td>
                                 <td>{{ $talent->city }}</td>

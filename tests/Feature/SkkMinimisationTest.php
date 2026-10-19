@@ -2,24 +2,20 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Pages\Auth\EditProfile;
-use App\Filament\Resources\Talent\Pages\ListTalent;
-use App\Filament\Resources\Talent\Widgets\TalentStats;
-use App\Filament\Widgets\ActionQueue;
 use App\Models\Certification;
 use App\Models\Talent;
 use App\Models\User;
-use App\Notifications\SkkReviewed;
-use App\Support\AdminAlerts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\TestCase;
 
-/** UU PDP: one self-declared SKK per talent, no scans, no registration numbers, no admin verification. */
+/**
+ * UU PDP: one SKK per talent and no scans. The registration number and the admin LPJK check came back later
+ * (SkkVerificationTest); what stays minimised is tested here.
+ */
 class SkkMinimisationTest extends TestCase
 {
     use RefreshDatabase;
@@ -37,30 +33,27 @@ class SkkMinimisationTest extends TestCase
 
     private function entry(int $jenjang = 7): array
     {
-        return ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => $jenjang, 'expires_at' => now()->addYears(2)->toDateString()];
+        return ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => $jenjang, 'registration_number' => 'SKK-001', 'expires_at' => now()->addYears(2)->toDateString()];
     }
 
-    public function test_profile_saves_one_skk_and_ignores_number_and_scan(): void
+    public function test_profile_saves_one_skk_and_ignores_a_scan(): void
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'talenta']);
 
         $this->actingAs($user)->get(route('profile.edit'))->assertOk()
-            ->assertDontSee('Tambah SKK')->assertDontSee('Nomor registrasi')->assertDontSee('Scan SKK')
+            ->assertDontSee('Tambah SKK')->assertDontSee('Scan SKK')
             ->assertDontSee('Hapus sertifikat ini')->assertSee('Jabatan kerja')->assertSee('Berlaku sampai');
 
-        $this->post('/profil', $this->payload([$this->entry() + ['registration_number' => 'SKK-001']]) + [
+        $this->post('/profil', $this->payload([$this->entry()]) + [
             'skk_scan' => UploadedFile::fake()->create('skk.pdf', 100, 'application/pdf'),
         ])->assertSessionHasNoErrors();
 
         $talent = Talent::where('user_id', $user->id)->firstOrFail();
-        $cert = $talent->certifications()->sole();
-        $this->assertSame(7, (int) $cert->jenjang);
-        $this->assertArrayNotHasKey('registration_number', $cert->getAttributes());
+        $this->assertSame(7, (int) $talent->certifications()->sole()->jenjang);
+        $this->assertFalse(Schema::hasColumn('talents', 'skk_scan_path'));
         $this->assertSame([], Storage::disk('local')->allFiles());
-        $this->assertSame(0, $user->fresh()->notifications()->count());
-        $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('No. Reg')->assertDontSee('SKK Terverifikasi')
-            ->assertSee('Diisi sendiri oleh talenta');
+        $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('No. Reg')->assertDontSee('SKK-001')->assertDontSee('Scan SKK');
     }
 
     public function test_profile_rejects_more_than_one_skk(): void
@@ -74,6 +67,8 @@ class SkkMinimisationTest extends TestCase
     public function test_migration_keeps_the_highest_skk_and_deletes_scans(): void
     {
         Storage::fake('local');
+        $restore = require database_path('migrations/2026_10_19_000007_restore_skk_verification.php');
+        $restore->down();
         $migration = require database_path('migrations/2026_10_19_000005_minimise_skk_data.php');
         $migration->down();
 
@@ -106,36 +101,26 @@ class SkkMinimisationTest extends TestCase
         Storage::disk('local')->assertMissing('documents/skk_scan/a.pdf');
         Storage::disk('local')->assertMissing('documents/skk_scan/yatim.pdf');
         Storage::disk('local')->assertExists('documents/cv/cv.pdf');
+
+        $restore->up();
+        $this->assertTrue(Schema::hasColumn('certifications', 'registration_number'));
+        $this->assertSame([$kept], Certification::where('talent_id', $talent->id)->pluck('id')->all());
     }
 
-    public function test_admin_has_no_skk_verification_left(): void
+    public function test_no_scan_files_are_served(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();
         $talent = Talent::factory()->create();
 
         $this->actingAs($admin)->get(route('admin.file', ['skk', $talent->id]))->assertNotFound();
         $this->get(route('talents.document', [$talent, 'skk']))->assertNotFound();
-        $this->get('/admin/talent')->assertOk()->assertDontSee('Verifikasi SKK')->assertDontSee('Perlu dicek');
-        $list = Livewire::test(ListTalent::class)->assertTableActionDoesNotExist('verifikasi_skk')->assertTableActionDoesNotExist('tolak_skk');
-        $this->assertNull($list->instance()->getTable()->getFilter('skk_queue'));
-        $this->assertNull($list->instance()->getTable()->getColumn('skk'));
-        Livewire::test(ActionQueue::class)->assertDontSee('Scan SKK perlu dicek');
-        Livewire::test(TalentStats::class)->assertDontSee('SKK perlu dicek');
-        Livewire::test(EditProfile::class)->assertDontSee('SKK perlu dicek');
-        $this->assertArrayNotHasKey('skk_review', AdminAlerts::EVENTS);
-        $this->assertArrayNotHasKey('skk_verification', config('kabelota.features'));
-        $this->assertFalse(class_exists(SkkReviewed::class));
+        $this->get('/admin/talent')->assertOk()->assertDontSee('Scan SKK');
     }
 
-    public function test_search_page_has_no_verified_filter_and_honest_copy(): void
+    public function test_no_page_claims_numbers_are_listed_for_companies(): void
     {
-        $this->get(route('talents.index', ['terverifikasi' => 1]))->assertOk()
-            ->assertDontSee('Hanya SKK terverifikasi')->assertDontSee('SKK terverifikasi')->assertDontSee('verified-mark', false);
-        $this->get(route('privacy'))->assertOk()->assertSee('tidak mengumpulkan scan SKK');
         foreach (['home', 'companies', 'for-talents'] as $page) {
-            // The FAQ may say numbers are not collected; no page may claim they are listed or checked.
-            $this->get(route($page))->assertOk()->assertDontSee('nomor registrasi SKK tercantum')->assertDontSee('SKK terverifikasi')
-                ->assertDontSee('siap dicek ke sistem LPJK');
+            $this->get(route($page))->assertOk()->assertDontSee('nomor registrasi SKK tercantum')->assertDontSee('siap dicek ke sistem LPJK');
         }
     }
 }
