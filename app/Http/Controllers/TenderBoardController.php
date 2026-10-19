@@ -16,17 +16,20 @@ class TenderBoardController extends Controller
     public function index(Request $request): View
     {
         $list = new ListQuery($request);
+        $guest = $request->user() === null;
+        // Guests only filter on what their cards show (title, location). Project name and position group/SKK field stay hidden, or filters would reveal them.
         $filters = [
             'q' => $list->search('q', 80),
             'lokasi' => $list->choice('lokasi', config('kabelota.locations')),
-            'kelompok' => $list->choice('kelompok', Tender::GROUPS),
-            'bidang' => $list->choice('bidang', array_values(array_diff(TenderPositions::options('skk_field'), [TenderPositions::NON_SKK]))),
+            'kelompok' => $guest ? '' : $list->choice('kelompok', Tender::GROUPS),
+            'bidang' => $guest ? '' : $list->choice('bidang', array_values(array_diff(TenderPositions::options('skk_field'), [TenderPositions::NON_SKK]))),
         ];
 
         $tenders = Tender::live()
             ->with(['company', 'positions:id,tender_id,group,quota,filled_count,sort_order'])
-            ->when($filters['q'] !== '', fn (Builder $q) => $q->where(fn (Builder $w) => ListQuery::whereContains(
-                ListQuery::whereContains($w, 'title', $filters['q']), 'project_name', $filters['q'], 'or')))
+            ->when($filters['q'] !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $guest
+                ? ListQuery::whereContains($w, 'title', $filters['q'])
+                : ListQuery::whereContains(ListQuery::whereContains($w, 'title', $filters['q']), 'project_name', $filters['q'], 'or')))
             ->when($filters['lokasi'], fn (Builder $q, string $l) => $q->where('location', $l))
             ->when($filters['kelompok'], fn (Builder $q, string $g) => $q->whereHas('positions', fn (Builder $p) => $p->where('group', $g)))
             ->when($filters['bidang'], fn (Builder $q, string $b) => $q->whereHas('positions', fn (Builder $p) => $p->where('skk_field', $b)))

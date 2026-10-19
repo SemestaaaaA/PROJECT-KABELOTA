@@ -226,6 +226,12 @@ return [
     'contact' => [
         'instagram' => 'https://www.instagram.com/hmts.tadulako/',
         'instagram_handle' => '@hmts.tadulako',
+        // Optional social profiles (full https URL). The footer shows an icon only for the ones that are set.
+        'tiktok' => env('KABELOTA_SOCIAL_TIKTOK'),
+        'youtube' => env('KABELOTA_SOCIAL_YOUTUBE'),
+        'linkedin' => env('KABELOTA_SOCIAL_LINKEDIN'),
+        'facebook' => env('KABELOTA_SOCIAL_FACEBOOK'),
+        'x' => env('KABELOTA_SOCIAL_X'),
         'email' => env('KABELOTA_CONTACT_EMAIL') ?: 'kabelota.treasure@gmail.com',
         'whatsapp' => $whatsapp,
         'whatsapp_url' => 'https://wa.me/'.(str_starts_with($whatsappDigits, '0') ? '62'.substr($whatsappDigits, 1) : $whatsappDigits),

@@ -224,14 +224,32 @@
 
     <footer class="site">
         <div class="hz" aria-hidden="true"></div>
-        <div class="wrap in">
-            <div>
+        <div class="wrap ft-top">
+            <div class="ft-id">
                 <a href="{{ route('home') }}" aria-label="Kabelota, ke beranda"><img src="/images/brand/kabelota-warna.webp" alt="Kabelota" width="168" height="36"></a>
                 <p>Kebaikan untuk bersama. Platform tenaga ahli Teknik Sipil, dimulai dari Universitas Tadulako.</p>
+                <div class="ft-follow">
+                    <h4 id="ft-follow-h">Ikuti kami</h4>
+                    <x-footer-socials />
+                </div>
             </div>
-            <div><h4>Platform</h4><ul>
+            <div class="ft-card" id="kontak">
+                <h4>Kontak</h4>
+                <ul>
+                    <li>Sekretariat HMTS, Fakultas Teknik Universitas Tadulako, Palu</li>
+                    <li><x-contact-wa prefix="WhatsApp " /></li>
+                    <li><a href="mailto:{{ config('kabelota.contact.email') }}">{{ config('kabelota.contact.email') }}</a></li>
+                </ul>
+                <a class="ft-msg" href="{{ route('contact') }}">Kirim pesan <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+            </div>
+        </div>
+        <nav class="wrap ft-nav" aria-label="Tautan kaki halaman">
+            <div><h4>Jelajahi</h4><ul>
                 <li><a href="{{ route('talents.index') }}">Cari Talenta</a></li>
                 <li><a href="{{ route('jobs.index') }}">Lowongan</a></li>
+                @feature('war_tender')<li><a href="{{ route('tenders.index') }}">Tender Proyek</a></li>@endfeature
+            </ul></div>
+            <div><h4>Untuk Anda</h4><ul>
                 <li><a href="{{ route('for-talents') }}">Info untuk talenta</a></li>
                 <li><a href="{{ route('companies') }}">Info untuk perusahaan</a></li>
                 <li><a href="{{ route('about') }}">Tentang Kami</a></li>
@@ -241,28 +259,28 @@
                 <li><a href="{{ route('privacy') }}">Kebijakan Privasi</a></li>
                 <li><a href="{{ route('terms') }}">Syarat Penggunaan</a></li>
             </ul></div>
-            <div id="kontak"><h4>Kontak</h4><ul>
-                <li>Sekretariat HMTS, Fakultas Teknik Universitas Tadulako, Palu</li>
-                <li><x-contact-wa prefix="WhatsApp " /></li>
-                <li><a href="mailto:{{ config('kabelota.contact.email') }}">{{ config('kabelota.contact.email') }}</a></li>
-                <li><a href="{{ config('kabelota.contact.instagram') }}" target="_blank" rel="noopener">Instagram {{ config('kabelota.contact.instagram_handle') }}</a></li>
-                <li><a href="{{ route('contact') }}">Kirim pesan</a></li>
-            </ul></div>
-        </div>
+        </nav>
         <div class="wrap credits">
             <div class="credit">
                 <span class="cap">Diselenggarakan oleh</span>
                 <div class="logos">
-                    <img src="/images/brand/untad.webp" alt="Universitas Tadulako" width="44" height="44">
-                    <img src="/images/brand/hmts.webp" alt="HMTS Universitas Tadulako" width="44" height="44">
-                    <span>Himpunan Mahasiswa Teknik Sipil<br>Universitas Tadulako</span>
+                    <img src="/images/brand/untad.webp" alt="Universitas Tadulako" width="28" height="28">
+                    <img src="/images/brand/hmts.webp" alt="HMTS Universitas Tadulako" width="28" height="28">
+                    <span>Himpunan Mahasiswa Teknik Sipil <br>Universitas Tadulako (Periode 2026)</span>
                 </div>
             </div>
             <div class="credit">
                 <span class="cap">Powered by</span>
                 <div class="logos">
-                    <img src="/images/brand/rinoya.webp" alt="RINOYA UNTAD" width="44" height="44">
-                    <span>RINOYA UNTAD</span>
+                    <img src="/images/brand/rinoya.webp" alt="RINOYA UNTAD" width="28" height="28">
+                    <span>RINOYA HMTI UNTAD 2026</span>
+                </div>
+            </div>
+            <div class="credit">
+                <span class="cap">Sponsored By</span>
+                <div class="logos">
+                    <img src="/images/brand/ipbatek.png" alt="PT IKBATEK KOSONG EMPAT" width="44" height="44">
+                    <img src="/images/brand/pandoraa.png" alt="Pandora" width="44" height="44">
                 </div>
             </div>
         </div>
