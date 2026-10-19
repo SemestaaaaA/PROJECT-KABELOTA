@@ -1594,6 +1594,7 @@ html.cms-editing .cms-toggle { display: none; }
 .qbar > span { display: block; height: 100%; background: var(--ink); border-radius: inherit; }
 .tender-pub .foot .btn { min-height: 44px; }
 .tender-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); }
+.tender-filters.is-guest { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
 .tender-filters .box { min-height: 44px; }
 .tender-filters .tf-go { min-height: 44px; }
 .tender-count { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 14.5px; }
