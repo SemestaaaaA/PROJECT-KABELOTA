@@ -452,7 +452,7 @@
             </fieldset>
             <div class="ring-toggle">
                 <input type="hidden" name="show_ring" value="0">
-                <label class="switch"><input type="checkbox" name="show_ring" value="1" x-model="ring" aria-describedby="p-ring-h"><span class="track" aria-hidden="true"></span> <span>Tampilkan lencana cincin di foto (<span x-text="type === 'mahasiswa' ? '#INTERNFORHIRED' : '#OPENTOWORK'">#OPENTOWORK</span>)</span></label>
+                <label class="switch"><input type="checkbox" name="show_ring" value="1" x-model="ring" aria-describedby="p-ring-h"><span class="track" aria-hidden="true"></span> <span>Tampilkan lencana cincin di foto (<span x-text="type === 'mahasiswa' ? '#INTERNREADY' : '#OPENTOWORK'">#OPENTOWORK</span>)</span></label>
                 <span class="demo-note" id="p-ring-h">Cincin berwarna bertulisan di sekeliling foto, terlihat di kartu, profil, dan PDF. Foto Anda tidak diubah. Hanya tampil saat status Tersedia<span x-show="type === 'alumni'">, dan bila Anda mengisi SKK, setelah SKK diverifikasi admin</span>.</span>
                 <span class="demo-note" x-show="ring && avail !== 'tersedia'" x-cloak><i class="ph ph-info" aria-hidden="true"></i> Cincin disembunyikan selama status bukan Tersedia.</span>
                 <span class="demo-note" x-show="ring && avail === 'tersedia' && ringWaitsSkk()" x-cloak><i class="ph ph-hourglass-medium" aria-hidden="true"></i> Cincin muncul setelah SKK Anda diverifikasi admin.</span>

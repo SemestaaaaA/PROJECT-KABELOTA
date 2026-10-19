@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Profil talenta, bagian 2. Every new column is nullable or has a default, so existing rows stay valid:
  * - talents.preferred_location_other: the typed "Lainnya" placement (also kept in preferred_locations), for the filter.
  * - talents.linkedin_url / website_url: optional links, shown to signed-in companies only.
- * - talents.show_ring: the optional #OpenToWork / #InternForHired ring around the photo (off by default).
+ * - talents.show_ring: the optional #OpenToWork / #InternReady ring around the photo (off by default).
  * - certifications.barcode_path / barcode_mime: the SKK barcode/QR image, encrypted on the private disk.
  * - talent_educations.level widens from 4 to 10 characters for "Vokasi" (D4 fits already); values are unchanged.
  */
