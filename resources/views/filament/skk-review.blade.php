@@ -26,6 +26,15 @@
                 <p class="mt-1 text-gray-600 dark:text-gray-300">Belum ada nomor registrasi. Tolak dan minta talenta melengkapinya.</p>
             @endif
         </div>
+        <div class="rounded-lg bg-gray-50 p-3 dark:bg-white/5">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Barcode SKK (bukti)</p>
+            @if ($cert->hasBarcode())
+                <img src="{{ route('skk.barcode', $cert) }}" alt="Barcode SKK {{ $talent->name }}" class="mt-2 rounded bg-white" style="max-width:240px;max-height:240px;object-fit:contain">
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Pindai untuk mencocokkan dengan nomor registrasi. Gambar disimpan terenkripsi dan tetap ada setelah diverifikasi.</p>
+            @else
+                <p class="mt-1 text-gray-600 dark:text-gray-300">Talenta belum mengunggah gambar barcode. Tidak wajib, cukup cek nomor registrasi.</p>
+            @endif
+        </div>
         <p class="text-xs text-gray-500 dark:text-gray-400">Cari nomor di situs LPJK, lalu cocokkan nama, jabatan kerja, jenjang, dan masa berlaku dengan data di atas. Nomor ini tidak pernah ditampilkan ke perusahaan.</p>
     @else
         <p>Talenta ini belum mengisi SKK.</p>

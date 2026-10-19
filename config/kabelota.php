@@ -185,7 +185,8 @@ return [
 
     // Riwayat pendidikan talenta. Jenjang berurutan dari terendah ke tertinggi (dipakai untuk "pendidikan tertinggi"
     // dan kecocokan syarat Pendidikan di Tender Proyek). Jurusan punya opsi "Lainnya (isi sendiri)" di formulir.
-    'education_levels' => ['D3' => 'Diploma 3', 'S1' => 'Sarjana', 'S2' => 'Magister', 'S3' => 'Doktor'],
+    // Vokasi (D1/D2, program vokasi) di bawah D3; D4 (Sarjana Terapan) di antara D3 dan S1.
+    'education_levels' => ['Vokasi' => 'Pendidikan vokasi', 'D3' => 'Diploma 3', 'D4' => 'Sarjana Terapan', 'S1' => 'Sarjana', 'S2' => 'Magister', 'S3' => 'Doktor'],
     'majors' => [
         'Teknik Sipil',
         'Teknik Arsitektur',

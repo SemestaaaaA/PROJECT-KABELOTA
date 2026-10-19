@@ -29,7 +29,7 @@ class TalentController extends Controller
             'jenjang' => ['nullable', 'array'],
             'jenjang.*' => [Rule::in(array_keys(config('kabelota.jenjang')))],
             'pengalaman' => ['nullable', 'integer', 'min:0', 'max:40'],
-            'lokasi' => ['nullable', Rule::in(config('kabelota.locations'))],
+            'lokasi' => ['nullable', 'string', ProfileChoices::rule('location')],
             'status' => ['nullable', 'array'],
             'status.*' => [Rule::enum(Availability::class)],
             'view' => ['nullable', Rule::in(['grid', 'list'])],

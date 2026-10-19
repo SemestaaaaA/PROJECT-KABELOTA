@@ -276,8 +276,10 @@ class ProfileEducationTest extends TestCase
         $talents = Talent::with('educations')->get();
         $this->assertTrue($talents->every(fn (Talent $t) => $t->educations->isNotEmpty()));
         foreach ($talents as $t) {
-            $s1 = $t->educations->firstWhere('level', 'S1');
-            $this->assertSame($t->isAlumni() ? $t->graduation_year : null, $s1->graduation_year);
+            // The first study is S1, or D4 (Sarjana Terapan) for some alumni; it carries talents.graduation_year.
+            $first = $t->educations->firstWhere('sort_order', 0);
+            $this->assertContains($first->level, ['S1', 'D4']);
+            $this->assertSame($t->isAlumni() ? $t->graduation_year : null, $first->graduation_year);
             $this->assertLessThanOrEqual(TalentEducation::MAX, $t->educations->count());
             $this->assertTrue($t->educations->every(fn ($e) => $t->isAlumni() ? $e->graduation_year !== null : true));
         }

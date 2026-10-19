@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * "Tambahkan ke pengalaman" (feature hire_to_experience): copies a taken job offer into the talent's projects
- * (alumni: Riwayat proyek, mahasiswa: Organisasi dan pengalaman), at most once per hiring record.
+ * (alumni: Riwayat pekerjaan, mahasiswa: Riwayat organisasi dan kerja praktik), at most once per hiring record.
  * Values are cut to the profile builder limits so the row survives the next profile save unchanged.
  */
 class HireExperience
@@ -32,7 +32,7 @@ class HireExperience
 
     public static function sectionLabel(bool $alumni): string
     {
-        return $alumni ? 'Riwayat proyek' : 'Organisasi dan pengalaman';
+        return $alumni ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik';
     }
 
     /** True when the project row was created now, false when this hire was already added. */

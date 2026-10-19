@@ -12,6 +12,7 @@
     $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'registration_number' => $skkCheck ? $cert->registration_number : '', 'expires_at' => $cert->expires_at->toDateString()] : []))
         + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'registration_number' => '', 'expires_at' => ''];
     [$concSel, $concOther] = ProfileChoices::toForm('concentration', $t?->concentration);
+    [$citySel, $cityOther] = ProfileChoices::toForm('city', $t?->city);
     // Education rows as the form opens them; a typed-in jurusan reopens as Lainnya plus its text.
     $eduBlank = ['level' => 'S1', 'major' => '', 'major_other' => '', 'institution' => '', 'graduation_year' => ''];
     $educations = collect(old('educations') ?? $t?->educations->map(function ($e) {
@@ -26,14 +27,19 @@
         'name' => $p->name, 'position' => $p->position, 'location' => $p->location,
         'year_start' => $p->year_start, 'description' => $p->description,
     ])->all() ?: [['name' => '', 'position' => '', 'location' => '', 'year_start' => '', 'description' => '']]);
-    $prefs = old('preferred_locations', $t?->preferred_locations ?? []);
+    // Placements: the known ones as ticks, a typed-in one reopens as "Lainnya" plus its text.
+    $storedPrefs = $t?->preferred_locations ?? [];
+    $prefCustom = collect($storedPrefs)->first(fn ($l) => ! ProfileChoices::isKnown('location', (string) $l));
+    $prefs = (array) old('preferred_locations', array_values(array_filter($storedPrefs, fn ($l) => ProfileChoices::isKnown('location', (string) $l))) + ($prefCustom ? [99 => $OTHER] : []));
+    $prefOther = old('preferred_location_other', (string) $prefCustom);
+    $barcodeCert = $cert?->hasBarcode() ? $cert : null;
     $skills = old('skills', array_values(array_filter($t?->skills ?? [], fn ($s) => ProfileChoices::isKnown('skills', $s))));
     $skillsOther = old('skills_other', implode(', ', ProfileChoices::customSkills($t?->skills)));
     $errorStep = collect([
-        1 => ['type', 'name', 'phone', 'email', 'city', 'bio', 'photo'],
+        1 => ['type', 'name', 'phone', 'email', 'city', 'bio', 'photo', 'linkedin_url', 'website_url'],
         2 => ['concentration', 'gpa', 'graduation_year', 'educations', 'experience_since', 'semester', 'thesis_topic', 'cv', 'transcript', 'skills'],
         3 => ['skk', 'projects'],
-        4 => ['availability', 'preferred_locations', 'consent'],
+        4 => ['availability', 'preferred_locations', 'preferred_location_other', 'show_ring', 'consent'],
     ])->search(fn ($keys) => collect($errors->keys())->contains(fn ($e) => collect($keys)->contains(fn ($k) => str_starts_with($e, $k))));
     $hasFile = fn ($col) => (bool) $t?->{$col};
     // ?langkah=1..4 opens a step directly (e.g. "Ubah ketersediaan" on the dashboard); anything else starts at 1.
@@ -49,7 +55,12 @@
         maxEdu: {{ TalentEducation::MAX }},
         type: @js($val('type', 'alumni')),
         name: @js($val('name')),
-        city: @js($val('city')),
+        city: @js(old('city', $citySel)),
+        cityOther: @js(old('city_other', $cityOther)),
+        avail: @js(old('availability', $t?->availability?->value ?? 'tersedia')),
+        ring: @js((bool) old('show_ring', $t?->show_ring ?? false)),
+        skkVerified: @js((bool) $t?->isSkkVerified()),
+        prefOtherOn: @js(in_array($OTHER, $prefs, true)),
         bio: @js($val('bio')),
         conc: @js(old('concentration', $concSel)),
         concOther: @js(old('concentration_other', $concOther)),
@@ -73,6 +84,10 @@
         initials() { return (this.name || 'Nama Anda').replace(/^(Muh\.|Moh\.)\s*/, '').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() },
         pick(sel, other) { return sel === this.OTHER ? (other || '').trim() : sel },
         concText() { return this.pick(this.conc, this.concOther) },
+        cityText() { return this.pick(this.city, this.cityOther) },
+        ringVariant() { return this.type === 'mahasiswa' ? 'intern' : (this.member && this.hmts ? 'hmts' : 'open') },
+        ringWaitsSkk() { return this.type === 'alumni' && !!this.jabatanText() && !this.skkVerified },
+        ringOn() { return this.ring && this.avail === 'tersedia' && !this.ringWaitsSkk() },
         jabatanText() { return this.pick(this.skk.jabatan_kerja, this.skk.jabatan_kerja_other) },
         headline() {
             const conc = this.concText();
@@ -108,7 +123,7 @@
                 ['CV (PDF)', this.files.cv],
                 ['Keahlian software', this.skills.length > 0 || (this.skillsOtherOn && !!this.skillsOther.trim())],
                 [alumni ? 'SKK' : 'Transkrip nilai', alumni ? !!this.jabatanText() : this.files.transcript],
-                [alumni ? 'Riwayat proyek' : 'Organisasi atau kerja praktik', this.projects.some(p => p.name)],
+                [alumni ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik', this.projects.some(p => p.name)],
             ];
         },
         percent() { const c = this.checklist(); return Math.round(c.filter(i => i[1]).length / c.length * 100) },
@@ -153,14 +168,14 @@
             </fieldset>
             <div class="photo-row">
                 <label class="photo-pick" for="p-photo">
-                    <template x-if="photo"><img :src="photo" alt="Pratinjau foto profil"></template>
+                    <template x-if="photo"><img :src="photo" alt="Pratinjau foto profil, dipotong bulat"></template>
                     <template x-if="!photo"><span class="mono" x-text="initials()"></span></template>
                 </label>
                 <div class="fld" style="flex:1">
                     <label for="p-photo">Foto profil <span class="demo-note">(opsional, disarankan)</span></label>
                     <input class="sr-only" id="p-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" data-downscale @change="pickPhoto">
                     <label for="p-photo" class="btn btn-line btn-sm @error('photo') is-err @enderror" style="justify-self:start"><i class="ph ph-camera" aria-hidden="true"></i> <span x-text="photo ? 'Ganti Foto' : 'Pilih Foto'">Pilih Foto</span></label>
-                    <span class="demo-note">Foto wajah dengan latar polos, JPG atau PNG maksimal 5 MB. Otomatis dipotong persegi.</span>
+                    <span class="demo-note">Foto wajah dengan latar polos, JPG atau PNG maksimal 5 MB. Bagian tengah dipotong bulat seperti pratinjau ini.</span>
                     @error('photo')<span class="err">{{ $message }}</span>@enderror
                 </div>
             </div>
@@ -181,8 +196,14 @@
                 <select class="box @error('city') is-err @enderror" id="p-city" name="city" x-model="city">
                     <option value="">Pilih kabupaten atau kota</option>
                     @foreach (config('kabelota.locations') as $l)<option>{{ $l }}</option>@endforeach
+                    <option value="{{ $OTHER }}">Lainnya (isi sendiri)</option>
                 </select>
-                @error('city')<span class="err">{{ $message }}</span>@enderror</div>
+                @error('city')<span class="err">{{ $message }}</span>@enderror
+                <div class="fld-other" x-show="city === OTHER" x-cloak>
+                    <label for="p-city-o">Tulis kabupaten atau kota</label>
+                    <input class="box @error('city_other') is-err @enderror" id="p-city-o" name="city_other" x-model="cityOther" :disabled="city !== OTHER" maxlength="{{ ProfileChoices::LIMITS['city'] }}" autocomplete="address-level2" placeholder="mis. Makassar" @error('city_other') aria-invalid="true" @enderror aria-describedby="p-city-oe">
+                    @error('city_other')<span class="err" id="p-city-oe">{{ $message }}</span>@enderror
+                </div></div>
             <fieldset class="hmts" style="margin:0">
                 <legend class="fld-legend">Keanggotaan Himpunan Mahasiswa Teknik Sipil (HMTS)</legend>
                 <input type="hidden" name="hmts_member" value="0">
@@ -202,6 +223,15 @@
             <div class="fld"><label for="p-bio">Ringkasan singkat</label>
                 <textarea class="box" id="p-bio" name="bio" rows="3" maxlength="500" x-model="bio" placeholder="mis. Berpengalaman di pengawasan jalan nasional, terbiasa dengan laporan MC dan kurva S."></textarea>
                 <span class="demo-note"><span x-text="bio.length"></span>/500 karakter. Dua atau tiga kalimat sudah cukup.</span></div>
+            <div class="two">
+                <div class="fld"><label for="p-li">LinkedIn <span class="demo-note">(opsional)</span></label>
+                    <input class="box @error('linkedin_url') is-err @enderror" id="p-li" name="linkedin_url" type="url" inputmode="url" maxlength="200" value="{{ old('linkedin_url', $t?->linkedin_url) }}" placeholder="https://www.linkedin.com/in/nama-anda" autocomplete="url" spellcheck="false" aria-describedby="p-li-h" @error('linkedin_url') aria-invalid="true" @enderror>
+                    @error('linkedin_url')<span class="err">{{ $message }}</span>@enderror</div>
+                <div class="fld"><label for="p-web">Portofolio atau situs web <span class="demo-note">(opsional)</span></label>
+                    <input class="box @error('website_url') is-err @enderror" id="p-web" name="website_url" type="url" inputmode="url" maxlength="200" value="{{ old('website_url', $t?->website_url) }}" placeholder="https://portofolio-anda.com" spellcheck="false" aria-describedby="p-li-h" @error('website_url') aria-invalid="true" @enderror>
+                    @error('website_url')<span class="err">{{ $message }}</span>@enderror</div>
+            </div>
+            <p class="demo-note" id="p-li-h" style="margin-top:-12px"><i class="ph ph-lock-simple" aria-hidden="true"></i> Hanya terlihat oleh perusahaan yang sudah masuk. Alamat harus diawali https://.</p>
         </div>
 
         {{-- 2. Pendidikan & dokumen --}}
@@ -355,17 +385,33 @@
                         @endif
                         <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
                     </div>
+                    @if ($skkCheck)
+                    <div class="fld" x-data="{ picked: '' }">
+                        <label for="skk-b">Gambar barcode atau QR SKK <span class="demo-note">(opsional)</span></label>
+                        @if ($barcodeCert)
+                            <div class="barcode-current">
+                                <img src="{{ route('skk.barcode', $barcodeCert) }}" alt="Barcode SKK yang tersimpan" width="72" height="72">
+                                <label class="switch"><input type="checkbox" name="skk_barcode_remove" value="1"><span class="track" aria-hidden="true"></span> Hapus gambar ini</label>
+                            </div>
+                        @endif
+                        <input class="sr-only" id="skk-b" name="skk_barcode" type="file" accept="image/jpeg,image/png,image/webp" data-downscale aria-describedby="skk-b-h" @change="picked = $event.target.files[0]?.name || ''">
+                        <label for="skk-b" class="btn btn-line btn-sm @error('skk_barcode') is-err @enderror" style="justify-self:start"><i class="ph ph-qr-code" aria-hidden="true"></i> {{ $barcodeCert ? 'Ganti gambar' : 'Pilih gambar' }}</label>
+                        <span class="demo-note" x-show="picked" x-text="'Dipilih: ' + picked"></span>
+                        <span class="demo-note" id="skk-b-h">Foto bagian barcode saja, JPG, PNG, atau WebP maksimal 2 MB. Disimpan terenkripsi. Dilihat admin untuk verifikasi, dan oleh perusahaan sebagai bukti setelah SKK diverifikasi atau saat Anda melamar lowongannya.</span>
+                        @error('skk_barcode')<span class="err">{{ $message }}</span>@enderror
+                    </div>
+                    @endif
                 </div>
                 @foreach (collect($errors->get('skk'))->merge($errors->get('skk.*'))->flatten()->unique() as $msg)<span class="err">{{ $msg }}</span>@endforeach
             </div>
 
             <div style="display:grid;gap:10px">
-                <span class="fld-legend" x-text="type === 'alumni' ? 'Riwayat proyek' : 'Organisasi, asisten lab, atau kerja praktik'"></span>
+                <span class="fld-legend" x-text="type === 'alumni' ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik'"></span>
                 <template x-for="(p, i) in projects" :key="i">
                     <div class="rep">
                         <div class="fld"><label :for="'pr-n-' + i" x-text="type === 'alumni' ? 'Nama pekerjaan atau paket' : 'Nama kegiatan'"></label><input class="box" :id="'pr-n-' + i" :name="'projects[' + i + '][name]'" x-model="p.name" :placeholder="type === 'alumni' ? 'mis. Preservasi Jalan Ruas Tawaeli - Toboli' : 'mis. Asisten Laboratorium Mekanika Tanah'"></div>
                         <div class="three">
-                            <div class="fld"><label :for="'pr-p-' + i">Posisi</label><input class="box" :id="'pr-p-' + i" :name="'projects[' + i + '][position]'" x-model="p.position"></div>
+                            <div class="fld"><label :for="'pr-p-' + i">Posisi/jabatan</label><input class="box" :id="'pr-p-' + i" :name="'projects[' + i + '][position]'" x-model="p.position"></div>
                             <div class="fld"><label :for="'pr-l-' + i">Lokasi</label><input class="box" :id="'pr-l-' + i" :name="'projects[' + i + '][location]'" x-model="p.location"></div>
                             <div class="fld"><label :for="'pr-y-' + i">Tahun</label><input class="box" inputmode="numeric" :id="'pr-y-' + i" :name="'projects[' + i + '][year_start]'" x-model="p.year_start"></div>
                         </div>
@@ -384,7 +430,7 @@
                 <legend class="fld-legend">Status ketersediaan</legend>
                 <div class="checks">
                     @foreach (\App\Enums\Availability::cases() as $a)
-                        <label><input type="radio" name="availability" value="{{ $a->value }}" @checked(old('availability', $t?->availability?->value ?? 'tersedia') === $a->value)> {{ $a->label() }}</label>
+                        <label><input type="radio" name="availability" value="{{ $a->value }}" x-model="avail" @checked(old('availability', $t?->availability?->value ?? 'tersedia') === $a->value)> {{ $a->label() }}</label>
                     @endforeach
                 </div>
             </fieldset>
@@ -392,12 +438,36 @@
                 <legend class="fld-legend">Bersedia ditempatkan di</legend>
                 <div class="checks cols">
                     @foreach (config('kabelota.locations') as $l)
-                        <label><input type="checkbox" name="preferred_locations[]" value="{{ $l }}" @checked(in_array($l, $prefs))> {{ $l }}</label>
+                        <label><input type="checkbox" name="preferred_locations[]" value="{{ $l }}" @checked(in_array($l, $prefs, true))> {{ $l }}</label>
                     @endforeach
+                    <label><input type="checkbox" name="preferred_locations[]" value="{{ $OTHER }}" x-model="prefOtherOn" aria-controls="p-pref-o" @checked(in_array($OTHER, $prefs, true)) @change="prefOtherOn && $nextTick(() => $refs.prefOther.focus())"> Lainnya (isi sendiri)</label>
+                </div>
+                <div class="fld fld-other" x-show="prefOtherOn" x-cloak>
+                    <label for="p-pref-o">Tulis lokasi lain</label>
+                    <input class="box @error('preferred_location_other') is-err @enderror" id="p-pref-o" x-ref="prefOther" name="preferred_location_other" value="{{ $prefOther }}" :disabled="!prefOtherOn" maxlength="{{ ProfileChoices::LIMITS['location'] }}" autocomplete="off" placeholder="mis. Kalimantan Timur" @error('preferred_location_other') aria-invalid="true" @enderror>
+                    @error('preferred_location_other')<span class="err">{{ $message }}</span>@enderror
                 </div>
                 @error('preferred_locations')<span class="err">{{ $message }}</span>@enderror
+                @error('preferred_locations.*')<span class="err">{{ $message }}</span>@enderror
             </fieldset>
-            <label class="consent"><input type="checkbox" name="consent" value="1" @checked(old('consent', (bool) $t))> Saya setuju data saya diproses sesuai Kebijakan Privasi Kabelota (UU No. 27 Tahun 2022). Kontak dan dokumen saya hanya dibuka untuk perusahaan yang tawarannya saya terima.</label>
+            <div class="ring-toggle">
+                <input type="hidden" name="show_ring" value="0">
+                <label class="switch"><input type="checkbox" name="show_ring" value="1" x-model="ring" aria-describedby="p-ring-h"><span class="track" aria-hidden="true"></span> <span>Tampilkan lencana cincin di foto (<span x-text="type === 'mahasiswa' ? '#INTERNFORHIRED' : '#OPENTOWORK'">#OPENTOWORK</span>)</span></label>
+                <span class="demo-note" id="p-ring-h">Cincin berwarna bertulisan di sekeliling foto, terlihat di kartu, profil, dan PDF. Foto Anda tidak diubah. Hanya tampil saat status Tersedia<span x-show="type === 'alumni'">, dan bila Anda mengisi SKK, setelah SKK diverifikasi admin</span>.</span>
+                <span class="demo-note" x-show="ring && avail !== 'tersedia'" x-cloak><i class="ph ph-info" aria-hidden="true"></i> Cincin disembunyikan selama status bukan Tersedia.</span>
+                <span class="demo-note" x-show="ring && avail === 'tersedia' && ringWaitsSkk()" x-cloak><i class="ph ph-hourglass-medium" aria-hidden="true"></i> Cincin muncul setelah SKK Anda diverifikasi admin.</span>
+            </div>
+            <div>
+                <label class="consent"><input type="checkbox" name="consent" value="1" @checked(old('consent', (bool) $t)) aria-describedby="p-consent-more"> Saya setuju data saya diproses sesuai Kebijakan Privasi Kabelota (UU No. 27 Tahun 2022). Nama, foto, pendidikan, keahlian, dan SKK saya tampil di profil untuk perusahaan yang sudah masuk. Nomor HP, email, dan dokumen (CV, transkrip) hanya dibuka untuk perusahaan yang tawarannya saya terima. Saya dapat menarik persetujuan dan menghapus akun kapan saja.</label>
+                <details class="consent-more" id="p-consent-more">
+                    <summary>Apa artinya?</summary>
+                    <ul>
+                        <li><b>Tampil di profil</b> untuk perusahaan yang sudah masuk: nama, foto, pendidikan, keahlian, dan SKK (tanpa nomor registrasi). Tamu hanya melihat kartu ringkas tanpa foto.</li>
+                        <li><b>Dibuka setelah Anda menerima tawaran:</b> nomor HP, email, dan dokumen (CV, transkrip).</li>
+                        <li><b>Hak Anda:</b> menarik persetujuan, menghapus akun, dan mengunduh data Anda kapan saja di <a class="textlink" href="{{ route('account') }}">Pengaturan akun</a>. Rinciannya di <a class="textlink" href="{{ route('privacy') }}">Kebijakan Privasi</a>.</li>
+                    </ul>
+                </details>
+            </div>
             @error('consent')<span class="err">{{ $message }}</span>@enderror
         </div>
 
@@ -413,10 +483,15 @@
         <span class="lbl">Pratinjau di hasil pencarian</span>
         <article class="tcard" :class="type === 'mahasiswa' && 'intern'">
             <div class="top">
-                <div class="av" aria-hidden="true">
-                    <template x-if="photo"><img :src="photo" alt=""></template>
-                    <template x-if="!photo"><span x-text="initials()"></span></template>
-                </div>
+                <span class="avr" :class="ringOn() && 'has-ring'" style="--avr:48px" aria-hidden="true">
+                    <span class="av">
+                        <template x-if="photo"><img :src="photo" alt=""></template>
+                        <template x-if="!photo"><span x-text="initials()"></span></template>
+                    </span>
+                    @foreach (array_keys(\App\Support\AvatarRing::VARIANTS) as $variant)
+                        <template x-if="ringOn() && ringVariant() === @js($variant)"><x-ring-svg :variant="$variant" /></template>
+                    @endforeach
+                </span>
                 <div><h3 x-text="name || 'Nama Anda'"></h3><p class="role" x-text="headline()"></p>
                     <p class="edu-line" x-show="highestEdu()"><i class="ph ph-graduation-cap" aria-hidden="true"></i> <span x-text="highestEdu()"></span></p></div>
             </div>
@@ -425,7 +500,7 @@
                 <template x-if="type === 'alumni'"><div><span class="lbl">Pengalaman</span><span class="v" x-text="years() !== null ? years() + ' thn' : '-'"></span></div></template>
                 <template x-if="type === 'mahasiswa'"><div><span class="lbl">Status</span><span class="v">Mhs</span></div></template>
                 <template x-if="type === 'mahasiswa'"><div><span class="lbl">Semester</span><span class="v" x-text="sem || '-'"></span></div></template>
-                <div><span class="lbl">Lokasi</span><span class="v" style="font-family:var(--f-body);font-weight:600" x-text="city || '-'"></span></div>
+                <div><span class="lbl">Lokasi</span><span class="v" style="font-family:var(--f-body);font-weight:600" x-text="cityText() || '-'"></span></div>
             </div>
             <div class="st">
                 <span class="badge b-avail" x-show="type === 'alumni'">Tersedia</span>

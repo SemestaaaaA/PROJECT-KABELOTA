@@ -61,14 +61,14 @@ class SkkReview
     /** Fingerprint of the SKK entry: changes whenever the talent edits it. */
     public static function signature(Talent $talent): string
     {
-        return self::signatureOf($talent->certifications()->get()->map(fn ($c) => $c->only(['jabatan_kerja', 'jenjang', 'registration_number', 'expires_at'])));
+        return self::signatureOf($talent->certifications()->get()->map(fn ($c) => $c->only(['jabatan_kerja', 'jenjang', 'registration_number', 'barcode_path', 'expires_at'])));
     }
 
-    /** @param iterable<array{jabatan_kerja: string, jenjang: int|string, registration_number: ?string, expires_at: mixed}> $rows */
+    /** A new barcode image counts as a change too (fresh check). @param iterable<array{jabatan_kerja: string, jenjang: int|string, registration_number: ?string, barcode_path?: ?string, expires_at: mixed}> $rows */
     public static function signatureOf(iterable $rows): string
     {
         return sha1(collect($rows)
-            ->map(fn ($c) => $c['jabatan_kerja'].'|'.(int) $c['jenjang'].'|'.($c['registration_number'] ?? '').'|'.Carbon::parse($c['expires_at'])->toDateString())
+            ->map(fn ($c) => $c['jabatan_kerja'].'|'.(int) $c['jenjang'].'|'.($c['registration_number'] ?? '').'|'.($c['barcode_path'] ?? '').'|'.Carbon::parse($c['expires_at'])->toDateString())
             ->sort()->implode(';'));
     }
 

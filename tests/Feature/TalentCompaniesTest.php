@@ -135,7 +135,7 @@ class TalentCompaniesTest extends TestCase
             ->assertSee('Tambahkan ke pengalaman')->assertSee('action="'.$url.'"', false);
 
         $this->from(route('talent.companies'))->post($url)->assertRedirect(route('talent.companies'))
-            ->assertSessionHas('toast', 'Pengalaman di '.$offer->company_name.' ditambahkan ke Riwayat proyek di profil Anda.');
+            ->assertSessionHas('toast', 'Pengalaman di '.$offer->company_name.' ditambahkan ke Riwayat pekerjaan di profil Anda.');
         $this->post($url)->assertRedirect()->assertSessionHas('toast', ['message' => 'Pengalaman ini sudah ada di profil Anda.', 'type' => 'info']);
         $this->post($url);
 
@@ -148,7 +148,7 @@ class TalentCompaniesTest extends TestCase
         $this->get(route('talent.companies'))->assertOk()->assertSee('Sudah ditambahkan')->assertDontSee('action="'.$url.'"', false);
         // It shows on the profile builder and the public profile.
         $this->get(route('profile.edit'))->assertOk()->assertSee($offer->company_name, false);
-        $this->get(route('talents.show', $talent))->assertOk()->assertSee('Riwayat proyek')->assertSee($offer->company_name);
+        $this->get(route('talents.show', $talent))->assertOk()->assertSee('Riwayat pekerjaan')->assertSee($offer->company_name);
     }
 
     public function test_entry_from_an_application_survives_a_profile_save(): void
@@ -157,7 +157,7 @@ class TalentCompaniesTest extends TestCase
         $app = $this->hiredApplication($talent);
 
         $this->actingAs($user)->post(route('talent.companies.experience', ['lamaran', $app->id]))
-            ->assertSessionHas('toast', 'Pengalaman di '.$this->company()->name.' ditambahkan ke Organisasi dan pengalaman di profil Anda.');
+            ->assertSessionHas('toast', 'Pengalaman di '.$this->company()->name.' ditambahkan ke Riwayat organisasi dan kerja praktik di profil Anda.');
         $project = $talent->projects()->firstOrFail();
         $this->assertSame(['Drafter Gedung', 'Sigi', 2026], [$project->position, $project->location, (int) $project->year_start]);
 

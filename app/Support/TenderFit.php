@@ -11,7 +11,8 @@ use App\Models\TalentEducation;
  * How a talent compares with the requirements of one tender position (Tender Proyek, war_tender). Informational
  * only: it never blocks applying (the audience rule does that). Only requirements the position sets are checked;
  * only certificates still valid count, and with skk_verification only a verified SKK. Pendidikan: a finished study (with a graduation year) of the same or a
- * higher jenjang whose jurusan matches. Expects $talent->certifications and $talent->educations loaded.
+ * higher jenjang whose jurusan matches. Jenjang order (config education_levels): Vokasi < D3 < D4 < S1 < S2 < S3,
+ * so D4 (Sarjana Terapan) meets a D3 requirement but not S1, and Vokasi (D1/D2) meets neither. Expects $talent->certifications and $talent->educations loaded.
  */
 final class TenderFit
 {
@@ -77,8 +78,12 @@ final class TenderFit
     public static function parseEducation(string $requirement): ?array
     {
         $text = self::norm($requirement);
-        $levels = ['d3' => 'D3', 'd-3' => 'D3', 'diii' => 'D3', 'd iii' => 'D3', 's1' => 'S1', 's-1' => 'S1', 's2' => 'S2', 's-2' => 'S2', 's3' => 'S3', 's-3' => 'S3'];
-        $pattern = '/\b(d-?3|d ?iii|s-?[123])\b/u';
+        // "Sarjana Terapan" is D4; D1/D2 and "vokasi" are Vokasi.
+        $text = preg_replace('/\bsarjana terapan\b/u', 'd4', $text) ?? $text;
+        $levels = ['vokasi' => 'Vokasi', 'd1' => 'Vokasi', 'd-1' => 'Vokasi', 'd2' => 'Vokasi', 'd-2' => 'Vokasi',
+            'd3' => 'D3', 'd-3' => 'D3', 'diii' => 'D3', 'd4' => 'D4', 'd-4' => 'D4', 'div' => 'D4', 'd-iv' => 'D4',
+            's1' => 'S1', 's-1' => 'S1', 's2' => 'S2', 's-2' => 'S2', 's3' => 'S3', 's-3' => 'S3'];
+        $pattern = '/\b(vokasi|d-?[1-4]|d ?iii|d[ -]iv|s-?[123])\b/u';
         if (! preg_match($pattern, $text)) {
             return preg_match('/\b(sma|smk|stm|slta|sederajat)\b/u', $text) ? [] : null;
         }
@@ -89,7 +94,7 @@ final class TenderFit
         $text = preg_replace('/\([^)]*\)/u', ' ', $text) ?? $text;
         foreach (preg_split('/\s*(?:\/|,|\batau\b)\s*/u', $text) ?: [] as $part) {
             if (preg_match($pattern, $part, $m)) {
-                $level = $levels[str_replace(' ', '', $m[1])] ?? $levels[$m[1]];
+                $level = $levels[str_replace(' ', '', $m[1])] ?? $levels[$m[1]] ?? $levels[str_replace(' ', '-', $m[1])];
                 $part = preg_replace($pattern, ' ', $part) ?? '';
             }
             $major = self::norm(preg_replace('/\b(minimal|min|jurusan|program studi|prodi|sederajat)\b\.?/u', ' ', $part) ?? '');

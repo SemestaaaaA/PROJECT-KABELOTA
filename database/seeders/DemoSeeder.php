@@ -215,7 +215,12 @@ class DemoSeeder extends Seeder
         $t->update(['headline' => $t->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.strtolower($t->concentration)]);
 
         // Riwayat pendidikan: S1 Teknik Sipil Untad (talents.graduation_year), plus S2 for some senior alumni.
-        $t->educations()->create(['level' => 'S1', 'major' => 'Teknik Sipil', 'institution' => 'Universitas Tadulako', 'graduation_year' => $t->graduation_year, 'sort_order' => 0]);
+        // Some alumni hold a D4 (Sarjana Terapan) from a polytechnic, a few started with a vocational programme.
+        $applied = $t->id % 7 === 0;
+        $t->educations()->create(['level' => $applied ? 'D4' : 'S1', 'major' => 'Teknik Sipil', 'institution' => $applied ? 'Politeknik Negeri Ujung Pandang' : 'Universitas Tadulako', 'graduation_year' => $t->graduation_year, 'sort_order' => 0]);
+        if ($t->id % 11 === 0) {
+            $t->educations()->create(['level' => 'Vokasi', 'major' => 'Teknik Sipil', 'institution' => 'Program Vokasi Universitas Tadulako', 'graduation_year' => max(1990, $t->graduation_year - 3), 'sort_order' => 2]);
+        }
         if ($years >= 10 && $t->id % 3 === 0) {
             $t->educations()->create([
                 'level' => 'S2', 'major' => $t->concentration === 'Manajemen Konstruksi' ? 'Manajemen Konstruksi' : 'Teknik Sipil',
