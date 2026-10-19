@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Company;
 use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
+use App\Models\ProfileListingPurchase;
 use App\Models\Tender;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
@@ -13,7 +14,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Invoice for a job posting (INV-{year}-{id}), a credit bundle (INV-K-{year}-{id}) or a Tender Proyek
- * (INV-T-{year}-{id}), rendered from one template
+ * (INV-T-{year}-{id}) or a talent's listing package (INV-L-{year}-{id}), rendered from one template
  * (resources/views/pdf/invoice.blade.php). The total is always the price stored on the row when it was created,
  * never recomputed from today's price list.
  */
@@ -43,6 +44,8 @@ final class Invoice
         public readonly bool $paidWithCredit,
         public readonly bool $itemized,
         public readonly ?string $paymentNote = null,
+        /** Bill-to for a buyer that is not a company (a talent): name, city, email. */
+        public readonly ?array $billTo = null,
     ) {}
 
     public static function forJob(JobPosting $job): self
@@ -170,6 +173,38 @@ final class Invoice
             status: $status,
             paidWithCredit: false,
             itemized: true,
+        );
+    }
+
+    /** Paket tayang profil (paid_listing): INV-L-{year}-{id}, the stored price only. */
+    public static function forListingPurchase(ProfileListingPurchase $purchase): self
+    {
+        $purchase->loadMissing('talent.user');
+        $talent = $purchase->talent;
+
+        $status = match (true) {
+            $purchase->status === 'ditolak' => 'ditolak',
+            $purchase->status === 'disetujui' => 'lunas',
+            filled($purchase->proof_path) => 'menunggu_verifikasi',
+            default => 'menunggu_pembayaran',
+        };
+
+        return new self(
+            number: sprintf('INV-L-%d-%04d', $purchase->created_at->year, $purchase->id),
+            title: 'Paket tayang profil',
+            subject: $purchase->quantity.' kredit tayang profil',
+            date: $purchase->created_at,
+            company: null,
+            lines: [[
+                'label' => 'Paket tayang profil talenta',
+                'detail' => $purchase->quantity.' kredit, tiap kredit tayang '.PaidListing::days().' hari',
+                'amount' => $purchase->price,
+            ]],
+            total: $purchase->price,
+            status: $status,
+            paidWithCredit: false,
+            itemized: true,
+            billTo: ['name' => $talent?->name ?? 'Talenta terhapus', 'city' => $talent?->city, 'email' => $talent?->user?->email],
         );
     }
 

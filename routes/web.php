@@ -15,6 +15,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobPostingFlowController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfileListingController;
 use App\Http\Controllers\QuickLoginController;
 use App\Http\Controllers\RecruitmentOfferController;
 use App\Http\Controllers\SeoController;
@@ -35,7 +36,7 @@ Route::get('/kontak', [ContactController::class, 'show'])->name('contact');
 Route::post('/kontak', [ContactController::class, 'store'])->middleware(['auth', 'throttle:5,1'])->name('contact.store');
 Route::get('/talenta', [TalentController::class, 'index'])->name('talents.index');
 // Talent account pages live under /talenta too: those words are never a profile slug (slugs end in -xxxx).
-Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan)$)[^/]+')->middleware('members:talents.index,Masuk untuk melihat profil lengkap talenta.')->name('talents.show');
+Route::get('/talenta/{talent}', [TalentController::class, 'show'])->where('talent', '(?!(?:dasbor|perusahaan|tayang)$)[^/]+')->middleware('members:talents.index,Masuk untuk melihat profil lengkap talenta.')->name('talents.show');
 Route::get('/lowongan', [JobPostingController::class, 'index'])->name('jobs.index');
 Route::get('/lowongan/{job}', [JobPostingController::class, 'show'])->whereNumber('job')->middleware('members:jobs.index,Masuk untuk melihat detail lowongan.')->name('jobs.show');
 // Tender Proyek (war_tender) for talents and guests: 404 outside the package.
@@ -81,6 +82,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/akun', [AccountController::class, 'destroy'])->middleware('throttle:6,1')->name('account.destroy');
     Route::get('/talenta/{talent}/dokumen/{type}', [TalentController::class, 'document'])->name('talents.document');
     Route::get('/admin-file/{type}/{id}', AdminFileController::class)->name('admin.file');
+    // Ungated like other invoices; anyone but the owning talent gets 404 (companies included).
+    Route::get('/talenta/tayang/{purchase}/invoice', [InvoiceController::class, 'listing'])->whereNumber('purchase')->middleware('throttle:30,1')->name('talent.listing.invoice');
     // SKK barcode image: admin, the owner, and companies in the two cases of SkkBarcode::canView. 404 otherwise.
     Route::get('/skk-barcode/{certification}', SkkBarcodeController::class)->whereNumber('certification')->middleware('throttle:60,1,skk-barcode')->name('skk.barcode');
 });
@@ -89,6 +92,12 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified', 'role:talenta'])->group(function () {
     Route::get('/talenta/dasbor', [TalentDashboardController::class, 'dashboard'])->name('talent.dashboard');
     Route::get('/talenta/perusahaan', [TalentDashboardController::class, 'companies'])->name('talent.companies');
+    // Tayang profil berbayar (paid_listing): 404 outside the package and while the admin switch is off.
+    Route::middleware('feature:paid_listing')->group(function () {
+        Route::get('/talenta/tayang', [ProfileListingController::class, 'show'])->name('talent.listing');
+        Route::post('/talenta/tayang/beli', [ProfileListingController::class, 'buy'])->middleware('throttle:10,1,listing-buy')->name('talent.listing.buy');
+        Route::post('/talenta/tayang/aktifkan', [ProfileListingController::class, 'activate'])->middleware('throttle:10,1,listing')->name('talent.listing.activate');
+    });
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profil', [ProfileController::class, 'store'])->middleware('throttle:20,1')->name('profile.store');
     Route::post('/profil/status', [ProfileController::class, 'updateStatus'])->middleware('throttle:20,1')->name('profile.status');

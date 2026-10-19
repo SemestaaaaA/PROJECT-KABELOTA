@@ -56,6 +56,7 @@
                     @if ($highest)<p class="cv-edu"><i class="ph ph-graduation-cap" aria-hidden="true"></i> <span><span class="sr-only">Pendidikan tertinggi: </span>{{ $highest->label() }}</span></p>@endif
                     <div class="chips" style="margin-top:8px">
                         @if ($talent->isEndorsed())<span class="badge b-endorsed" title="Direkomendasikan oleh {{ $talent->endorsed_by }}"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
+                        @if ($talent->isListed())<span class="badge b-listed" data-listed title="Profil sedang ditayangkan"><i class="ph ph-megaphone-simple" aria-hidden="true"></i> Tayang</span>@endif
                         <x-skk-badge :talent="$talent" :has="(bool) $cert" />
                         @unless ($talent->isAlumni())<span class="badge b-intern"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless
                         <span @class(['badge', 'b-hmts' => $talent->isHmtsActive(), 'b-off' => ! $talent->isHmtsActive()]) title="Keanggotaan HMTS Universitas Tadulako">HMTS · {{ $talent->hmtsLabel() }}@if ($talent->hmts_position) · {{ $talent->hmts_position }}@endif</span>

@@ -1837,3 +1837,12 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .consent-more ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); }
 .ring-toggle .demo-note { display: block; margin-top: 6px; }
 @media (max-width: 420px) { .avail-seg label { font-size: 12.5px; padding: 6px 4px; } }
+
+/* Tayang profil berbayar (paid_listing). Yellow badge with near-black text in both themes (contrast > 10:1). */
+.b-listed { background: #F5B800; color: #111113; border: 1px solid #111113; }
+.tcard.is-listed { box-shadow: inset 0 4px 0 #F5B800; }
+.listing-live { display: grid; gap: 4px; border: 1px solid var(--ink); border-radius: var(--r); padding: 14px 16px; background: var(--yellow-soft); }
+.listing-live .bento-num { font-size: 38px; }
+.listing-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+.listing-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.listing-steps .ph { font-size: 18px; flex: none; margin-top: 2px; }

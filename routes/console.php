@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
+use App\Support\PaidListing;
 use App\Support\TenderClosing;
 use App\Support\TenderDigest;
 use Illuminate\Support\Facades\Artisan;
@@ -120,9 +121,23 @@ Artisan::command('kabelota:remind-skk', function () {
     $this->info("{$due->count()} pengingat SKK dikirim.");
 })->purpose('Email talenta yang SKK-nya habis dalam 30 hari');
 
+Artisan::command('kabelota:profile-listings', function () {
+    // Runs even with sales switched off: listings bought earlier still get their reminder and end notice.
+    if (! Package::has('paid_listing')) {
+        $this->info('Tayang profil tidak termasuk paket '.Package::label().', dilewati.');
+
+        return 0;
+    }
+
+    $reminded = PaidListing::remindDue();
+    $ended = PaidListing::expireDue();
+    $this->info("{$reminded} pengingat tayang terkirim, {$ended} tayang profil selesai.");
+})->purpose('Ingatkan talenta di hari ke-12 tayang profil dan beri tahu saat masa tayang selesai');
+
 Schedule::command('kabelota:close-expired')->dailyAt('00:10');
 Schedule::command('kabelota:job-offers')->dailyAt('07:30');
 Schedule::command('kabelota:tender-digest')->hourly();
+Schedule::command('kabelota:profile-listings')->hourly();
 Schedule::command('kabelota:remind-skk')->dailyAt('08:00');
 
 // Database dump + uploaded files, kept on the 'backups' disk (see config/backup.php).

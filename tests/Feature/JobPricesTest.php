@@ -92,9 +92,13 @@ class JobPricesTest extends TestCase
         config(['kabelota.package' => $package]);
         $this->actingAs($this->admin());
 
-        $this->get('/admin/harga-lowongan')->assertStatus($on ? 200 : 404);
-        $nav = $this->get('/admin')->assertOk();
-        $on ? $nav->assertSee('Harga lowongan') : $nav->assertDontSee('Harga lowongan');
+        // Job prices need price_settings; the page itself also exists for the paid listing switch (paid_listing).
+        $page = $this->get('/admin/harga-lowongan')->assertOk()->assertSee('Tayang profil talenta');
+        $on ? $page->assertSee('Harga yang dibayar perusahaan') : $page->assertDontSee('Harga yang dibayar perusahaan');
+        $this->assertTrue(JobPriceSettings::canAccess());
+
+        config(['kabelota.features.paid_listing' => 'pro']);
+        $this->get('/admin/harga-lowongan')->assertStatus($on || $package === 'pro' ? 200 : 404);
         $this->assertSame($on, JobPriceSettings::canAccess());
     }
 

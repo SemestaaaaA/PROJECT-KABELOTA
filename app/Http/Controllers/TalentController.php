@@ -35,6 +35,7 @@ class TalentController extends Controller
             'view' => ['nullable', Rule::in(['grid', 'list'])],
             'terverifikasi' => ['nullable', 'boolean'],
             'direkomendasikan' => ['nullable', 'boolean'],
+            'tayang' => ['nullable', 'boolean'],
             'urut' => ['nullable', Rule::in(['relevan', 'jenjang', 'pengalaman', 'terbaru'])],
         ]);
 
@@ -45,6 +46,9 @@ class TalentController extends Controller
         }
         if (! Package::has('endorsement')) {
             unset($filters['direkomendasikan']);
+        }
+        if (! Package::has('paid_listing')) {
+            unset($filters['tayang']);
         }
 
         // Guests: no name search, grid only, the first guest_limit cards (limited fields, see talent-card-guest).
@@ -60,7 +64,8 @@ class TalentController extends Controller
             ->orderByDesc('jenjang')
             ->limit(1);
 
-        $query = Talent::query()->with(['primaryCertification', 'educations'])->search($filters);
+        $query = Talent::query()->with(['primaryCertification', 'educations'])->search($filters)
+            ->when($filters['tayang'] ?? null, fn ($q) => $q->whereHas('listings', fn ($l) => $l->active()));
 
         // Summary of the whole filtered set, not just this page.
         $summary = (clone $query)->toBase()->reorder()
@@ -69,7 +74,14 @@ class TalentController extends Controller
             ->selectRaw("sum(case when availability = 'tersedia' then 1 else 0 end) as tersedia")
             ->first();
 
+        // After the summary clone: the summary selects aggregates only.
+        $query->withListedNow();
+
         $sort = $filters['urut'] ?? 'relevan';
+        // Paid listings (paid_listing) come first in the default order, and always for guests' limited cards.
+        if ($sort === 'relevan' || $guest) {
+            $query->listedFirst();
+        }
         match ($sort) {
             'jenjang' => $query->orderByDesc($topLevel)->orderBy('experience_since'),
             'pengalaman' => $query->orderByRaw('experience_since is null')->orderBy('experience_since'),
@@ -103,7 +115,7 @@ class TalentController extends Controller
         $user = $request->user();
         abort_unless($talent->is_visible || ($user && ($talent->user_id === $user->id || $user->isAdmin())), 404);
 
-        $talent->load(['certifications', 'projects', 'educations']);
+        $talent->load(['certifications', 'projects', 'educations'])->loadExists(['listings as listed_now' => fn ($l) => $l->active()]);
 
         return view('talents.show', ['talent' => $talent]);
     }

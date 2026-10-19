@@ -6,6 +6,7 @@ use App\Models\JobApplication;
 use App\Models\RecruitmentOffer;
 use App\Models\Talent;
 use App\Models\User;
+use App\Support\PaidListing;
 use App\Support\TenderClosing;
 use App\Support\TenderPositions;
 use Illuminate\Database\Eloquent\Model;
@@ -51,7 +52,15 @@ class NoLazyLoadingTest extends TestCase
             $this->actingAs($talentUser)->get($url)->assertOk();
         }
 
-        foreach (['/profil', '/tawaran', '/lamaran', '/akun', '/talenta/dasbor', '/talenta/perusahaan', route('talents.show', $talent)] as $url) {
+        // Tayang profil (paid_listing): a running listing on the cards, the talent page with a purchase.
+        PaidListing::save(['enabled' => true], $admin);
+        $talent->listings()->create(['starts_at' => now(), 'ends_at' => now()->addDays(14)]);
+        $talent->listingPurchases()->create(['quantity' => 5, 'price' => 50000, 'status' => 'menunggu', 'proof_path' => 'payment-proofs/x.jpg']);
+        foreach (['/talenta', '/talenta?tayang=1'] as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        foreach (['/profil', '/tawaran', '/lamaran', '/akun', '/talenta/dasbor', '/talenta/perusahaan', '/talenta/tayang', '/talenta?view=list&tayang=1', route('talents.show', $talent)] as $url) {
             $this->actingAs($talentUser)->get($url)->assertOk();
         }
 
@@ -95,7 +104,7 @@ class NoLazyLoadingTest extends TestCase
         $this->actingAs($talentUser)->get('/talenta/perusahaan')->assertOk();
         $this->actingAs($admin)->get('/admin/tenders')->assertOk();
 
-        foreach (['/admin', '/admin/companies', '/admin/job-postings', '/admin/talent', '/admin/job-applications', '/admin/recruitment-offers', '/admin/contact-messages'] as $url) {
+        foreach (['/admin', '/admin/companies', '/admin/job-postings', '/admin/talent', '/admin/job-applications', '/admin/recruitment-offers', '/admin/contact-messages', '/admin/pembelian-tayang', '/admin/harga-lowongan'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
 

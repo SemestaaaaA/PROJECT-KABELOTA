@@ -26,6 +26,8 @@ class AdminActivity extends Model
         'talent_endorsement_removed' => 'Rekomendasi talenta dicabut',
         'bundle_approved' => 'Bundel kredit disetujui',
         'bundle_rejected' => 'Bundel kredit ditolak',
+        'listing_approved' => 'Pembelian tayang disetujui',
+        'listing_rejected' => 'Pembelian tayang ditolak',
         'tender_approved' => 'Tender disetujui',
         'tender_revision' => 'Tender diminta revisi',
         'tender_rejected' => 'Tender ditolak',
