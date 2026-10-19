@@ -135,6 +135,8 @@ class WarTenderTalentTest extends TestCase
         $this->live(['title' => 'Tender Jalan Poso', 'location' => 'Poso'], positions: [
             ['group' => 'pendukung', 'title' => 'Operator Komputer', 'education' => 'SMK', 'skk_field' => null, 'skk_level' => null, 'experience_years' => 1, 'quota' => 2],
         ]);
+        // Full filters (project name, group, SKK field) are for signed-in users; guests are covered in GuestTenderPrivacyTest.
+        $this->actingAs(User::factory()->create(['role' => 'talenta']));
 
         $this->get('/tender?q=Jalan')->assertSee('Tender Jalan Poso')->assertDontSee('Tender Gedung Palu');
         $this->get('/tender?q=Proyek%20Uji')->assertSee('Tender Jalan Poso')->assertSee('Tender Gedung Palu');
