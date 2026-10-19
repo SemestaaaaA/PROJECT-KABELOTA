@@ -9,6 +9,7 @@ use App\Support\AvatarRing;
 use App\Support\ProfilePdf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -58,6 +59,16 @@ class Profile2RingPdfTest extends TestCase
         $this->actingAs($viewer)->get(route('talents.show', $hmts))->assertOk()->assertSee('data-ring="hmts"', false);
         // Searched by name: on a seeded database the talent may not be on page 1.
         $this->actingAs($viewer)->get('/talenta?q='.urlencode($open->name))->assertOk()->assertSee('data-ring="open"', false);
+    }
+
+    public function test_ring_svg_is_tilted_and_fades_for_every_variant(): void
+    {
+        foreach (array_keys(AvatarRing::VARIANTS) as $variant) {
+            $html = Blade::render('<x-ring-svg variant="'.$variant.'" />');
+            $this->assertStringContainsString('rotate(-36 50 50)', $html, $variant);
+            $this->assertMatchesRegularExpression('/stop-opacity="1"\/>.*stop-opacity="0"\/>/s', $html, $variant);
+            $this->assertStringContainsString('startOffset="62%"', $html, $variant);
+        }
     }
 
     public function test_ring_conditions(): void

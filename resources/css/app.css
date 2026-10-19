@@ -1802,10 +1802,10 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .avr { position: relative; display: inline-block; width: var(--avr, 48px); height: var(--avr, 48px); flex: none; vertical-align: middle; }
 .avr > .av { width: 100%; height: 100%; border-radius: 50%; font-size: calc(var(--avr, 48px) * .34); }
 .avr.has-ring > .av { position: absolute; inset: 14%; width: auto; height: auto; box-shadow: 0 0 0 2px var(--surface); }
-.avr .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.avr .ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .22)); }
 .photo-pick, .tcard .av, .applicant .av, .cv-head .av { border-radius: 50%; }
 .photo-pick { position: relative; }
-.photo-pick .ring-svg { position: absolute; inset: -14%; width: 128%; height: 128%; pointer-events: none; }
+.photo-pick .ring-svg { position: absolute; inset: -14%; width: 128%; height: 128%; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .22)); }
 .photo-row { align-items: center; }
 .cv-head { grid-template-columns: auto 1fr; }
 .tdash-id { display: flex; align-items: center; gap: 14px; }
