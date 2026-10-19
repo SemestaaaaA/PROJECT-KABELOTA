@@ -10,7 +10,7 @@ class Certification extends Model
     protected $guarded = [];
 
     /** Only for the admin LPJK check: never in JSON, company views or search (the owner's export shows it). */
-    protected $hidden = ['registration_number'];
+    protected $hidden = ['registration_number', 'barcode_path', 'barcode_mime'];
 
     protected function casts(): array
     {
@@ -20,6 +20,11 @@ class Certification extends Model
     public function talent(): BelongsTo
     {
         return $this->belongsTo(Talent::class);
+    }
+
+    public function hasBarcode(): bool
+    {
+        return filled($this->barcode_path);
     }
 
     public function jenjangLabel(): string

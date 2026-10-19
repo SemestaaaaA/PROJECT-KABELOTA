@@ -33,7 +33,7 @@
         @php($t = $app->talent)
         <article class="inbox-card applicant">
             <div class="inbox-head">
-                <div class="av" aria-hidden="true">@if ($t->photoUrl())<img src="{{ $t->photoUrl() }}" alt="">@else{{ $t->initials() }}@endif</div>
+                <x-avatar-ring :talent="$t" :size="48" />
                 <div>
                     <h2><a href="{{ route('talents.show', $t) }}">{{ $t->name }}</a></h2>
                     <p class="demo-note">{{ $t->headline }}</p>
@@ -61,6 +61,10 @@
                     <button type="button" class="btn btn-line btn-sm" @click="pdf = { title: 'CV {{ e(\Illuminate\Support\Str::before($t->name, ',')) }}', url: @js(route('talents.document', [$t, 'cv'])) }"><i class="ph ph-file-pdf" aria-hidden="true"></i> Lihat CV</button>
                 @else
                     <span class="demo-note">CV belum diunggah</span>
+                @endif
+                {{-- Applied to this company's job or position: the SKK barcode is open as proof, verified or not. --}}
+                @if ($t->primaryCertification?->hasBarcode())
+                    <a class="btn btn-line btn-sm skk-proof" href="{{ route('skk.barcode', $t->primaryCertification) }}" target="_blank" rel="noopener"><i class="ph ph-qr-code" aria-hidden="true"></i> Barcode SKK (bukti)<span class="sr-only"> {{ $t->name }}, {{ $t->isSkkVerified() ? 'SKK terverifikasi' : 'SKK belum diverifikasi' }}, membuka tab baru</span></a>
                 @endif
                 @if ($app->status === 'baru')
                     <form method="post" action="{{ route('company.applications.update', $app) }}">@csrf
