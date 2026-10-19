@@ -10,6 +10,7 @@ use App\Support\TenderClosing;
 use App\Support\TenderPositions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Every page renders without lazy-loaded relations (N+1 queries), for each role. */
@@ -95,5 +96,50 @@ class NoLazyLoadingTest extends TestCase
         }
 
         $this->assertTrue(RecruitmentOffer::exists());
+    }
+
+    /** Add-on pages (shortlist, compare_talents, saved_searches, company_members), for the owner and a team member. */
+    public function test_addon_pages_render_without_lazy_loading(): void
+    {
+        $hrd = User::where('email', 'hrd@demo.kabelota.test')->firstOrFail();
+        $company = $hrd->company;
+        $talents = Talent::where('is_visible', true)->take(3)->get();
+        foreach ($talents as $talent) {
+            $company->shortlists()->create(['talent_id' => $talent->id, 'note' => 'Catatan']);
+        }
+        $company->savedSearches()->create(['name' => 'Alumni Palu', 'filters' => ['tipe' => 'alumni', 'lokasi' => 'Palu', 'jenjang' => ['7']], 'active' => true]);
+        $member = User::forceCreate(['name' => 'Anggota', 'email' => 'anggota.n1@uji.test', 'role' => 'perusahaan', 'password' => 'password', 'email_verified_at' => now()]);
+        $company->members()->create(['user_id' => $member->id, 'email' => $member->email, 'invited_at' => now(), 'accepted_at' => now()]);
+        $company->members()->create(['email' => 'tunggu@uji.test', 'invited_at' => now()]);
+
+        $compare = route('company.compare', ['ids' => $talents->pluck('id')->all()]);
+        $pages = ['/talenta', route('talents.show', $talents[0]), '/perusahaan/shortlist', '/perusahaan/shortlist?urut=nama', $compare, '/perusahaan/pencarian-tersimpan', '/perusahaan'];
+        foreach ([...$pages, '/perusahaan/tim'] as $url) {
+            $this->actingAs($hrd)->get($url)->assertOk();
+        }
+        foreach ([...$pages, '/perusahaan/lowongan', '/perusahaan/tawaran', '/perusahaan/tender'] as $url) {
+            $this->actingAs($member)->get($url)->assertOk();
+        }
+    }
+
+    /** The shortlist page runs the same number of queries for 2 or 12 rows. */
+    public function test_shortlist_page_has_no_n_plus_one(): void
+    {
+        $hrd = User::where('email', 'hrd@demo.kabelota.test')->firstOrFail();
+        $count = function (int $rows) use ($hrd): int {
+            $hrd->company->shortlists()->delete();
+            foreach (Talent::factory()->count($rows)->create(['is_visible' => true]) as $talent) {
+                $hrd->company->shortlists()->create(['talent_id' => $talent->id]);
+            }
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($hrd)->get('/perusahaan/shortlist')->assertOk();
+            $queries = count(DB::getQueryLog());
+            DB::disableQueryLog();
+
+            return $queries;
+        };
+
+        $this->assertSame($count(2), $count(12));
     }
 }

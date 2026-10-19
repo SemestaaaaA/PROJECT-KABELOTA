@@ -108,8 +108,19 @@
             </div>
         </form>
 
-        <div class="results">
+        <div class="results" x-data="{ picked: [] }">
             <h2 class="sr-only">Hasil pencarian</h2>
+            @if ($tools['save'] || $tools['compare'])
+                <div class="company-tools" role="group" aria-label="Alat perusahaan">
+                    @if ($tools['compare'] && $view === 'grid')
+                        <form id="compare-form" method="get" action="{{ route('company.compare') }}" class="cmp-bar">
+                            <span class="demo-note" aria-live="polite"><span x-text="picked.length">0</span> dari {{ \App\Http\Controllers\CompareTalentsController::MAX }} dipilih untuk dibandingkan</span>
+                            <button class="btn btn-ink btn-sm" type="submit" :disabled="picked.length < 2" disabled><i class="ph ph-columns" aria-hidden="true"></i> Bandingkan</button>
+                        </form>
+                    @endif
+                    @if ($tools['save'])<x-save-search-button />@endif
+                </div>
+            @endif
             @php
                 $toggle = fn (string $key, $on, $value) => request()->fullUrlWithQuery([$key => $on ? null : $value, 'page' => null]);
                 $hasStatus = in_array('tersedia', $statuses);
@@ -194,7 +205,7 @@
                 </div>
             @else
                 <div class="tgrid wide" data-skeleton="talent:9">
-                    @foreach ($talents as $talent)<x-talent-card :talent="$talent" />@endforeach
+                    @foreach ($talents as $talent)<x-talent-card :talent="$talent" :shortlisted="$tools['shortlist'] === null ? null : in_array($talent->id, $tools['shortlist'], true)" :compare="$tools['compare']" />@endforeach
                 </div>
             @endif
 

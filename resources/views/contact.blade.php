@@ -36,7 +36,7 @@
                 <div class="ok-banner" role="status" style="margin-top:0">Pesan terkirim. Admin akan membalas ke email Anda.</div>
             @endif
             @auth
-                <p class="demo-note">Dikirim sebagai <b>{{ auth()->user()->isCompany() ? (auth()->user()->company?->name ?? auth()->user()->name) : auth()->user()->name }}</b> · {{ auth()->user()->email }}</p>
+                <p class="demo-note">Dikirim sebagai <b>{{ auth()->user()->isCompany() ? (auth()->user()->currentCompany()?->name ?? auth()->user()->name) : auth()->user()->name }}</b> · {{ auth()->user()->email }}</p>
             @else
             <div class="two">
                 <div class="fld"><label for="c-name">Nama</label>

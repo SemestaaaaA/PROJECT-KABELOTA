@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureCompany;
 use App\Http\Middleware\EnsureFeature;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => EnsureRole::class, 'admin' => EnsureAdmin::class, 'feature' => EnsureFeature::class]);
+        $middleware->alias(['role' => EnsureRole::class, 'admin' => EnsureAdmin::class, 'feature' => EnsureFeature::class, 'company' => EnsureCompany::class]);
         // Trust the HTTPS proxy in front of the app (Cloudflare Tunnel, VPS load balancer).
         $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeaders::class);

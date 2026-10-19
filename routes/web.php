@@ -9,6 +9,8 @@ use App\Http\Controllers\CmsController;
 use App\Http\Controllers\CompanyCreditController;
 use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\CompanyTeamController;
+use App\Http\Controllers\CompareTalentsController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvoiceController;
@@ -17,10 +19,13 @@ use App\Http\Controllers\JobPostingFlowController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuickLoginController;
 use App\Http\Controllers\RecruitmentOfferController;
+use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\ShortlistController;
 use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
+use App\Http\Controllers\TeamInvitationController;
 use App\Http\Controllers\TenderBoardController;
 use App\Http\Controllers\TenderController;
 use Illuminate\Support\Facades\Route;
@@ -110,10 +115,10 @@ Route::post('/talenta/perusahaan/{type}/{id}/pengalaman', [TalentDashboardContro
     ->middleware(['feature:hire_to_experience', 'role:talenta', 'verified', 'throttle:20,1'])->name('talent.companies.experience');
 
 // Perusahaan
-Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
+Route::middleware(['auth', 'verified', 'role:perusahaan', 'company'])->group(function () {
     Route::get('/perusahaan', [CompanyDashboardController::class, 'dashboard'])->name('company.dashboard');
-    Route::get('/perusahaan/profil', [CompanyProfileController::class, 'edit'])->name('company.profile');
-    Route::post('/perusahaan/profil', [CompanyProfileController::class, 'update'])->middleware('throttle:10,1')->name('company.profile.update');
+    Route::get('/perusahaan/profil', [CompanyProfileController::class, 'edit'])->middleware('company:owner')->name('company.profile');
+    Route::post('/perusahaan/profil', [CompanyProfileController::class, 'update'])->middleware(['company:owner', 'throttle:10,1'])->name('company.profile.update');
     Route::post('/talenta/{talent}/tawaran', [RecruitmentOfferController::class, 'store'])->middleware('throttle:10,1')->name('offers.store');
     Route::get('/lowongan/pasang', [JobPostingFlowController::class, 'create'])->name('jobs.posting.create');
     Route::post('/lowongan/pasang', [JobPostingFlowController::class, 'store'])->middleware('throttle:10,1')->name('jobs.posting.store');
@@ -128,15 +133,15 @@ Route::middleware(['auth', 'verified', 'role:perusahaan'])->group(function () {
     Route::get('/perusahaan/lowongan/{job}/pelamar', [CompanyDashboardController::class, 'applicants'])->whereNumber('job')->name('company.applicants');
     Route::post('/perusahaan/lamaran/{application}/status', [CompanyDashboardController::class, 'updateApplication'])->middleware('throttle:60,1')->name('company.applications.update');
     // Bundel lowongan prabayar (job_bundle, pro): 404 outside the package.
-    Route::get('/perusahaan/kredit', [CompanyCreditController::class, 'show'])->middleware('feature:job_bundle')->name('company.credits');
-    Route::post('/perusahaan/kredit', [CompanyCreditController::class, 'store'])->middleware(['feature:job_bundle', 'throttle:10,1'])->name('company.credits.store');
+    Route::get('/perusahaan/kredit', [CompanyCreditController::class, 'show'])->middleware(['feature:job_bundle', 'company:owner'])->name('company.credits');
+    Route::post('/perusahaan/kredit', [CompanyCreditController::class, 'store'])->middleware(['feature:job_bundle', 'company:owner', 'throttle:10,1'])->name('company.credits.store');
     Route::post('/perusahaan/{type}/{id}/tawarkan-kerja', [CompanyDashboardController::class, 'offerJob'])->whereIn('type', ['rekrut', 'lamaran'])->whereNumber('id')->middleware('throttle:30,1')->name('company.job-offer.store');
 });
 
 // War Tender (war_tender): Tender Saya for companies. Outside the package every route is a 404, guests included;
 // no 'auth' for the same reason as the experience route above (role:perusahaan sends guests to the login page).
 // Throttles carry their own prefix: without one Laravel counts every throttled route of a user in one bucket.
-Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified'])->prefix('perusahaan/tender')->name('company.tenders.')->whereNumber('tender')->group(function () {
+Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified', 'company'])->prefix('perusahaan/tender')->name('company.tenders.')->whereNumber('tender')->group(function () {
     Route::get('/', [TenderController::class, 'index'])->name('index');
     Route::get('/buat', [TenderController::class, 'create'])->name('create');
     Route::post('/', [TenderController::class, 'store'])->middleware('throttle:20,1,tender')->name('store');
@@ -149,4 +154,31 @@ Route::middleware(['feature:war_tender', 'role:perusahaan', 'verified'])->prefix
     Route::get('/{tender}/posisi/{position}/pelamar', [CompanyDashboardController::class, 'tenderApplicants'])->whereNumber('position')->name('applicants');
     Route::get('/{tender}/dokumen', [TenderController::class, 'document'])->middleware('throttle:30,1,tender-file')->name('document');
     Route::get('/{tender}/invoice', [InvoiceController::class, 'tender'])->middleware('throttle:30,1,tender-file')->name('invoice');
+});
+
+// Add-on perusahaan (dijual per klien, lihat KABELOTA_ADDONS). Outside the package/add-on list every route is a 404,
+// guests included (no 'auth' for the same reason as the tender group above). 'company' resolves the owner or member.
+Route::middleware(['feature:shortlist', 'role:perusahaan', 'verified', 'company'])->group(function () {
+    Route::get('/perusahaan/shortlist', [ShortlistController::class, 'index'])->name('company.shortlist');
+    Route::post('/talenta/{talent}/shortlist', [ShortlistController::class, 'store'])->middleware('throttle:60,1,shortlist')->name('shortlist.store');
+    Route::delete('/talenta/{talent}/shortlist', [ShortlistController::class, 'destroy'])->middleware('throttle:60,1,shortlist')->name('shortlist.destroy');
+    Route::patch('/perusahaan/shortlist/{shortlist}', [ShortlistController::class, 'note'])->whereNumber('shortlist')->middleware('throttle:60,1,shortlist')->name('company.shortlist.note');
+});
+Route::get('/perusahaan/bandingkan', CompareTalentsController::class)->middleware(['feature:compare_talents', 'role:perusahaan', 'verified', 'company'])->name('company.compare');
+Route::middleware(['feature:saved_searches', 'role:perusahaan', 'verified', 'company'])->prefix('perusahaan/pencarian-tersimpan')->name('company.searches.')->whereNumber('search')->group(function () {
+    Route::get('/', [SavedSearchController::class, 'index'])->name('index');
+    Route::post('/', [SavedSearchController::class, 'store'])->middleware('throttle:20,1,saved-search')->name('store');
+    Route::get('/{search}/jalankan', [SavedSearchController::class, 'run'])->name('run');
+    Route::patch('/{search}', [SavedSearchController::class, 'update'])->middleware('throttle:30,1,saved-search')->name('update');
+    Route::delete('/{search}', [SavedSearchController::class, 'destroy'])->middleware('throttle:30,1,saved-search')->name('destroy');
+});
+Route::middleware(['feature:company_members', 'role:perusahaan', 'verified', 'company:owner'])->prefix('perusahaan/tim')->name('company.team.')->group(function () {
+    Route::get('/', [CompanyTeamController::class, 'index'])->name('index');
+    Route::post('/', [CompanyTeamController::class, 'invite'])->middleware('throttle:10,1,team')->name('invite');
+    Route::delete('/{member}', [CompanyTeamController::class, 'destroy'])->whereNumber('member')->middleware('throttle:30,1,team')->name('destroy');
+});
+// Invitation link from the email: signed (7 days) plus a one-time token; works with or without an account.
+Route::middleware(['feature:company_members', 'signed', 'throttle:20,1,team-invite'])->group(function () {
+    Route::get('/undangan-tim/{member}/{token}', [TeamInvitationController::class, 'show'])->whereNumber('member')->name('team.invitation');
+    Route::post('/undangan-tim/{member}/{token}', [TeamInvitationController::class, 'accept'])->whereNumber('member')->name('team.invitation.accept');
 });

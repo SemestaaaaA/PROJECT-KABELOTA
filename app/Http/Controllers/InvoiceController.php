@@ -38,7 +38,7 @@ class InvoiceController extends Controller
 
     private function ensureOwner(Request $request, ?int $companyId): void
     {
-        $own = $request->user()->company?->id;
+        $own = $request->user()->currentCompany()?->id;
         abort_unless($own !== null && $own === $companyId, 404);
     }
 }

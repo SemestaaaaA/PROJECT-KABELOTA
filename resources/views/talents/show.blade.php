@@ -17,7 +17,9 @@
         default => 'Belum diverifikasi admin Kabelota. Minta sertifikat aslinya dan cek ke situs LPJK sebelum merekrut.',
     };
     $completeness = $isOwner && $validity ? $talent->completeness() : null;
-    $openModal = $errors->offer->any();
+    // ?rekrut=1 (from Shortlist) opens the offer form straight away.
+    $openModal = $errors->offer->any() || ($isCompany && ! $offerBlocked && request()->boolean('rekrut'));
+    $shortlisted ??= null;
 @endphp
 <x-layouts.app :title="$talent->name.' · Kabelota'">
 <x-slot:head>
@@ -204,6 +206,7 @@
                     @else
                         <button type="button" class="btn btn-accent" @click="$store.auth.show({ tab: 'masuk', role: 'perusahaan', reason: 'Masuk sebagai perusahaan terverifikasi untuk mengajukan rekrut.' })">Ajukan Rekrut</button>
                     @endif
+                    @if ($shortlisted !== null)<x-shortlist-button :talent="$talent" :on="$shortlisted" wide />@endif
                 </div>
                 <div class="locked">
                     <b><i class="ph ph-lock-simple" aria-hidden="true"></i> Kontak terkunci</b>
@@ -224,10 +227,10 @@
             <div class="content">
                 <div class="two">
                     <div class="fld"><label for="company_name">Nama perusahaan</label>
-                        <input class="box @error('company_name', 'offer') is-err @enderror" id="company_name" name="company_name" value="{{ old('company_name', $viewer?->company?->name) }}">
+                        <input class="box @error('company_name', 'offer') is-err @enderror" id="company_name" name="company_name" value="{{ old('company_name', $viewer?->currentCompany()?->name) }}">
                         @error('company_name', 'offer')<span class="err">{{ $message }}</span>@enderror</div>
                     <div class="fld"><label for="contact_name">Nama HRD</label>
-                        <input class="box @error('contact_name', 'offer') is-err @enderror" id="contact_name" name="contact_name" value="{{ old('contact_name', $viewer?->company?->contact_name) }}">
+                        <input class="box @error('contact_name', 'offer') is-err @enderror" id="contact_name" name="contact_name" value="{{ old('contact_name', $viewer?->currentCompany()?->contact_name) }}">
                         @error('contact_name', 'offer')<span class="err">{{ $message }}</span>@enderror</div>
                 </div>
                 <div class="fld"><label for="contact_email">Email HRD</label>

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
+use App\Support\SavedSearchAlerts;
 use App\Support\TenderClosing;
 use App\Support\TenderDigest;
 use Illuminate\Support\Facades\Artisan;
@@ -87,6 +88,11 @@ Artisan::command('kabelota:close-expired', function () {
     $this->info("{$closed} lowongan dan {$tenders} tender ditutup karena masa tayang habis.");
 })->purpose('Tutup lowongan dan Tender Proyek yang masa tayangnya sudah habis');
 
+Artisan::command('kabelota:saved-search-alerts', function () {
+    $sent = SavedSearchAlerts::run();
+    $this->info(Package::has('saved_searches') ? "{$sent} email pencarian tersimpan terkirim." : 'Pencarian tersimpan tidak aktif di paket ini.');
+})->purpose('Kirim email harian talenta baru untuk Pencarian Tersimpan perusahaan');
+
 Artisan::command('kabelota:tender-digest', function () {
     $sent = TenderDigest::sendDue();
     $this->info("{$sent} ringkasan pelamar tender terkirim.");
@@ -124,6 +130,7 @@ Schedule::command('kabelota:close-expired')->dailyAt('00:10');
 Schedule::command('kabelota:job-offers')->dailyAt('07:30');
 Schedule::command('kabelota:tender-digest')->hourly();
 Schedule::command('kabelota:remind-skk')->dailyAt('08:00');
+Schedule::command('kabelota:saved-search-alerts')->dailyAt('07:00');
 
 // Database dump + uploaded files, kept on the 'backups' disk (see config/backup.php).
 Schedule::command('backup:clean')->dailyAt('01:00');

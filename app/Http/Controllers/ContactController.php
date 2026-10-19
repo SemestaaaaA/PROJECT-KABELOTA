@@ -7,9 +7,9 @@ use App\Models\ContactMessage;
 use App\Notifications\ContactReceived;
 use App\Support\AdminAlerts;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -39,7 +39,7 @@ class ContactController extends Controller
         $data = $request->validate($rules, ['kb_trap.prohibited' => 'Pesan tidak bisa dikirim.'], ['name' => 'nama', 'topic' => 'topik', 'message' => 'pesan']);
 
         $sender = $user
-            ? ['user_id' => $user->id, 'name' => $user->isCompany() ? ($user->company?->name ?? $user->name) : $user->name, 'email' => $user->email]
+            ? ['user_id' => $user->id, 'name' => $user->isCompany() ? ($user->currentCompany()?->name ?? $user->name) : $user->name, 'email' => $user->email]
             : ['name' => $data['name'], 'email' => $data['email']];
 
         $message = ContactMessage::create($sender + ['topic' => $data['topic'], 'message' => $data['message']]);

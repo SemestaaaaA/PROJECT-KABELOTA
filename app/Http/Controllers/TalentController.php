@@ -2,48 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Availability;
 use App\Models\Certification;
 use App\Models\Talent;
 use App\Support\Package;
-use App\Support\ProfileChoices;
+use App\Support\TalentFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TalentController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'q' => ['nullable', 'string', 'max:80'],
-            'tipe' => ['nullable', Rule::in(['alumni', 'mahasiswa'])],
-            'konsentrasi' => ['nullable', 'string', ProfileChoices::rule('concentration')],
-            'jabatan' => ['nullable', 'string', ProfileChoices::rule('jabatan_kerja')],
-            'pendidikan' => ['nullable', 'string', Rule::in(array_keys(config('kabelota.education_levels')))],
-            'jenjang' => ['nullable', 'array'],
-            'jenjang.*' => [Rule::in(array_keys(config('kabelota.jenjang')))],
-            'pengalaman' => ['nullable', 'integer', 'min:0', 'max:40'],
-            'lokasi' => ['nullable', Rule::in(config('kabelota.locations'))],
-            'status' => ['nullable', 'array'],
-            'status.*' => [Rule::enum(Availability::class)],
-            'view' => ['nullable', Rule::in(['grid', 'list'])],
-            'terverifikasi' => ['nullable', 'boolean'],
-            'direkomendasikan' => ['nullable', 'boolean'],
-            'urut' => ['nullable', Rule::in(['relevan', 'jenjang', 'pengalaman', 'terbaru'])],
-        ]);
-
+        $filters = TalentFilters::forPackage($request->validate(TalentFilters::rules()));
         // "Only verified SKK" belongs to the SKK verification feature; outside the package the query is ignored.
         $skkCheck = Package::has('skk_verification');
-        if (! $skkCheck) {
-            unset($filters['terverifikasi']);
-        }
-        if (! Package::has('endorsement')) {
-            unset($filters['direkomendasikan']);
-        }
 
         // Sorting by SKK level only uses an SKK that counts: unverified ones sort like no SKK.
         $topLevel = Certification::select('jenjang')
@@ -71,8 +46,19 @@ class TalentController extends Controller
                 ->orderByDesc($topLevel)->orderBy('experience_since'),
         };
 
+        $talents = $query->paginate(config('kabelota.per_page'))->withQueryString();
+        $user = $request->user();
+        $company = $user?->isVerifiedCompany() ? $user->currentCompany() : null;
+
         return view('talents.index', [
-            'talents' => $query->paginate(config('kabelota.per_page'))->withQueryString(),
+            'talents' => $talents,
+            // Company add-ons on the cards: shortlisted ids (null = no bookmark), compare checkboxes, save search.
+            'tools' => [
+                'shortlist' => $company && Package::has('shortlist')
+                    ? $company->shortlists()->whereIn('talent_id', $talents->pluck('id'))->pluck('talent_id')->all() : null,
+                'compare' => $company && Package::has('compare_talents'),
+                'save' => $company && Package::has('saved_searches'),
+            ],
             'filters' => $filters,
             'view' => $filters['view'] ?? 'grid',
             'sort' => $sort,
@@ -93,8 +79,13 @@ class TalentController extends Controller
         abort_unless($talent->is_visible || ($user && ($talent->user_id === $user->id || $user->isAdmin())), 404);
 
         $talent->load(['certifications', 'projects', 'educations']);
+        $company = $user?->isVerifiedCompany() && Package::has('shortlist') ? $user->currentCompany() : null;
 
-        return view('talents.show', ['talent' => $talent]);
+        return view('talents.show', [
+            'talent' => $talent,
+            // Shortlist add-on: null hides the bookmark button.
+            'shortlisted' => $company ? $company->shortlists()->where('talent_id', $talent->id)->exists() : null,
+        ]);
     }
 
     /** Private documents: the owner, admins, or a verified company while the profile is visible. */

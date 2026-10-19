@@ -32,7 +32,7 @@ class JobPostingFlowController extends Controller
 
     private function company(Request $request): Company
     {
-        return $request->user()->company;
+        return $request->user()->currentCompany();
     }
 
     public function create(Request $request): View|RedirectResponse
