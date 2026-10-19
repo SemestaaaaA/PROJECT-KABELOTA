@@ -37,6 +37,7 @@ class Talent extends Model
             'endorsed_at' => 'datetime',
             'skk_verified_at' => 'datetime',
             'show_ring' => 'boolean',
+            'hmts_share_consent' => 'boolean',
             'listing_credits' => 'integer',
         ];
     }
