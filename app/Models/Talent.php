@@ -37,6 +37,7 @@ class Talent extends Model
             'endorsed_at' => 'datetime',
             'skk_verified_at' => 'datetime',
             'show_ring' => 'boolean',
+            'listing_credits' => 'integer',
         ];
     }
 
@@ -46,6 +47,9 @@ class Talent extends Model
         static::deleting(function (Talent $talent) {
             $paths = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->all();
             $paths && Storage::disk('local')->delete($paths);
+            // Transfer proofs of listing purchases (paid_listing) are private files of this talent too.
+            $proofs = $talent->listingPurchases()->whereNotNull('proof_path')->pluck('proof_path')->all();
+            $proofs && Storage::disk('local')->delete($proofs);
         });
     }
 
@@ -152,6 +156,45 @@ class Talent extends Model
     public function highestEducation(): ?TalentEducation
     {
         return $this->educations->sortByDesc(fn (TalentEducation $e) => $e->rank() * 10000 + ($e->graduation_year ?? 9999))->first();
+    }
+
+    public function listingPurchases(): HasMany
+    {
+        return $this->hasMany(ProfileListingPurchase::class);
+    }
+
+    public function listings(): HasMany
+    {
+        return $this->hasMany(ProfileListing::class);
+    }
+
+    /**
+     * Has an active paid listing (paid_listing). Lists load it as `listed_now` (withExists) so cards add no query.
+     * Listings keep working until they end even after the admin switches sales off.
+     */
+    public function isListed(): bool
+    {
+        if (! Package::has('paid_listing')) {
+            return false;
+        }
+
+        return array_key_exists('listed_now', $this->attributes)
+            ? (bool) $this->attributes['listed_now']
+            : $this->listings()->active()->exists();
+    }
+
+    /** Adds `listed_now` for isListed(); a no-op outside the package. */
+    public function scopeWithListedNow(Builder $query): Builder
+    {
+        return $query->when(Package::has('paid_listing'), fn ($q) => $q->withExists(['listings as listed_now' => fn ($l) => $l->active()]));
+    }
+
+    /** Listed profiles first, then whatever order follows. Still inside the filters already applied. */
+    public function scopeListedFirst(Builder $query): Builder
+    {
+        return $query->when(Package::has('paid_listing'), fn ($q) => $q->orderByDesc(
+            ProfileListing::selectRaw('count(*)')->whereColumn('talent_id', 'talents.id')->active()
+        ));
     }
 
     public function applications(): HasMany

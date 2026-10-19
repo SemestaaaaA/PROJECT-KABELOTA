@@ -29,6 +29,9 @@ return [
         // nilai ini mengizinkan. Klien tanpa fitur ini: menu Tender Saya hilang dan semua rute /perusahaan/tender
         // menjawab 404 (naikkan nilainya, mis. ke 'pro', untuk mematikannya di paket yang lebih rendah).
         'war_tender' => 'basic',
+        // Tayang profil berbayar: talenta membeli paket kredit tayang. Tetap mati sampai admin menyalakan saklarnya
+        // di /admin/harga-lowongan (app_settings 'paid_listing'); saat mati semua profil tampil seperti biasa.
+        'paid_listing' => 'basic',
         // Disiapkan untuk fitur berikutnya (belum dibangun).
         'price_settings' => 'standard',
         'custom_duration' => 'standard',
@@ -162,6 +165,15 @@ return [
         'tender_extra_block_price' => 750000,
         'tender_days' => 30,
         'tender_max_positions' => 20,
+    ],
+
+    // Tayang profil berbayar (paid_listing). Harga bawaan per paket; admin bisa mengubahnya di /admin/harga-lowongan.
+    // Baca lewat App\Support\PaidListing. Jumlah kredit, lama tayang, dan hari pengingat tidak diubah dari admin.
+    'paid_listing' => [
+        'price' => 50000,
+        'credits' => 5,
+        'days' => 14,
+        'remind_day' => 12,
     ],
 
     // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.

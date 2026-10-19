@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Support\RequiresFeature;
 use App\Support\JobPrices;
 use App\Support\Package;
+use App\Support\PaidListing;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -15,13 +15,11 @@ use UnitEnum;
 /**
  * Harga lowongan (`price_settings`): the admin moves each price with -/+ steps, then saves after a confirmation.
  * Saving goes through JobPrices::save (atomic, logged as price_changed). Postings already made keep their price.
+ * Section "Tayang profil talenta" (`paid_listing`): the sales switch and package price, saved by PaidListing::save.
+ * The page exists when either feature is in the package; each section only with its own feature.
  */
 class JobPriceSettings extends Page
 {
-    use RequiresFeature;
-
-    protected static string $feature = 'price_settings';
-
     protected static ?string $slug = 'harga-lowongan';
 
     protected static ?string $title = 'Harga lowongan';
@@ -39,14 +37,101 @@ class JobPriceSettings extends Page
     /** Draft values, shaped like JobPrices::all(). */
     public array $values = [];
 
+    public bool $listingEnabled = false;
+
+    public int|string|null $listingPrice = 0;
+
+    public static function hasPrices(): bool
+    {
+        return Package::has('price_settings');
+    }
+
+    public static function hasListing(): bool
+    {
+        return Package::has('paid_listing');
+    }
+
+    public static function canAccess(array $parameters = []): bool
+    {
+        return (self::hasPrices() || self::hasListing()) && parent::canAccess($parameters);
+    }
+
+    public function mountCanAuthorizeAccess(): void
+    {
+        abort_unless(self::hasPrices() || self::hasListing(), 404);
+        parent::mountCanAuthorizeAccess();
+    }
+
+    public function hydrateCanAuthorizeAccess(): void
+    {
+        abort_unless(self::hasPrices() || self::hasListing(), 404);
+        parent::hydrateCanAuthorizeAccess();
+    }
+
     public function mount(): void
     {
         $this->values = JobPrices::all();
+        $this->listingEnabled = PaidListing::all()['enabled'];
+        $this->listingPrice = PaidListing::price();
+    }
+
+    /** Move the listing package price by one of the rupiah steps, within 0 and the maximum. */
+    public function stepListing(int $amount): void
+    {
+        if (! self::hasListing() || ! in_array(abs($amount), PaidListing::STEPS, true)) {
+            return;
+        }
+        $this->listingPrice = max(0, min(PaidListing::max(), (int) $this->listingPrice + $amount));
+    }
+
+    /** "Tayang profil talenta: Mati → Nyala" lines for the confirmation. */
+    public function pendingListingChanges(): array
+    {
+        $saved = PaidListing::all();
+        $lines = [];
+        if ($this->listingEnabled !== $saved['enabled']) {
+            $lines[] = 'Tayang profil talenta: '.($saved['enabled'] ? 'Nyala' : 'Mati').' → '.($this->listingEnabled ? 'Nyala' : 'Mati');
+        }
+        if (is_numeric($this->listingPrice) && (int) $this->listingPrice !== $saved['price']) {
+            $lines[] = 'Harga paket tayang: '.JobPrices::rupiah($saved['price']).' → '.JobPrices::rupiah((int) $this->listingPrice);
+        }
+
+        return $lines;
+    }
+
+    public function saveListingAction(): Action
+    {
+        return Action::make('saveListing')
+            ->label('Simpan tayang profil')
+            ->icon(Heroicon::OutlinedCheck)
+            ->visible(fn () => self::hasListing())
+            ->requiresConfirmation()
+            ->modalHeading('Simpan pengaturan tayang profil?')
+            ->modalDescription(fn () => ($this->pendingListingChanges() ? implode('. ', $this->pendingListingChanges()).'. ' : 'Belum ada yang diubah. ')
+                .'Pembelian yang sudah dikirim tetap memakai harga lamanya.')
+            ->modalSubmitActionLabel('Ya, simpan')
+            ->action(function (): void {
+                $this->validate([
+                    'listingEnabled' => ['boolean'],
+                    'listingPrice' => ['required', 'integer', 'min:0', 'max:'.PaidListing::max()],
+                ], $this->messages());
+
+                $changes = PaidListing::save(['enabled' => $this->listingEnabled, 'price' => (int) $this->listingPrice], auth()->user());
+                $this->listingEnabled = PaidListing::all()['enabled'];
+                $this->listingPrice = PaidListing::price();
+
+                $changes
+                    ? Notification::make()->success()->title('Tayang profil disimpan')->send()
+                    : Notification::make()->info()->title('Tidak ada perubahan')->send();
+            });
     }
 
     /** Prices shown on this page: dot key => [label, hint]. Prices of features outside the package are left out. */
     public function fields(): array
     {
+        if (! self::hasPrices()) {
+            return [];
+        }
         $labels = JobPrices::labels();
         $fields = collect(JobPrices::packages())->mapWithKeys(fn (array $p, string $key) => [
             "packages.$key" => [$labels["packages.$key"], "Tayang {$p['days']} hari"],
@@ -120,6 +205,7 @@ class JobPriceSettings extends Page
     {
         return Action::make('save')
             ->label('Simpan')
+            ->visible(fn () => self::hasPrices())
             ->icon(Heroicon::OutlinedCheck)
             ->requiresConfirmation()
             ->modalHeading('Simpan harga baru?')

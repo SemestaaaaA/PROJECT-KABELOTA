@@ -70,9 +70,15 @@
         <table class="meta"><tr>
             <td>
                 <span class="lbl">Ditagihkan kepada</span>
-                <div class="strong">{{ $company?->name ?? 'Perusahaan terhapus' }}</div>
-                @if ($company?->city)<div>{{ $company->city }}</div>@endif
-                @if ($email = $company?->user?->email)<div class="muted">{{ $email }}</div>@endif
+                @if ($bill = $invoice->billTo)
+                    <div class="strong">{{ $bill['name'] }}</div>
+                    @if ($bill['city'])<div>{{ $bill['city'] }}</div>@endif
+                    @if ($bill['email'])<div class="muted">{{ $bill['email'] }}</div>@endif
+                @else
+                    <div class="strong">{{ $company?->name ?? 'Perusahaan terhapus' }}</div>
+                    @if ($company?->city)<div>{{ $company->city }}</div>@endif
+                    @if ($email = $company?->user?->email)<div class="muted">{{ $email }}</div>@endif
+                @endif
             </td>
             <td>
                 <span class="lbl">Dari</span>
