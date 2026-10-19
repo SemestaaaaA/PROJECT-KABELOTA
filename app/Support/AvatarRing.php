@@ -14,7 +14,7 @@ final class AvatarRing
 {
     /** @var array<string, array{text: string, from: string, to: string, ink: string, label: string}> */
     public const VARIANTS = [
-        'intern' => ['text' => '#INTERNFORHIRED', 'from' => '#7CC8F2', 'to' => '#7CC8F2', 'ink' => '#0A2540', 'label' => 'Lencana #InternForHired: mahasiswa yang terbuka untuk magang'],
+        'intern' => ['text' => '#INTERNREADY', 'from' => '#7CC8F2', 'to' => '#7CC8F2', 'ink' => '#0A2540', 'label' => 'Lencana #InternReady: mahasiswa yang terbuka untuk magang'],
         'hmts' => ['text' => '#OPENTOWORK', 'from' => '#F5B800', 'to' => '#F28A1E', 'ink' => '#111113', 'label' => 'Lencana #OpenToWork: alumni anggota HMTS yang terbuka untuk pekerjaan'],
         'open' => ['text' => '#OPENTOWORK', 'from' => '#8EDB9B', 'to' => '#8EDB9B', 'ink' => '#0E3B1C', 'label' => 'Lencana #OpenToWork: alumni yang terbuka untuk pekerjaan'],
     ];
@@ -45,12 +45,12 @@ final class AvatarRing
             [$r, $g, $b] = self::rgb($ring['from']);
             imagefilledellipse($img, (int) $c, (int) $c, $big, $big, imagecolorallocatealpha($img, $r, $g, $b, 112));
             imagealphablending($img, false); // overlapping slices replace each other instead of stacking alpha
-            // Same look as the SVG: the band over 220 degrees, turned -36 degrees, fading from solid (under the
+            // Same look as the SVG: the band over 220 degrees, turned 36 degrees, mirrored so the solid end is on the left, fading from solid (under the
             // text) to transparent, one slice per step. Approximate, not identical to the web version.
             for ($i = 0; $i < 22; $i++) {
                 [$r, $g, $b] = self::mix($ring['to'], $ring['from'], 1 - $i / 21);
-                $alpha = (int) round(127 * ($i / 21)); // slice 0 is the arc's left end (transparent); the solid end is on the right
-                $start = (int) ((550 - $i * 10 - 36 + 720) % 360);
+                $alpha = (int) round(127 * ($i / 21)); // slice 0 is the arc's right end (transparent); the solid end is on the left
+                $start = (15 + $i * 10) % 360;
                 imagefilledarc($img, (int) $c, (int) $c, $big, $big, $start, $start + 11, imagecolorallocatealpha($img, $r, $g, $b, $alpha), IMG_ARC_PIE);
             }
             imagealphablending($img, true);
@@ -99,7 +99,7 @@ final class AvatarRing
         return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
     }
 
-    /** Letters along the lower arc of a circle, reading left to right, centred about 28 degrees below 3 o'clock. */
+    /** Letters along the lower arc of a circle, reading left to right, centred about 28 degrees below 9 o'clock. */
     private static function arcText(\GdImage $img, string $text, float $c, float $radius, array $ink, float $fs): void
     {
         $font = self::font();
@@ -108,7 +108,7 @@ final class AvatarRing
         $widths = array_map(fn ($ch) => (($b = imagettfbbox($fs, 0, $font, $ch))[2] - $b[0]) + $spacing, mb_str_split($text));
         $baseline = $radius + $fs * 0.36; // the letters stand inwards, so the baseline sits outside the middle line
         // Angles in screen degrees (clockwise from 3 o'clock); the text runs from left to right, so the angle drops.
-        $phi = 28 + rad2deg(array_sum($widths) / $baseline) / 2; // text centre at 62% of the arc, turned -36 degrees
+        $phi = 152 + rad2deg(array_sum($widths) / $baseline) / 2; // text centre at 38% of the arc, on the left, turned 36 degrees
         foreach (mb_str_split($text) as $i => $ch) {
             $x = $c + $baseline * cos(deg2rad($phi));
             $y = $c + $baseline * sin(deg2rad($phi));

@@ -47,14 +47,14 @@ class Profile2RingPdfTest extends TestCase
         [, $open] = $this->talent();
 
         $this->assertSame('intern', $student->ringVariant());
-        $this->assertSame('#INTERNFORHIRED', AvatarRing::for($student)['text']);
+        $this->assertSame('#INTERNREADY', AvatarRing::for($student)['text']);
         $this->assertSame('hmts', $hmts->ringVariant());
         $this->assertSame(['#OPENTOWORK', '#F5B800'], [AvatarRing::for($hmts)['text'], AvatarRing::for($hmts)['from']]);
         $this->assertSame('open', $open->ringVariant());
         $this->assertSame('#8EDB9B', AvatarRing::for($open)['from']);
 
         $viewer = User::factory()->create(['role' => 'perusahaan']);
-        $this->actingAs($viewer)->get(route('talents.show', $student))->assertOk()->assertSee('data-ring="intern"', false)->assertSee('#INTERNFORHIRED')
+        $this->actingAs($viewer)->get(route('talents.show', $student))->assertOk()->assertSee('data-ring="intern"', false)->assertSee('#INTERNREADY')
             ->assertSee('aria-label="'.AvatarRing::VARIANTS['intern']['label'].'"', false);
         $this->actingAs($viewer)->get(route('talents.show', $hmts))->assertOk()->assertSee('data-ring="hmts"', false);
         // Searched by name: on a seeded database the talent may not be on page 1.
@@ -65,9 +65,9 @@ class Profile2RingPdfTest extends TestCase
     {
         foreach (array_keys(AvatarRing::VARIANTS) as $variant) {
             $html = Blade::render('<x-ring-svg variant="'.$variant.'" />');
-            $this->assertStringContainsString('rotate(-36 50 50)', $html, $variant);
+            $this->assertStringContainsString('rotate(36 50 50)', $html, $variant);
             $this->assertMatchesRegularExpression('/stop-opacity="1"\/>.*stop-opacity="0"\/>/s', $html, $variant);
-            $this->assertStringContainsString('startOffset="62%"', $html, $variant);
+            $this->assertStringContainsString('startOffset="38%"', $html, $variant);
         }
     }
 
