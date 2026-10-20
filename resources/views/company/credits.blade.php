@@ -33,13 +33,10 @@
             @endforeach
             @error('quantity')<span class="err">{{ $message }}</span>@enderror
 
-            <div class="bank">
-                <span class="lbl">Transfer ke</span>
-                <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
-                <span>a.n. {{ config('kabelota.bank.holder') }}</span>
+            <x-payment-info>
                 <span class="lbl" style="margin-top:8px">Jumlah</span>
                 <b class="mono" style="font-size:24px" x-text="rupiah(bundles[qty].price)">{{ $rupiah(collect($bundles)->firstWhere('quantity', $selected)['price'] ?? 0) }}</b>
-            </div>
+            </x-payment-info>
             <x-file-drop name="payment_proof" id="c-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
                 placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
             <button type="submit" class="btn btn-accent" style="justify-self:start">Kirim untuk Verifikasi</button>

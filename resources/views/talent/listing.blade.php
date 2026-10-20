@@ -48,13 +48,10 @@
                 <li><i class="ph ph-megaphone-simple" aria-hidden="true"></i> Lencana Tayang di kartu dan halaman profil Anda.</li>
                 <li><i class="ph ph-shield-check" aria-hidden="true"></i> Kontak dan dokumen tetap privat, sama seperti profil gratis.</li>
             </ul>
-            <div class="bank">
-                <span class="lbl">Transfer ke</span>
-                <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
-                <span>a.n. {{ config('kabelota.bank.holder') }}</span>
+            <x-payment-info>
                 <span class="lbl" style="margin-top:8px">Jumlah</span>
                 <b class="mono" style="font-size:24px">{{ $rupiah($price) }}</b>
-            </div>
+            </x-payment-info>
             <x-file-drop name="payment_proof" id="l-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
                 placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
             <button type="submit" class="btn btn-ink" style="justify-self:start">Kirim untuk Verifikasi</button>

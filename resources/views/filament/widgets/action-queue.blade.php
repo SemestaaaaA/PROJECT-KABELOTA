@@ -24,5 +24,18 @@
                 <p class="kb-quiet">Tidak ada antrean: {{ $empty->implode(', ') }}.</p>
             @endif
         @endif
+        @if ($paymentSetupUrl)
+            <ul class="kb-rows" @if ($waiting->isNotEmpty()) style="margin-top:.75rem;border-top:1px solid var(--kb-line)" @endif>
+                <li>
+                    <a href="{{ $paymentSetupUrl }}" class="kb-row">
+                        <span class="kb-row-main">
+                            <span class="kb-row-title">Atur rekening pembayaran</span>
+                            <span class="kb-row-sub">Pembayar belum punya rekening atau QRIS yang benar untuk dituju.</span>
+                        </span>
+                        <x-filament::icon icon="heroicon-m-chevron-right" class="kb-row-chev h-4 w-4" />
+                    </a>
+                </li>
+            </ul>
+        @endif
     </x-filament::section>
 </x-filament-widgets::widget>

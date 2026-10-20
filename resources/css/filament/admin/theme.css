@@ -164,3 +164,19 @@
 
 /* A stat marked full-width must widen its grid column wrapper too, not only the card. */
 .fi-grid-col:has(> .fi-sc-component > [style*="grid-column: 1 / -1"]) { grid-column: 1 / -1; }
+
+/* Rekening pembayaran: form on the left, payer preview on the right (stacked on phones). */
+.kb-pay { display: grid; gap: 1.5rem; align-items: start; }
+.kb-pay-form { display: grid; gap: 1.5rem; min-width: 0; }
+@media (min-width: 1024px) { .kb-pay { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .kb-pay-preview { position: sticky; top: 5rem; } }
+.kb-fields { display: grid; gap: 1rem; }
+@media (min-width: 640px) { .kb-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kb-field-wide { grid-column: 1 / -1; } }
+.kb-field { display: grid; gap: .375rem; align-content: start; }
+.kb-qris-admin { display: grid; gap: .75rem; justify-items: start; }
+.kb-qris-thumb { width: 10rem; height: 10rem; padding: .375rem; object-fit: contain; border: 1px solid var(--kb-line); border-radius: .5rem; background: #fff; }
+.kb-qris-act { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.kb-qris-act .kb-quick { cursor: pointer; }
+.kb-qris-admin:has(#f-qris:focus-visible) .kb-quick { outline: 2px solid var(--kb-yellow); outline-offset: 2px; }
+.kb-preview-box { padding: 1rem; border: 1px solid var(--kb-line); border-radius: .75rem; background: var(--kb-soft); }
+.kb-preview-acc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-top: .5rem; }
+.kb-preview-num { font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
