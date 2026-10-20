@@ -264,4 +264,13 @@ class AdminDashboardSectionsTest extends TestCase
         $this->assertStringContainsString('Kembali ke Kabelota', $html);
         $this->assertMatchesRegularExpression('#<a[^>]+href="'.preg_quote(url('/admin'), '#').'"[^>]*>\s*(<!--.*?-->\s*)?<img#s', $html, 'the panel logo links to the admin dashboard');
     }
+
+    public function test_stat_sparklines_are_capped_to_a_strip_below_the_text(): void
+    {
+        $css = file_get_contents(resource_path('css/filament/admin/theme.css'));
+
+        $this->assertMatchesRegularExpression('/\.fi-wi-stats-overview-stat-chart \{[^}]*height: 2\.5rem;[^}]*overflow: hidden;[^}]*pointer-events: none/', $css);
+        $this->assertMatchesRegularExpression('/\.fi-wi-stats-overview-stat-chart > canvas \{[^}]*max-height: 2\.5rem/', $css);
+        $this->assertMatchesRegularExpression('/\.fi-wi-stats-overview-stat-content \{[^}]*z-index: 1/', $css);
+    }
 }

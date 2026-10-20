@@ -155,5 +155,12 @@
 .kb-dot { width: .5rem; height: .5rem; border-radius: 99px; background: var(--kb-orange); margin-top: .4rem; flex: none; }
 .kb-empty { display: grid; justify-items: center; gap: .25rem; padding: 1.5rem 0; color: rgb(113 113 122); text-align: center; }
 
+/* Stat sparklines stay a thin strip at the bottom of the card: fixed height, clipped, never over the text. */
+.fi-wi-stats-overview-stat { overflow: hidden; }
+.fi-wi-stats-overview-stat:has(.fi-wi-stats-overview-stat-chart) { padding-bottom: 3.25rem; }
+.fi-wi-stats-overview-stat-content { position: relative; z-index: 1; }
+.fi-wi-stats-overview-stat-chart { height: 2.5rem; max-height: 2.5rem; overflow: hidden; pointer-events: none; z-index: 0; contain: size layout paint; }
+.fi-wi-stats-overview-stat-chart > canvas { display: block; width: 100% !important; height: 2.5rem !important; max-height: 2.5rem !important; }
+
 /* A stat marked full-width must widen its grid column wrapper too, not only the card. */
 .fi-grid-col:has(> .fi-sc-component > [style*="grid-column: 1 / -1"]) { grid-column: 1 / -1; }
