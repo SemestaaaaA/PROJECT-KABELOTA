@@ -17,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /** Read-only: companies manage their own applicants; admin monitors. */
 class JobApplicationResource extends Resource
@@ -24,6 +25,8 @@ class JobApplicationResource extends Resource
     protected static ?string $model = JobApplication::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInboxArrowDown;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Rekrutmen';
 
     protected static ?string $modelLabel = 'lamaran';
 

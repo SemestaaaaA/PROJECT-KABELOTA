@@ -155,6 +155,27 @@ class JobPriceSettings extends Page
         return $fields;
     }
 
+    /**
+     * The fields grouped per product for the page: lowongan, kredit/bundel, tender. Empty groups are left out.
+     *
+     * @return array<string, array{title: string, description: string, fields: array<string, array{0: string, 1: string}>}>
+     */
+    public function groups(): array
+    {
+        $fields = collect($this->fields());
+        $defs = [
+            'lowongan' => ['Lowongan', 'Yang dibayar perusahaan untuk memasang satu lowongan: harga paket dan biaya tambahan.',
+                fn (string $key) => str_starts_with($key, 'packages.') || in_array($key, ['extra_day', 'featured'], true)],
+            'kredit' => ['Kredit dan bundel', 'Potongan saat perusahaan membeli bundel kredit lowongan sekaligus.',
+                fn (string $key) => str_starts_with($key, 'bundle_discount.')],
+            'tender' => ['Tender Proyek', 'Biaya memasang tender multi-posisi.',
+                fn (string $key) => str_starts_with($key, 'tender_')],
+        ];
+
+        return collect($defs)->map(fn (array $d) => ['title' => $d[0], 'description' => $d[1], 'fields' => $fields->filter(fn ($f, string $key) => $d[2]($key))->all()])
+            ->filter(fn (array $g) => $g['fields'] !== [])->all();
+    }
+
     /** Steps offered for a field: rupiah steps, or percentage steps for bundle discounts. */
     public function stepsFor(string $key): array
     {

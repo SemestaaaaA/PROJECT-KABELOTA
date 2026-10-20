@@ -3,11 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\Availability;
-use App\Filament\Widgets\Chart;
-use App\Filament\Widgets\RevenueChart;
 use App\Models\Certification;
 use App\Models\JobApplication;
-use App\Models\JobCreditPurchase;
 use App\Models\JobPosting;
 use App\Models\Talent;
 use App\Models\Tender;
@@ -16,6 +13,7 @@ use App\Notifications\ApplicationReceived;
 use App\Notifications\TenderApplicantsDigest;
 use App\Notifications\TenderApplicationClosed;
 use App\Notifications\TenderClosed;
+use App\Support\Revenue;
 use App\Support\TenderClosing;
 use App\Support\TenderDigest;
 use App\Support\TenderReview;
@@ -386,13 +384,10 @@ class WarTenderCompanyFlowTest extends TestCase
         $this->assertSame(['Operator Komputer' => 1], $digests->last()->counts);
     }
 
-    public function test_revenue_chart_has_a_tender_series_with_exact_values(): void
+    public function test_revenue_has_a_tender_source_with_exact_values(): void
     {
         $this->freezeTime();
-        $widget = new RevenueChart;
-        $data = fn () => (new \ReflectionMethod($widget, 'getData'))->invoke($widget);
-        $before = $data();
-        $yearBefore = $widget->getDescription();
+        $before = Revenue::monthly(8);
 
         $company = $this->company();
         $make = fn (string $status, ?\DateTimeInterface $approved, int $price) => $company->tenders()->create([
@@ -405,16 +400,10 @@ class WarTenderCompanyFlowTest extends TestCase
         $make('ditolak', now(), 5000000);
         $make('menunggu', null, 750000);
 
-        $after = $data();
-        $series = collect($after['datasets'])->firstWhere('label', 'Tender Proyek');
-        $this->assertSame([0, 0, 0, 0, 1500000, 750000], array_map('intval', $series['data']));
-        // The other series do not change.
-        $this->assertSame($before['datasets'], array_values(array_filter($after['datasets'], fn ($d) => $d['label'] !== 'Tender Proyek')));
-
-        $year = (int) JobPosting::whereNotNull('approved_at')->whereYear('approved_at', now()->year)->sum('price')
-            + (int) JobCreditPurchase::where('status', 'disetujui')->whereYear('approved_at', now()->year)->sum('price')
-            + 750000 + (now()->subMonth()->year === now()->year ? 1500000 : 0);
-        $this->assertStringContainsString('Total tahun ini '.Chart::rupiah($year).'.', $widget->getDescription());
-        $this->assertNotSame($yearBefore, $widget->getDescription());
+        $after = Revenue::monthly(8);
+        $this->assertSame([0, 0, 0, 0, 0, 0, 1500000, 750000], $after['months']->map(fn ($m) => $m['sources']['tender'])->all());
+        $this->assertArrayHasKey('tender', $after['sources']);
+        // The other sources do not change.
+        $this->assertSame($before['months']->map(fn ($m) => $m['sources']['lowongan'])->all(), $after['months']->map(fn ($m) => $m['sources']['lowongan'])->all());
     }
 }

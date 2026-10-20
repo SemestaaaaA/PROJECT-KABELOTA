@@ -11,6 +11,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 /** Read-only log: offers belong to companies and talents, admin only monitors. */
 class RecruitmentOfferResource extends Resource
@@ -18,6 +20,8 @@ class RecruitmentOfferResource extends Resource
     protected static ?string $model = RecruitmentOffer::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPaperAirplane;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Rekrutmen';
 
     protected static ?string $modelLabel = 'tawaran';
 
@@ -44,7 +48,7 @@ class RecruitmentOfferResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with(['talent']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['talent']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('talent.name')->label('Talenta')->searchable(),

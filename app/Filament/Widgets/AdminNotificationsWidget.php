@@ -4,12 +4,12 @@ namespace App\Filament\Widgets;
 
 use Filament\Widgets\Widget;
 
-/** Five latest bell notifications for the signed-in admin, on the dashboard bento. */
+/** Ten latest bell notifications for the signed-in admin, behind a header button (dialog). */
 class AdminNotificationsWidget extends Widget
 {
     protected string $view = 'filament.widgets.admin-notifications';
 
-    protected int|string|array $columnSpan = ['default' => 'full', 'md' => 1];
+    protected int|string|array $columnSpan = 'full';
 
     // Placed explicitly by the Dashboard; rendered with the page because it is near the top.
     protected static bool $isDiscovered = false;
@@ -43,7 +43,7 @@ class AdminNotificationsWidget extends Widget
         $user = auth()->user();
 
         return [
-            'items' => $user->notifications()->latest()->limit(5)->get(),
+            'items' => $user->notifications()->latest()->limit(10)->get(),
             'unread' => $user->unreadNotifications()->count(),
         ];
     }

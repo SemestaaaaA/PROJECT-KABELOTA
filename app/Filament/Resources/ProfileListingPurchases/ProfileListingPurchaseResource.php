@@ -19,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Pembelian tayang (paid_listing): check the transfer, then approve (credits are added) or reject with a reason.
@@ -29,6 +30,8 @@ class ProfileListingPurchaseResource extends Resource
     protected static ?string $model = ProfileListingPurchase::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMegaphone;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Pembayaran';
 
     protected static ?string $modelLabel = 'pembelian tayang';
 

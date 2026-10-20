@@ -94,7 +94,7 @@ class JobPricesTest extends TestCase
 
         // Job prices need price_settings; the page itself also exists for the paid listing switch (paid_listing).
         $page = $this->get('/admin/harga-lowongan')->assertOk()->assertSee('Tayang profil talenta');
-        $on ? $page->assertSee('Harga yang dibayar perusahaan') : $page->assertDontSee('Harga yang dibayar perusahaan');
+        $on ? $page->assertSee('Paket Reguler') : $page->assertDontSee('Paket Reguler');
         $this->assertTrue(JobPriceSettings::canAccess());
 
         config(['kabelota.features.paid_listing' => 'pro']);
@@ -118,6 +118,19 @@ class JobPricesTest extends TestCase
 
         // Nothing is stored until Simpan.
         $this->assertSame(50000, JobPrices::package('magang'));
+    }
+
+    public function test_page_groups_prices_per_product_and_flags_unsaved_changes(): void
+    {
+        $this->actingAs($this->admin());
+
+        $page = Livewire::test(JobPriceSettings::class);
+        $this->assertSame(['lowongan', 'kredit', 'tender'], array_keys($page->instance()->groups()));
+        $page->assertSee('Lowongan')->assertSee('Kredit dan bundel')->assertSee('Tender Proyek')->assertSee('Tayang profil talenta')
+            ->assertSee('Semua harga sudah tersimpan')->assertDontSee('Belum disimpan');
+
+        $page->call('step', 'packages.reguler', 20000)
+            ->assertSee('Rp120.000')->assertSee('Tersimpan: Rp100.000')->assertSee('Belum disimpan: 1 perubahan');
     }
 
     public function test_saving_is_logged_with_old_and_new_values(): void

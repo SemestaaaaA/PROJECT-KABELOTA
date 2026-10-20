@@ -30,6 +30,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 class TalentResource extends Resource
 {
@@ -37,11 +38,29 @@ class TalentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
+    protected static string|UnitEnum|null $navigationGroup = 'Pengguna';
+
     protected static ?string $modelLabel = 'talenta';
 
     protected static ?string $pluralModelLabel = 'Talenta';
 
     protected static ?int $navigationSort = 3;
+
+    /** SKK waiting for a check, when the package verifies SKK. */
+    public static function getNavigationBadge(): ?string
+    {
+        if (! Package::has('skk_verification')) {
+            return null;
+        }
+        $n = Talent::skkQueue()->count();
+
+        return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
 
     public static function form(Schema $schema): Schema
     {

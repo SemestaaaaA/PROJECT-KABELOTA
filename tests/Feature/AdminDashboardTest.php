@@ -28,7 +28,7 @@ class AdminDashboardTest extends TestCase
         $this->actingAs(User::where('role', 'admin')->firstOrFail());
 
         $widgets = [
-            Widgets\ActionQueue::class, Widgets\KabelotaStats::class, Widgets\RegistrationsChart::class, Widgets\RevenueChart::class,
+            Widgets\ActionQueue::class, Widgets\KabelotaStats::class, Widgets\RegistrationsChart::class, Widgets\RevenueSummary::class, Widgets\HealthNumbers::class, Widgets\AdminActivityCards::class,
             Widgets\ConcentrationChart::class, Widgets\JenjangChart::class, Widgets\RecruitmentFunnelChart::class, Widgets\LocationChart::class,
             Widgets\ExpiringJobsTable::class, Widgets\TopCompaniesTable::class, Widgets\DataQualityStats::class,
             AdminNotificationsWidget::class, InboxWidget::class,
@@ -71,7 +71,7 @@ class AdminDashboardTest extends TestCase
         $this->assertStringNotContainsString('fonts.googleapis.com', $html);
     }
 
-    public function test_dashboard_is_a_bento_with_other_analytics_folded(): void
+    public function test_dashboard_is_organised_in_sections_with_notifications_behind_buttons(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();
         AdminAlerts::send('payment_proof', 'Bukti bayar lowongan masuk', 'CV Uji: Drafter (Reguler).', '/admin/job-postings');
@@ -79,21 +79,30 @@ class AdminDashboardTest extends TestCase
 
         $html = $this->actingAs($admin)->get('/admin')->assertOk()->getContent();
 
-        foreach (['Perlu tindakan', 'Notifikasi', 'Pesan masuk', 'Analitik lainnya'] as $heading) {
-            $this->assertStringContainsString($heading, $html);
+        $order = ['Perlu tindakan', 'Penting dilihat', 'Pendapatan', 'Aktivitas admin', 'Analitik lainnya'];
+        $last = -1;
+        foreach ($order as $heading) {
+            $this->assertSame(1, preg_match('/>\s*'.preg_quote($heading, '/').'\s*</', $html, $m, PREG_OFFSET_CAPTURE), "Heading $heading missing");
+            $pos = $m[0][1];
+            $this->assertGreaterThan($last, $pos, "$heading is out of order");
+            $last = $pos;
         }
-        $this->assertTrue(strpos($html, 'Perlu tindakan') < strpos($html, 'Notifikasi'));
-        $this->assertTrue(strpos($html, 'Notifikasi') < strpos($html, 'Analitik lainnya'));
-        $this->assertStringContainsString('kb-bento', $html);
 
-        // "Analitik lainnya" starts folded: the section's Alpine state renders collapsed.
+        // Bell and envelope are header buttons with dialogs, not always-open panels.
+        $this->assertStringContainsString('aria-haspopup="dialog"', $html);
+        $this->assertStringContainsString('role="dialog"', $html);
+        $this->assertStringContainsString('aria-labelledby="notif-dialog-title"', $html);
+        $this->assertStringContainsString('aria-labelledby="inbox-dialog-title"', $html);
+        $this->assertStringNotContainsString('>Notifikasi</h3>', $html);
+
+        // "Analitik lainnya" starts folded.
         $section = substr($html, 0, strpos($html, 'Analitik lainnya'));
         $section = substr($section, strrpos($section, '<section'));
         $this->assertMatchesRegularExpression('/isCollapsed:\s*true/', $section);
 
         $this->actingAs($admin);
-        Livewire::test(AdminNotificationsWidget::class)->assertSee('Bukti bayar lowongan masuk')->assertSee('1 baru');
-        Livewire::test(InboxWidget::class)->assertSee('Rina Uji')->assertSee('1 baru');
+        Livewire::test(AdminNotificationsWidget::class)->assertSee('Bukti bayar lowongan masuk')->assertSee('1 belum dibaca');
+        Livewire::test(InboxWidget::class)->assertSee('Rina Uji')->assertSee('1 belum dibaca')->assertSee('Buka semua pesan');
     }
 
     public function test_opening_a_dashboard_notification_marks_only_your_own_read(): void

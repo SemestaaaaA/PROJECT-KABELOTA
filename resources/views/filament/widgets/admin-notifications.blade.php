@@ -1,12 +1,7 @@
-<x-filament-widgets::widget>
-    <x-filament::section icon="heroicon-o-bell" heading="Notifikasi" wire:poll.60s>
-        <x-slot name="afterHeader">
-            @if ($unread)
-                <x-filament::badge color="warning" class="whitespace-nowrap">{{ $unread }} baru</x-filament::badge>
-            @endif
-        </x-slot>
+<div wire:poll.60s>
+    <x-kb.dialog id="notif-dialog" title="Notifikasi" label="Notifikasi" icon="heroicon-o-bell" :count="$unread">
         @if ($items->isEmpty())
-            <div class="kb-empty"><x-filament::icon icon="heroicon-o-bell-slash" class="h-8 w-8" /><b>Belum ada notifikasi</b><span>Kejadian penting akan muncul di sini.</span></div>
+            <div class="kb-empty"><x-filament::icon icon="heroicon-o-bell-slash" class="h-8 w-8" /><b>Belum ada notifikasi</b><span>Bukti transfer, pendaftaran perusahaan, dan kejadian penting lain akan muncul di sini.</span></div>
         @else
             <ul class="kb-list">
                 @foreach ($items as $n)
@@ -31,5 +26,5 @@
                 <x-filament::link tag="button" size="sm" color="gray" wire:click="markAllRead" icon="heroicon-o-check">Tandai semua dibaca</x-filament::link>
             </x-slot>
         @endif
-    </x-filament::section>
-</x-filament-widgets::widget>
+    </x-kb.dialog>
+</div>

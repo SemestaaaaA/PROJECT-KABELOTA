@@ -27,6 +27,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /** Testimoni: admin-written cards, the self-submitted queue (approve or reject with a reason), and the order on /testimoni. */
 class TestimonialResource extends Resource
@@ -34,6 +35,8 @@ class TestimonialResource extends Resource
     protected static ?string $model = Testimonial::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleBottomCenterText;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Konten dan pesan';
 
     protected static ?string $modelLabel = 'testimoni';
 
