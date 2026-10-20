@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Pages\PaymentInfoSettings;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\ContactMessages\ContactMessageResource;
 use App\Filament\Resources\JobCreditPurchases\JobCreditPurchaseResource;
@@ -20,6 +21,7 @@ use App\Models\Talent;
 use App\Models\Tender;
 use App\Models\Testimonial;
 use App\Support\Package;
+use App\Support\PaymentInfo;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -81,6 +83,8 @@ class ActionQueue extends Widget
             // Longest waiting first, so the top row is always the one to open.
             'waiting' => $all->where('count', '>', 0)->sortBy(fn (array $q) => $q['oldest']->getTimestamp())->values(),
             'empty' => $all->where('count', 0)->pluck('label'),
+            // A set-up task rather than a queue: only until the payers have a real account to pay to.
+            'paymentSetupUrl' => PaymentInfo::needsSetup() ? PaymentInfoSettings::getUrl() : null,
         ];
     }
 }

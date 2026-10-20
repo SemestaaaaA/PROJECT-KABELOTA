@@ -136,13 +136,10 @@
                         <p class="demo-note" style="font-size:14.5px">Kirim ulang tanpa biaya baru: pembayaran {{ JobPrices::rupiah($tender->price) }} tetap berlaku. Tender masuk lagi ke antrean dengan nomor baru. Persyaratan Kualifikasi boleh diganti.</p>
                     @else
                         <p class="demo-note" style="font-size:14.5px">Transfer sesuai total, lalu unggah bukti transfer dan persyaratan kualifikasi (KAK, undangan, atau dokumen pemilihan) sebagai bukti tender nyata. Setelah dikirim, tender tidak bisa diubah sampai admin memeriksanya.</p>
-                        <div class="bank">
-                            <span class="lbl">Transfer ke</span>
-                            <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
-                            <span>a.n. {{ config('kabelota.bank.holder') }}</span>
+                        <x-payment-info>
                             <span class="lbl" style="margin-top:8px">Jumlah</span>
                             <b class="mono" style="font-size:24px">{{ JobPrices::rupiah($quote['total']) }}</b>
-                        </div>
+                        </x-payment-info>
                     @endif
                     @error('positions')<p class="err" role="alert">{{ $message }}</p>@enderror
                     <form method="post" action="{{ route('company.tenders.submit', $tender) }}" enctype="multipart/form-data" class="stack" style="gap:16px" novalidate>

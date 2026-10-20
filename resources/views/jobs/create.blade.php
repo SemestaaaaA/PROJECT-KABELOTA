@@ -140,13 +140,10 @@
                     @endif
                     @error('use_credit')<span class="err">{{ $message }}</span>@enderror
                 @endif
-                <div class="bank" x-show="!credit">
-                    <span class="lbl">Transfer ke</span>
-                    <b>{{ config('kabelota.bank.name') }} <span class="mono">{{ config('kabelota.bank.number') }}</span></b>
-                    <span>a.n. {{ config('kabelota.bank.holder') }}</span>
+                <x-payment-info x-show="!credit">
                     <span class="lbl" style="margin-top:8px">Jumlah</span>
                     <b class="mono" style="font-size:24px" x-text="rupiah(total())"></b>
-                </div>
+                </x-payment-info>
                 <div class="price-lines" aria-labelledby="j-sum-h">
                     <b id="j-sum-h">Ringkasan harga</b>
                     <dl>

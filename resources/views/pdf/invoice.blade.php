@@ -3,7 +3,9 @@
     $rupiah = fn (int $n) => \App\Support\JobPrices::rupiah($n);
     $company = $invoice->company;
     $contact = config('kabelota.contact');
-    $bank = config('kabelota.bank');
+    $accounts = \App\Support\PaymentInfo::accounts();
+    $qrisData = \App\Support\PaymentInfo::qrisDataUri();
+    $payNote = \App\Support\PaymentInfo::note();
     $logo = public_path('images/brand/kabelota-mail-putih.png');
     $stripe = public_path('images/brand/mail-stripe.png');
     $statusColor = ['lunas' => ['#1F7A4D', '#E3F3EA'], 'ditolak' => ['#B3261E', '#FBE7E5']][$invoice->status] ?? ['#8A5A00', '#FDF0D5'];
@@ -121,11 +123,20 @@
             <div class="bank">
                 <span class="lbl">{{ $invoice->status === 'lunas' ? 'Dibayar melalui transfer ke' : 'Transfer ke' }}</span>
                 <table>
-                    <tr><td class="k">Bank</td><td><b>{{ $bank['name'] }}</b></td></tr>
-                    <tr><td class="k">Nomor rekening</td><td class="mono"><b>{{ $bank['number'] }}</b></td></tr>
-                    <tr><td class="k">Atas nama</td><td>{{ $bank['holder'] }}</td></tr>
+                    @forelse ($accounts as $a)
+                        <tr><td class="k">Bank</td><td><b>{{ $a['name'] }}</b></td></tr>
+                        <tr><td class="k">Nomor rekening</td><td class="mono"><b>{{ $a['number'] }}</b></td></tr>
+                        @if ($a['holder'])<tr><td class="k">Atas nama</td><td>{{ $a['holder'] }}</td></tr>@endif
+                    @empty
+                        <tr><td class="k">Rekening</td><td>Belum diatur. Tanyakan ke admin Kabelota.</td></tr>
+                    @endforelse
                     <tr><td class="k">Jumlah</td><td class="mono"><b>{{ $rupiah($invoice->total) }}</b></td></tr>
                 </table>
+                @if ($qrisData)
+                    <p class="note" style="margin-bottom:4px">Atau bayar dengan QRIS:</p>
+                    <img src="{{ $qrisData }}" alt="QRIS" width="150" height="150">
+                @endif
+                @if ($payNote)<p class="note">{{ $payNote }}</p>@endif
                 @if ($invoice->status === 'menunggu_pembayaran')
                     <p class="note">{{ $invoice->paymentNote ?? 'Setelah transfer, kirim bukti transfer ke admin Kabelota lewat email atau WhatsApp di atas dengan menyebut nomor invoice ini.' }}</p>
                 @endif
