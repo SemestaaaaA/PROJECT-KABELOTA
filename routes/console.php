@@ -3,6 +3,7 @@
 use App\Models\Certification;
 use App\Models\JobPosting;
 use App\Models\User;
+use App\Notifications\SkkBarcodeNeeded;
 use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
@@ -125,8 +126,19 @@ Artisan::command('kabelota:remind-skk', function () {
         $certification->update(['reminded_at' => now()]);
     }
 
-    $this->info("{$due->count()} pengingat SKK dikirim.");
-})->purpose('Email talenta yang SKK-nya habis dalam 30 hari');
+    // With admin verification: SKKs without a barcode/QR image cannot be verified, so ask for it (at most every 14 days).
+    $missing = Package::has('skk_verification')
+        ? Certification::query()->whereNull('barcode_path')
+            ->where(fn ($q) => $q->whereNull('barcode_reminded_at')->orWhere('barcode_reminded_at', '<', now()->subDays(14)))
+            ->with('talent.user')->get()
+        : collect();
+    foreach ($missing as $certification) {
+        $certification->talent?->user?->notify(new SkkBarcodeNeeded($certification));
+        $certification->update(['barcode_reminded_at' => now()]);
+    }
+
+    $this->info("{$due->count()} pengingat SKK dikirim, {$missing->count()} pengingat barcode SKK.");
+})->purpose('Email talenta yang SKK-nya habis dalam 30 hari atau belum punya barcode');
 
 Artisan::command('kabelota:profile-listings', function () {
     // Runs even with sales switched off: listings bought earlier still get their reminder and end notice.

@@ -31,7 +31,8 @@ class AccountAndSkkTest extends TestCase
             'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
             'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk' => [$skk + ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => 'SKK-UJI-001', 'expires_at' => now()->addYears(2)->toDateString()]],
+            'skk' => [$skk + ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'expires_at' => now()->addYears(2)->toDateString()]],
+            'skk_barcode' => UploadedFile::fake()->image('qr.png', 200, 200),
             'photo' => UploadedFile::fake()->image('foto.jpg', 400, 400),
             'cv' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
         ])->assertSessionHasNoErrors();

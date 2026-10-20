@@ -18,15 +18,17 @@ use App\Support\SkkReview;
 use App\Support\TenderFit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * One SKK per talent with its registration number (encrypted, admin only). Admin checks it on the LPJK site;
+ * One SKK per talent, proven by its barcode/QR image only (no registration number). Admin compares the image with the LPJK site;
  * until then the SKK is labelled "Belum diverifikasi" and does not count in jenjang filters or TenderFit.
  */
 class SkkVerificationTest extends TestCase
@@ -35,11 +37,10 @@ class SkkVerificationTest extends TestCase
 
     protected bool $seed = true;
 
-    private const NUMBER = 'SKK 7.1-2024/0042';
-
-    private function payload(array $skk = []): array
+    /** $barcode false: repeat a save without a new image (the stored one is kept). */
+    private function payload(array $skk = [], bool $barcode = true): array
     {
-        return [
+        return ($barcode && $skk ? ['skk_barcode' => UploadedFile::fake()->image('qr.png', 200, 200)] : []) + [
             'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
             'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1', 'skk' => $skk,
@@ -48,7 +49,7 @@ class SkkVerificationTest extends TestCase
 
     private function entry(array $over = []): array
     {
-        return $over + ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => self::NUMBER, 'expires_at' => now()->addYears(2)->toDateString()];
+        return $over + ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'expires_at' => now()->addYears(2)->toDateString()];
     }
 
     private function admin(): User
@@ -57,7 +58,7 @@ class SkkVerificationTest extends TestCase
     }
 
     /** A visible alumni with one valid SKK; $state: pending, verified, rejected. */
-    private function talent(string $state = 'pending', string $name = 'Talenta Uji SKK', int $jenjang = 7, array $attrs = []): Talent
+    private function talent(string $state = 'pending', string $name = 'Talenta Uji SKK', int $jenjang = 7, array $attrs = [], bool $barcode = true): Talent
     {
         $talent = Talent::factory()->create($attrs + [
             'user_id' => User::factory()->create(['role' => 'talenta'])->id, 'name' => $name, 'is_visible' => true, 'availability' => 'tersedia',
@@ -65,7 +66,8 @@ class SkkVerificationTest extends TestCase
             'skk_review_note' => $state === 'rejected' ? 'Nomor tidak ditemukan di LPJK.' : null,
         ]);
         Certification::create([
-            'talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => $jenjang, 'registration_number' => self::NUMBER,
+            'talent_id' => $talent->id, 'jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => $jenjang,
+            'barcode_path' => $barcode ? 'skk-barcodes/uji-'.$name.'.bin' : null, 'barcode_mime' => $barcode ? 'image/png' : null,
             'issued_at' => today()->subYear(), 'expires_at' => today()->addYears(3),
         ]);
 
@@ -74,53 +76,45 @@ class SkkVerificationTest extends TestCase
 
     // ---- Profile builder and storage ----
 
-    public function test_profile_requires_a_valid_number_when_skk_is_filled(): void
+    public function test_skk_without_barcode_is_rejected_and_the_form_has_no_number_field(): void
     {
+        Storage::fake('local');
         $user = User::factory()->create(['role' => 'talenta']);
         $this->actingAs($user)->get(route('profile.edit'))->assertOk()
-            ->assertSee('Nomor registrasi SKK')->assertSee('Hanya dilihat admin untuk dicek di situs LPJK. Tidak ditampilkan ke perusahaan.')
-            ->assertDontSee('Scan SKK')->assertDontSee('Tambah SKK');
+            ->assertDontSee('Nomor registrasi')->assertDontSee('skk[0][registration_number]', false)->assertDontSee('Scan SKK')->assertDontSee('Tambah SKK')
+            ->assertSee('Gambar barcode atau QR SKK')->assertSee('hanya terlihat oleh admin');
 
-        $this->post('/profil', $this->payload([$this->entry(['registration_number' => ''])]))->assertSessionHasErrors('skk.0.registration_number');
-        $this->post('/profil', $this->payload([$this->entry(['registration_number' => '<b>12</b>'])]))->assertSessionHasErrors('skk.0.registration_number');
-        $this->post('/profil', $this->payload([$this->entry(['registration_number' => str_repeat('1', 61)])]))->assertSessionHasErrors('skk.0.registration_number');
+        $this->post('/profil', $this->payload([$this->entry()], false))->assertSessionHasErrors(['skk_barcode' => 'Unggah gambar barcode atau QR SKK Anda']);
         $this->assertNull(Talent::where('user_id', $user->id)->first());
 
-        // Skipping the whole SKK needs no number.
-        $this->post('/profil', $this->payload([['jabatan_kerja' => '', 'jenjang' => '', 'registration_number' => '', 'expires_at' => '']]))->assertSessionHasNoErrors();
+        // Skipping the whole SKK needs no barcode.
+        $this->post('/profil', $this->payload([['jabatan_kerja' => '', 'jenjang' => '', 'expires_at' => '']], false))->assertSessionHasNoErrors();
         $this->assertSame(0, Talent::where('user_id', $user->id)->firstOrFail()->certifications()->count());
     }
 
-    public function test_number_is_encrypted_at_rest_and_never_reaches_companies_or_the_public(): void
+    public function test_skk_with_barcode_saves_and_an_extra_number_input_is_ignored(): void
     {
+        Storage::fake('local');
         $this->member();
         $user = User::factory()->create(['role' => 'talenta']);
-        $this->actingAs($user)->post('/profil', $this->payload([$this->entry()]))->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/profil', $this->payload([$this->entry(['registration_number' => 'SKK-0042'])]))->assertSessionHasNoErrors();
         $talent = Talent::where('user_id', $user->id)->firstOrFail();
         $talent->update(['is_visible' => true]);
 
-        $raw = DB::table('certifications')->where('talent_id', $talent->id)->value('registration_number');
-        $this->assertNotSame(self::NUMBER, $raw);
-        $this->assertStringNotContainsString('7.1-2024', $raw);
         $cert = $talent->certifications()->sole();
-        $this->assertSame(self::NUMBER, $cert->registration_number);
-        $this->assertArrayNotHasKey('registration_number', $cert->toArray());
-        $this->assertStringNotContainsString('7.1-2024', $talent->load('certifications')->toJson());
+        $this->assertTrue($cert->hasBarcode());
+        $this->assertFalse(Schema::hasColumn('certifications', 'registration_number'));
+        $this->assertStringNotContainsString('SKK-0042', json_encode(DB::table('certifications')->get()));
+        $this->assertStringNotContainsString('SKK-0042', $this->get(route('account.export'))->streamedContent());
+        $this->get(route('profile.edit'))->assertOk()->assertDontSee('SKK-0042');
+        $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('SKK-0042');
+        $this->assertTrue(Talent::skkQueue()->whereKey($talent->id)->exists());
 
-        // The owner's edit form has it; the public profile does not, not even for the owner.
-        $this->get(route('profile.edit'))->assertSee('SKK 7.1-2024');
-        $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('7.1-2024');
-        $this->assertStringContainsString(self::NUMBER, $this->get(route('account.export'))->streamedContent());
-
-        $hrd = User::where('email', 'hrd@demo.kabelota.test')->firstOrFail();
-        $job = $hrd->company->jobPostings()->firstOrFail();
-        JobApplication::create(['job_posting_id' => $job->id, 'talent_id' => $talent->id, 'status' => 'baru']);
-        foreach ([route('talents.show', $talent), route('talents.index', ['q' => 'Sari Uji']), route('company.applicants', $job)] as $url) {
-            $this->actingAs($hrd)->get($url)->assertOk()->assertDontSee('7.1-2024');
-        }
-        // Another talent account: the number never shows outside admin and owner.
-        $this->member()->get(route('talents.show', $talent))->assertOk()->assertDontSee('7.1-2024');
-        $this->get(route('talents.index', ['q' => self::NUMBER]))->assertOk()->assertDontSee('Sari Uji');
+        // A repeat save without a new image keeps the stored one (no new error).
+        $this->post('/profil', $this->payload([$this->entry()], false))->assertSessionHasNoErrors();
+        $this->assertTrue($talent->certifications()->sole()->hasBarcode());
+        // Removing the image while the SKK stays needs a new one.
+        $this->post('/profil', $this->payload([$this->entry()], false) + ['skk_barcode_remove' => '1'])->assertSessionHasErrors('skk_barcode');
     }
 
     public function test_changing_the_skk_resets_verification_and_alerts_admins(): void
@@ -130,42 +124,46 @@ class SkkVerificationTest extends TestCase
         $talent = Talent::where('user_id', $user->id)->firstOrFail();
         $this->assertSame(1, $this->admin()->notifications()->count());
         $this->assertStringContainsString('SKK perlu dicek', $this->admin()->notifications()->latest()->first()->data['title']);
-        $this->assertStringNotContainsString('7.1-2024', json_encode($this->admin()->notifications()->first()->data));
 
         // Saving the same SKK keeps the verification and raises nothing.
         $talent->update(['skk_verified_at' => now()]);
-        $this->post('/profil', $this->payload([$this->entry()]))->assertSessionHasNoErrors();
+        $this->post('/profil', $this->payload([$this->entry()], false))->assertSessionHasNoErrors();
         $this->assertNotNull($talent->fresh()->skk_verified_at);
         $this->assertSame(1, $this->admin()->notifications()->count());
 
-        foreach ([['registration_number' => 'SKK-0043'], ['jenjang' => 8], ['expires_at' => now()->addYears(3)->toDateString()], ['jabatan_kerja' => 'Ahli Geoteknik']] as $i => $change) {
+        foreach ([['jenjang' => 8], ['expires_at' => now()->addYears(3)->toDateString()], ['jabatan_kerja' => 'Ahli Geoteknik']] as $i => $change) {
             $talent->update(['skk_verified_at' => now(), 'skk_review_note' => $i % 2 ? 'Tidak cocok.' : null]);
-            $this->post('/profil', $this->payload([$this->entry($change)]))->assertSessionHasNoErrors();
+            $this->post('/profil', $this->payload([$this->entry($change)], false))->assertSessionHasNoErrors();
             $fresh = $talent->fresh();
             $this->assertNull($fresh->skk_verified_at);
             $this->assertNull($fresh->skk_review_note);
             $this->assertTrue(Talent::skkQueue()->whereKey($talent->id)->exists());
         }
-        $this->assertSame(5, $this->admin()->notifications()->count());
+        $this->assertSame(4, $this->admin()->notifications()->count());
+
+        // A new barcode image is a change too.
+        $talent->update(['skk_verified_at' => now()]);
+        $this->post('/profil', $this->payload([$this->entry(['expires_at' => now()->addYears(3)->toDateString()])]))->assertSessionHasNoErrors();
+        $this->assertNull($talent->fresh()->skk_verified_at);
     }
 
     // ---- Admin review ----
 
-    public function test_admin_verifies_and_rejects_with_activity_and_mail_without_number(): void
+    public function test_admin_verifies_and_rejects_with_activity_and_mail(): void
     {
         Notification::fake();
         $this->actingAs($this->admin());
         $talent = $this->talent();
 
         Livewire::test(ListTalent::class)->mountTableAction('verifikasi_skk', $talent)
-            ->assertMountedActionModalSee([self::NUMBER, 'Salin nomor', 'Buka situs LPJK', 'https://lpjk.pu.go.id', 'noopener'])
+            ->assertMountedActionModalSee(['Barcode SKK', 'Buka situs LPJK', 'https://lpjk.pu.go.id', 'noopener'])->assertMountedActionModalDontSee(['Nomor registrasi', 'Salin nomor'])
             ->callMountedTableAction()->assertHasNoTableActionErrors();
         $this->assertNotNull($talent->fresh()->skk_verified_at);
         $this->assertTrue(AdminActivity::where('action', 'skk_verified')->sole()->subject->is($talent));
         Notification::assertSentTo($talent->user, SkkReviewed::class, function (SkkReviewed $n) use ($talent) {
             $html = (string) $n->toMail($talent->user)->render();
 
-            return str_contains($html, 'terverifikasi') && ! str_contains($html, '7.1-2024');
+            return str_contains($html, 'terverifikasi') && ! str_contains($html, 'nomor registrasi');
         });
 
         Livewire::test(ListTalent::class)->callTableAction('tolak_skk', $talent, data: ['note' => 'Pendek'])->assertHasTableActionErrors(['note']);
@@ -176,9 +174,7 @@ class SkkVerificationTest extends TestCase
         $this->assertSame('Nomor tidak ditemukan di situs LPJK.', $fresh->skk_review_note);
         $rejected = AdminActivity::where('action', 'skk_rejected')->sole();
         $this->assertStringContainsString('Nomor tidak ditemukan', $rejected->description);
-        $this->assertStringNotContainsString('7.1-2024', $rejected->description);
-        Notification::assertSentTo($talent->user, SkkReviewed::class, fn (SkkReviewed $n) => str_contains((string) $n->toMail($talent->user)->render(), 'Nomor tidak ditemukan')
-            && ! str_contains((string) $n->toMail($talent->user)->render(), '7.1-2024'));
+        Notification::assertSentTo($talent->user, SkkReviewed::class, fn (SkkReviewed $n) => str_contains((string) $n->toMail($talent->user)->render(), 'Nomor tidak ditemukan'));
         $this->assertArrayHasKey('skk_verified', AdminActivity::ACTIONS);
         $this->assertArrayHasKey('skk_rejected', AdminActivity::ACTIONS);
     }
@@ -303,7 +299,7 @@ class SkkVerificationTest extends TestCase
             }
             $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()->assertSee('Belum diverifikasi');
             $this->actingAs($this->admin());
-            Livewire::test(ListTalent::class)->mountTableAction('verifikasi_skk', $rejected)->assertMountedActionModalSee(self::NUMBER);
+            Livewire::test(ListTalent::class)->mountTableAction('verifikasi_skk', $rejected)->assertMountedActionModalSee('Barcode SKK');
         } finally {
             Model::preventLazyLoading(false);
         }
@@ -326,11 +322,12 @@ class SkkVerificationTest extends TestCase
         // Basic has no admin check, so no number is collected and the SKK counts as filled by the talent.
         $user = User::factory()->create(['role' => 'talenta']);
         $form = $this->actingAs($user)->get(route('profile.edit'))->assertOk();
-        $on ? $form->assertSee('Nomor registrasi SKK') : $form->assertDontSee('Nomor registrasi SKK');
-        $this->post('/profil', $this->payload([$this->entry(['registration_number' => ''])]));
-        $on ? $this->assertNull(Talent::where('user_id', $user->id)->first()) : $this->assertNull(Talent::where('user_id', $user->id)->firstOrFail()->certifications()->sole()->getRawOriginal('registration_number'));
+        // Basic: no barcode field and the SKK saves without one (optional-barcode behaviour, nothing stored).
+        $on ? $form->assertSee('Gambar barcode atau QR SKK') : $form->assertDontSee('Gambar barcode atau QR SKK');
+        $this->post('/profil', $this->payload([$this->entry()], false));
+        $on ? $this->assertNull(Talent::where('user_id', $user->id)->first()) : $this->assertNull(Talent::where('user_id', $user->id)->firstOrFail()->certifications()->sole()->barcode_path);
         $this->post('/profil', $this->payload([$this->entry()]))->assertSessionHasNoErrors();
-        $stored = Talent::where('user_id', $user->id)->firstOrFail()->certifications()->sole()->getRawOriginal('registration_number');
+        $stored = Talent::where('user_id', $user->id)->firstOrFail()->certifications()->sole()->barcode_path;
         $on ? $this->assertNotNull($stored) : $this->assertNull($stored);
         $show = $this->member()->get(route('talents.show', $pending))->assertOk();
         $on ? $show->assertSee('Belum diverifikasi') : $show->assertDontSee('Belum diverifikasi')->assertSee('Diisi sendiri oleh talenta');
@@ -358,13 +355,15 @@ class SkkVerificationTest extends TestCase
         $this->assertSame($on ? 1 : 0, DB::table('notifications')->count() - $before);
 
         $privacy = $this->get(route('privacy'))->assertOk();
-        $on ? $privacy->assertSee('terenkripsi') : $privacy->assertSee('tidak mengumpulkan scan SKK maupun nomor registrasi');
+        $on ? $privacy->assertSee('Gambar barcode atau QR SKK') : $privacy->assertSee('tidak mengumpulkan scan SKK maupun gambar barcode SKK');
     }
 
     // ---- Migration and copy ----
 
     public function test_migration_restores_the_columns(): void
     {
+        // The newest migration drops the column; undo it so the older one can be exercised.
+        (require database_path('migrations/2026_10_21_000001_drop_skk_registration_number.php'))->down();
         $migration = require database_path('migrations/2026_10_19_000007_restore_skk_verification.php');
         $migration->down();
         $this->assertFalse(Schema::hasColumn('certifications', 'registration_number'));
@@ -381,11 +380,11 @@ class SkkVerificationTest extends TestCase
     {
         $this->get(route('companies'))->assertOk()->assertSee('diverifikasi admin lewat LPJK')->assertDontSee('diisi sendiri oleh talenta');
         $this->get(route('home'))->assertOk()->assertDontSee('SKK diisi sendiri oleh talenta');
-        $this->get(route('privacy'))->assertOk()->assertSee('Nomor registrasi SKK')->assertSee('tidak dibagikan ke perusahaan')->assertSee('Kami tidak meminta scan');
+        $this->get(route('privacy'))->assertOk()->assertSee('Gambar barcode atau QR SKK')->assertSee('Selain admin dan Anda sendiri')->assertDontSee('Nomor registrasi SKK')->assertSee('Kami tidak meminta scan');
 
         $withSkk = Talent::whereHas('certifications');
         $this->assertGreaterThan(0, (clone $withSkk)->whereNotNull('skk_verified_at')->count());
         $this->assertGreaterThan(0, (clone $withSkk)->whereNull('skk_verified_at')->count());
-        $this->assertSame(0, Certification::whereNull('registration_number')->count());
+        $this->assertFalse(Schema::hasColumn('certifications', 'registration_number'));
     }
 }

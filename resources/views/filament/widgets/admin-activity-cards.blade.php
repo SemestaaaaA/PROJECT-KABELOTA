@@ -29,17 +29,6 @@
                 </article>
             @endforeach
 
-            @if ($missingHmts)
-                <article class="kb-admin is-placeholder" aria-labelledby="admin-hmts-name">
-                    <header>
-                        <h3 id="admin-hmts-name">Admin HMTS belum terdaftar</h3>
-                        <p class="kb-row-sub">Kartunya muncul otomatis setelah akunnya menjadi admin.</p>
-                    </header>
-                    <p class="kb-quiet">Minta orang HMTS mendaftar dulu, lalu jalankan:</p>
-                    <code class="kb-code">php artisan kabelota:make-admin email</code>
-                    <p class="kb-quiet">Isi KABELOTA_ADMIN_HMTS_EMAIL di .env agar kartu memakai nama HMTS.</p>
-                </article>
-            @endif
         </div>
     </x-filament::section>
 </x-filament-widgets::widget>

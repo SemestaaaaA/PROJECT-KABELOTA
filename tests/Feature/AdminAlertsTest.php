@@ -115,10 +115,11 @@ class AdminAlertsTest extends TestCase
             'type' => 'alumni', 'name' => 'Sari Uji, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'graduation_year' => 2018, 'experience_since' => 2018,
             'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
-            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'registration_number' => 'SKK-001', 'expires_at' => now()->addYears(2)->toDateString()]],
+            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => 7, 'expires_at' => now()->addYears(2)->toDateString()]],
+            'skk_barcode' => UploadedFile::fake()->image('qr.png', 200, 200),
         ])->assertSessionHasNoErrors();
 
-        // The admin checks the registration number on the LPJK site; the bell never carries the number.
+        // The admin compares the barcode on the LPJK site; the bell never carries it.
         $this->assertStringContainsString('SKK', $this->latestAdminTitle());
         $this->assertStringContainsString('Sari Uji', $this->admin()->notifications()->latest()->first()->data['body']);
         $this->assertStringNotContainsString('SKK-001', json_encode($this->admin()->notifications()->first()->data));

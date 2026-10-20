@@ -52,7 +52,7 @@ class AdminViewPagesTest extends TestCase
 
     private function talent(): Talent
     {
-        $talent = Talent::whereHas('certifications')->firstOrFail();
+        $talent = Talent::skkQueue()->firstOrFail();
         $talent->update(['skk_verified_at' => null, 'skk_review_note' => null]);
 
         return $talent;
@@ -105,14 +105,14 @@ class AdminViewPagesTest extends TestCase
             ->assertSee('Belum ada tindakan admin tercatat.');
     }
 
-    public function test_skk_number_and_barcode_never_appear_on_the_view_page(): void
+    public function test_skk_barcode_never_appears_on_the_view_page(): void
     {
         $talent = $this->talent();
         $cert = $talent->certifications()->firstOrFail();
-        $cert->update(['registration_number' => 'REG-RAHASIA-777', 'barcode_path' => 'skk/rahasia.enc']);
+        $cert->update(['barcode_path' => 'skk/rahasia.enc']);
 
         $this->actingAs($this->admin())->get(TalentResource::getUrl('view', ['record' => $talent]))->assertOk()
-            ->assertDontSee('REG-RAHASIA-777')->assertDontSee('skk-barcode')->assertDontSee('rahasia.enc')
+            ->assertDontSee('skk-barcode')->assertDontSee('rahasia.enc')
             ->assertSee($cert->jabatan_kerja);
     }
 

@@ -10,6 +10,7 @@ use App\Support\ProfileChoices;
 use App\Support\TenderFit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -52,7 +53,8 @@ class ProfileEducationTest extends TestCase
         $user = $this->user();
         $this->save($user, [
             'concentration' => self::OTHER, 'concentration_other' => "  Teknik\u{200B} Pantai\t ",
-            'skk' => [['jabatan_kerja' => self::OTHER, 'jabatan_kerja_other' => 'Ahli Teknik Lingkungan', 'jenjang' => 7, 'registration_number' => 'SKK-UJI-9', 'expires_at' => now()->addYear()->toDateString()]],
+            'skk' => [['jabatan_kerja' => self::OTHER, 'jabatan_kerja_other' => 'Ahli Teknik Lingkungan', 'jenjang' => 7, 'expires_at' => now()->addYear()->toDateString()]],
+            'skk_barcode' => UploadedFile::fake()->image('qr.png', 200, 200),
             'skills' => ['AutoCAD'], 'skills_other' => 'Plaxis, autocad; GeoStudio, plaxis, <b>Tebal</b>',
         ])->assertSessionHasNoErrors();
 

@@ -90,7 +90,15 @@ class Talent extends Model
         };
     }
 
-    /** Admin checked the registration number on the LPJK site (skk_verification). */
+    /** Has an SKK but no barcode/QR image yet: it cannot be checked, so it shows as not verified. */
+    public function skkLacksBarcode(): bool
+    {
+        $certs = $this->relationLoaded('certifications') ? $this->certifications : $this->certifications()->get();
+
+        return $certs->isNotEmpty() && $certs->every(fn ($c) => ! $c->hasBarcode());
+    }
+
+    /** Admin compared the barcode/QR image with the LPJK site (skk_verification). */
     public function isSkkVerified(): bool
     {
         return $this->skk_verified_at !== null;
@@ -105,10 +113,10 @@ class Talent extends Model
         return $this->isSkkVerified() || ! Package::has('skk_verification');
     }
 
-    /** Talents waiting for the admin LPJK check: an SKK, not verified and not rejected. */
+    /** Talents waiting for the admin LPJK check: an SKK with a barcode/QR image, not verified and not rejected. */
     public function scopeSkkQueue(Builder $query): Builder
     {
-        return $query->whereHas('certifications')->whereNull('skk_verified_at')->whereNull('skk_review_note');
+        return $query->whereHas('certifications', fn ($c) => $c->whereNotNull('barcode_path'))->whereNull('skk_verified_at')->whereNull('skk_review_note');
     }
 
     /** Talents whose SKK counts (see skkCounts()). */

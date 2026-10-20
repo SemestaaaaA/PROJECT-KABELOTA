@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Admin decision on a talent's SKK after checking the registration number on the LPJK site (skk_verification).
+ * Admin decision on a talent's SKK after comparing the barcode/QR image with the LPJK site (skk_verification).
  * Like JobReview, the row is locked and its state checked first, so two clicks or two admins cannot both apply,
  * and nothing is logged or mailed when nothing changed. With $seen (the signature shown in the modal) a decision
  * on data the talent has changed since is refused too.
@@ -20,7 +20,7 @@ class SkkReview
     {
         $done = DB::transaction(function () use ($talent, $seen) {
             $row = self::locked($talent, $seen);
-            if (! $row || $row->skk_verified_at !== null) {
+            if (! $row || $row->skk_verified_at !== null || $row->skkLacksBarcode()) {
                 return false;
             }
             $row->update(['skk_verified_at' => now(), 'skk_review_note' => null]);
@@ -61,14 +61,14 @@ class SkkReview
     /** Fingerprint of the SKK entry: changes whenever the talent edits it. */
     public static function signature(Talent $talent): string
     {
-        return self::signatureOf($talent->certifications()->get()->map(fn ($c) => $c->only(['jabatan_kerja', 'jenjang', 'registration_number', 'barcode_path', 'expires_at'])));
+        return self::signatureOf($talent->certifications()->get()->map(fn ($c) => $c->only(['jabatan_kerja', 'jenjang', 'barcode_path', 'expires_at'])));
     }
 
-    /** A new barcode image counts as a change too (fresh check). @param iterable<array{jabatan_kerja: string, jenjang: int|string, registration_number: ?string, barcode_path?: ?string, expires_at: mixed}> $rows */
+    /** A new barcode image counts as a change too (fresh check). @param iterable<array{jabatan_kerja: string, jenjang: int|string, barcode_path?: ?string, expires_at: mixed}> $rows */
     public static function signatureOf(iterable $rows): string
     {
         return sha1(collect($rows)
-            ->map(fn ($c) => $c['jabatan_kerja'].'|'.(int) $c['jenjang'].'|'.($c['registration_number'] ?? '').'|'.($c['barcode_path'] ?? '').'|'.Carbon::parse($c['expires_at'])->toDateString())
+            ->map(fn ($c) => $c['jabatan_kerja'].'|'.(int) $c['jenjang'].'|'.($c['barcode_path'] ?? '').'|'.Carbon::parse($c['expires_at'])->toDateString())
             ->sort()->implode(';'));
     }
 

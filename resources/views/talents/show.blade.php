@@ -17,7 +17,7 @@
     $skkCheck = \App\Support\Package::has('skk_verification');
     $skkNote = match (true) {
         ! $skkCheck => 'Diisi sendiri oleh talenta dan tidak diperiksa Kabelota. Minta sertifikat aslinya dan cek ke sistem LPJK sebelum merekrut.',
-        $talent->isSkkVerified() => 'Nomor registrasi sudah dicek admin Kabelota di situs LPJK pada '.$talent->skk_verified_at->translatedFormat('j F Y').'. Tetap minta sertifikat aslinya saat seleksi.',
+        $talent->isSkkVerified() => 'Barcode SKK sudah dicocokkan admin Kabelota dengan situs LPJK pada '.$talent->skk_verified_at->translatedFormat('j F Y').'. Tetap minta sertifikat aslinya saat seleksi.',
         default => 'Belum diverifikasi admin Kabelota. Minta sertifikat aslinya dan cek ke situs LPJK sebelum merekrut.',
     };
     $completeness = $isOwner && $validity ? $talent->completeness() : null;

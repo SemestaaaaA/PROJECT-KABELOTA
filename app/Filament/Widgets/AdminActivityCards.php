@@ -6,7 +6,7 @@ use App\Support\AdminTeam;
 use App\Support\Package;
 use Filament\Widgets\Widget;
 
-/** "Aktivitas admin": one card per admin account, plus a placeholder while the HMTS admin has no account yet. */
+/** "Aktivitas admin": one card per admin account (nothing for accounts that do not exist). */
 class AdminActivityCards extends Widget
 {
     protected static ?int $sort = 4;
@@ -26,7 +26,6 @@ class AdminActivityCards extends Widget
     {
         return [
             'cards' => AdminTeam::cards(auth()->user()),
-            'missingHmts' => ! AdminTeam::hasLabel('HMTS'),
         ];
     }
 }

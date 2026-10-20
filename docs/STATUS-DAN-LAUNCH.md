@@ -32,7 +32,7 @@ Diperbarui 7 Oktober 2026. Daftar tugas manual sebelum launch: [CATATAN-MANUAL.m
 | Konten | Foto hero dan section | ⚠️ Masih stok Unsplash, perlu foto asli |
 | Konten | Narasi HMTS di Tentang Kami, istilah status keanggotaan | ⚠️ Perlu konfirmasi HMTS |
 | Akun | Pengaturan akun: ganti sandi/email, sembunyikan profil, hapus akun mandiri | ✅ Selesai |
-| Admin | Verifikasi SKK lewat LPJK (paket Standard ke atas): talenta mengisi satu SKK dengan nomor registrasi (terenkripsi, hanya admin), tanpa scan; admin mengecek di situs LPJK, SKK yang belum dicek diberi label Belum diverifikasi | ✅ Selesai |
+| Admin | Verifikasi SKK lewat LPJK (paket Standard ke atas): talenta mengisi satu SKK dengan gambar barcode/QR wajib (terenkripsi, hanya admin), tanpa nomor registrasi dan tanpa scan; admin mencocokkan di situs LPJK, SKK yang belum dicek atau belum punya barcode diberi label Belum diverifikasi (di paket Basic barcode tidak diminta) | ✅ Selesai |
 | Sistem | Lowongan kedaluwarsa ditutup otomatis, perusahaan bisa tutup lebih awal, pengingat SKK habis 30 hari | ✅ Selesai |
 | Sistem | Halaman error bergaya Kabelota, pratinjau link WhatsApp | ✅ Selesai |
 | Sistem | Demo + QA online di Railway (Dockerfile, volume, auto-deploy per branch) | ⚠️ Kit siap, menunggu akun Railway |

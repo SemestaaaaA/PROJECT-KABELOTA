@@ -20,7 +20,7 @@ return [
     // Fitur => paket minimal (urutan basic < standard < pro). Dicek lewat App\Support\Package::has().
     'features' => [
         'cms' => 'standard',                  // Mode edit teks halaman marketing
-        'skk_verification' => 'standard',     // Nomor registrasi SKK, antrean dan aksi verifikasi admin (cek LPJK), tanda "SKK Terverifikasi"
+        'skk_verification' => 'standard',     // Gambar barcode/QR SKK wajib, antrean dan aksi verifikasi admin (cek LPJK), tanda "SKK Terverifikasi"
         'profile_completeness' => 'standard', // Indikator kelengkapan profil, tanda dan pengingat masa berlaku SKK
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
@@ -249,8 +249,8 @@ return [
     ],
 
     // Nama tampil tiap akun admin di kartu "Aktivitas admin" (email huruf kecil => label). Akun admin yang tidak
-    // tercantum memakai namanya sendiri. Admin HMTS: isi KABELOTA_ADMIN_HMTS_EMAIL setelah akunnya terdaftar dan
-    // dijadikan admin (php artisan kabelota:make-admin email).
+    // tercantum memakai namanya sendiri. Admin HMTS: isi KABELOTA_ADMIN_HMTS_EMAIL agar kartunya memakai nama HMTS.
+    // Akun yang belum ada tidak mendapat kartu apa pun.
     'admin_labels' => array_filter([
         'kabelota.treasure@gmail.com' => 'Kabelota',
         'kabelotaprojects@gmail.com' => 'Kabelota (utama)',
@@ -258,7 +258,7 @@ return [
         mb_strtolower((string) env('KABELOTA_ADMIN_HMTS_EMAIL')) => 'HMTS',
     ], fn ($label, $email) => $email !== '', ARRAY_FILTER_USE_BOTH),
 
-    // Situs LPJK untuk cek nomor registrasi SKK oleh admin (skk_verification).
+    // Situs LPJK untuk mencocokkan barcode/QR SKK oleh admin (skk_verification).
     'lpjk_url' => env('KABELOTA_LPJK_URL', 'https://lpjk.pu.go.id'),
 
     'faq' => [
@@ -266,8 +266,8 @@ return [
         ['Bagaimana nomor HP dan email saya dilindungi?', 'Kontak tidak tampil di profil. Perusahaan mengirim tawaran lewat sistem, Anda memilih Terima atau Tolak, dan kontak hanya terbuka untuk perusahaan yang Anda terima.'],
         ['Apa itu SKK dan jenjang?', 'SKK (Sertifikat Kompetensi Kerja) Konstruksi menunjukkan jabatan kerja dan tingkat keahlian. Jenjang 4 sampai 6 untuk teknisi atau analis, jenjang 7 (Ahli Muda), 8 (Ahli Madya), dan 9 (Ahli Utama) untuk tenaga ahli. Dokumen tender biasanya menyebut jabatan dan jenjang minimal.'],
         // 'without' => [fitur, jawaban]: jawaban untuk paket tanpa fitur itu (lihat components/faq).
-        ['Apakah Kabelota memeriksa SKK talenta?', 'Ya. Talenta mengisi satu SKK beserta nomor registrasinya, lalu admin Kabelota mengecek nomor itu di situs LPJK. Nomor registrasi tersimpan terenkripsi dan tidak ditampilkan ke perusahaan. Sebelum dicek, SKK diberi label Belum diverifikasi. Kami tidak meminta scan sertifikat.',
-            'without' => ['skk_verification', 'Tidak. Talenta mengisi sendiri satu SKK: jabatan kerja, jenjang, dan masa berlaku. Kami tidak mengumpulkan scan maupun nomor registrasi SKK. Perusahaan sebaiknya meminta sertifikat asli dan mengeceknya ke sistem LPJK saat seleksi.']],
+        ['Apakah Kabelota memeriksa SKK talenta?', 'Ya. Talenta mengisi satu SKK beserta gambar barcode atau QR-nya, lalu admin Kabelota mencocokkannya di situs LPJK. Gambar tersimpan terenkripsi dan hanya terlihat admin serta perusahaan yang sudah diizinkan. Sebelum dicek, SKK diberi label Belum diverifikasi. Kami tidak meminta scan sertifikat.',
+            'without' => ['skk_verification', 'Tidak. Talenta mengisi sendiri satu SKK: jabatan kerja, jenjang, dan masa berlaku. Kami tidak mengumpulkan scan maupun barcode SKK. Perusahaan sebaiknya meminta sertifikat asli dan mengeceknya ke sistem LPJK saat seleksi.']],
         ['Bagaimana perusahaan diverifikasi?', 'Saat mendaftar, perusahaan mengunggah NIB atau SBU. Admin Kabelota mengeceknya sebelum akun bisa melihat profil lengkap dan mengunduh CV.'],
         ['Bagaimana cara membayar lowongan?', 'Pilih paket, transfer ke rekening Kabelota, lalu unggah bukti transfer. Lowongan tayang setelah admin mengecek bukti, biasanya di hari kerja yang sama.'],
         ['Saya belum punya SKK. Apakah tetap bisa mendaftar?', 'Bisa. Isi riwayat proyek dan pendidikan Anda. Banyak lowongan magang dan posisi pelaksana tidak mensyaratkan SKK, dan Anda bisa menambahkannya kapan saja.'],

@@ -33,7 +33,7 @@ class SkkMinimisationTest extends TestCase
 
     private function entry(int $jenjang = 7): array
     {
-        return ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => $jenjang, 'registration_number' => 'SKK-001', 'expires_at' => now()->addYears(2)->toDateString()];
+        return ['jabatan_kerja' => 'Ahli Teknik Jembatan', 'jenjang' => $jenjang, 'expires_at' => now()->addYears(2)->toDateString()];
     }
 
     public function test_profile_saves_one_skk_and_ignores_a_scan(): void
@@ -46,13 +46,14 @@ class SkkMinimisationTest extends TestCase
             ->assertDontSee('Hapus sertifikat ini')->assertSee('Jabatan kerja')->assertSee('Berlaku sampai');
 
         $this->post('/profil', $this->payload([$this->entry()]) + [
+            'skk_barcode' => UploadedFile::fake()->image('qr.png', 200, 200),
             'skk_scan' => UploadedFile::fake()->create('skk.pdf', 100, 'application/pdf'),
         ])->assertSessionHasNoErrors();
 
         $talent = Talent::where('user_id', $user->id)->firstOrFail();
         $this->assertSame(7, (int) $talent->certifications()->sole()->jenjang);
         $this->assertFalse(Schema::hasColumn('talents', 'skk_scan_path'));
-        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles('documents'));
         $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('No. Reg')->assertDontSee('SKK-001')->assertDontSee('Scan SKK');
     }
 
@@ -67,6 +68,7 @@ class SkkMinimisationTest extends TestCase
     public function test_migration_keeps_the_highest_skk_and_deletes_scans(): void
     {
         Storage::fake('local');
+        (require database_path('migrations/2026_10_21_000001_drop_skk_registration_number.php'))->down();
         $restore = require database_path('migrations/2026_10_19_000007_restore_skk_verification.php');
         $restore->down();
         $migration = require database_path('migrations/2026_10_19_000005_minimise_skk_data.php');
