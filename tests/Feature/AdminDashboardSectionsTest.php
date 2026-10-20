@@ -253,4 +253,15 @@ class AdminDashboardSectionsTest extends TestCase
         $this->assertSame('2', CompanyResource::getNavigationBadge());
         $this->assertSame(Talent::skkQueue()->count() ?: null, ($n = TalentResource::getNavigationBadge()) === null ? null : (int) $n);
     }
+
+    public function test_panel_links_back_to_the_public_site_and_logo_to_the_dashboard(): void
+    {
+        $this->actingAs($this->admin());
+        $html = $this->get('/admin')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.url('/').'" class="kb-site-link"', $html);
+        $this->assertStringContainsString('Lihat situs', $html);
+        $this->assertStringContainsString('Kembali ke Kabelota', $html);
+        $this->assertMatchesRegularExpression('#<a[^>]+href="'.preg_quote(url('/admin'), '#').'"[^>]*>\s*(<!--.*?-->\s*)?<img#s', $html, 'the panel logo links to the admin dashboard');
+    }
 }

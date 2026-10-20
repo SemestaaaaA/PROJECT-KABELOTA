@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Dashboard;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -68,6 +69,21 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Konten dan pesan'),
                 NavigationGroup::make('Pengaturan'),
             ])
+            // Back to the public site: bottom of the sidebar (icon only with a tooltip when folded) and the user menu.
+            ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): string => Blade::render(<<<'BLADE'
+                <div class="kb-sidebar-site">
+                    <a href="{{ url('/') }}" class="kb-site-link" x-data x-tooltip="{ content: 'Lihat situs', theme: $store.theme, placement: 'right', disabled: $store.sidebar.isOpen }">
+                        <x-filament::icon icon="heroicon-o-arrow-top-right-on-square" class="h-5 w-5" />
+                        <span x-show="$store.sidebar.isOpen">Lihat situs</span>
+                        <span class="sr-only" x-show="! $store.sidebar.isOpen">Lihat situs Kabelota</span>
+                    </a>
+                </div>
+                BLADE))
+            ->userMenuItems([
+                'site' => Action::make('site')->label('Kembali ke Kabelota')->icon('heroicon-o-arrow-uturn-left')->url(fn (): string => url('/')),
+            ])
+            // The logo and title in the sidebar lead back to the admin dashboard.
+            ->homeUrl(fn (): string => url('/admin'))
             ->brandName('Kabelota Admin')
             ->brandLogo(asset('images/brand/kabelota-hitam.webp'))
             ->darkModeBrandLogo(asset('images/brand/kabelota-putih.webp'))

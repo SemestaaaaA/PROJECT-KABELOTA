@@ -137,7 +137,13 @@
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn::before { content: ""; position: absolute; inset-block: .5rem; inset-inline-start: 0; width: 3px; border-radius: 99px; background: var(--kb-yellow); }
 .fi-sidebar-item-badge-ctn .fi-badge { font-variant-numeric: tabular-nums; }
 
+.kb-sidebar-site { padding: .75rem; border-top: 1px solid var(--kb-line); }
+.kb-site-link { display: flex; align-items: center; gap: .75rem; min-height: 2.5rem; padding-inline: .75rem; border-radius: .5rem; font-size: .875rem; font-weight: 600; transition: background-color .15s; }
+.kb-site-link:hover { background: var(--kb-soft); }
+.kb-site-link:focus-visible { outline: 2px solid var(--kb-yellow); outline-offset: -2px; }
+
 @media (prefers-reduced-motion: reduce) {
+    .kb-site-link { transition: none !important; }
     .fi-sidebar-item-btn { transition: none !important; }
     .kb-fade, .kb-rise, .kb-quick, .kb-step { transition: none !important; }
     .kb-bar-fill { animation: none; }
