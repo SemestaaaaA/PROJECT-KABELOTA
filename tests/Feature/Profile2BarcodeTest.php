@@ -36,7 +36,7 @@ class Profile2BarcodeTest extends TestCase
             'type' => 'alumni', 'name' => 'Sari Barcode, S.T.', 'phone' => '081200000001', 'email' => 'sari@contoh.id', 'city' => 'Palu',
             'concentration' => 'Struktur', 'experience_since' => 2018, 'availability' => 'tersedia', 'preferred_locations' => ['Palu'], 'consent' => '1',
             'educations' => [['level' => 'S1', 'major' => 'Teknik Sipil', 'graduation_year' => 2018]],
-            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7, 'registration_number' => 'SKK-UJI-7', 'expires_at' => now()->addYear()->toDateString()]],
+            'skk' => [['jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7, 'expires_at' => now()->addYear()->toDateString()]],
         ];
     }
 
@@ -161,9 +161,9 @@ class Profile2BarcodeTest extends TestCase
         $this->actingAs($user)->post('/profil', $this->payload())->assertSessionHasNoErrors();
         $this->assertSame($second, $talent->certifications()->sole()->barcode_path);
 
-        // "Hapus gambar ini".
-        $this->actingAs($user)->post('/profil', $this->payload(['skk_barcode_remove' => '1']))->assertSessionHasNoErrors();
-        $this->assertNull($talent->certifications()->sole()->barcode_path);
+        // "Hapus gambar ini" with the SKK left empty drops the file (with the SKK it is refused, see SkkVerificationTest).
+        $this->actingAs($user)->post('/profil', $this->payload(['skk_barcode_remove' => '1', 'skk' => []]))->assertSessionHasNoErrors();
+        $this->assertFalse($talent->certifications()->exists());
         Storage::disk('local')->assertMissing($second);
 
         // Account deletion removes it too.
@@ -199,6 +199,6 @@ class Profile2BarcodeTest extends TestCase
 
     public function test_privacy_page_explains_the_barcode(): void
     {
-        $this->get(route('privacy'))->assertOk()->assertSee('Barcode atau QR ini dapat memuat nomor registrasi SKK')->assertSee('di daftar pelamar');
+        $this->get(route('privacy'))->assertOk()->assertSee('Gambar barcode atau QR SKK')->assertSee('di daftar pelamar');
     }
 }

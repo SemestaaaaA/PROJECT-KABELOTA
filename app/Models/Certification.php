@@ -9,12 +9,12 @@ class Certification extends Model
 {
     protected $guarded = [];
 
-    /** Only for the admin LPJK check: never in JSON, company views or search (the owner's export shows it). */
-    protected $hidden = ['registration_number', 'barcode_path', 'barcode_mime'];
+    /** The barcode image is read only through the authorised route: never in JSON, company views or search. */
+    protected $hidden = ['barcode_path', 'barcode_mime'];
 
     protected function casts(): array
     {
-        return ['issued_at' => 'date', 'expires_at' => 'date', 'registration_number' => 'encrypted'];
+        return ['issued_at' => 'date', 'expires_at' => 'date', 'barcode_reminded_at' => 'datetime'];
     }
 
     public function talent(): BelongsTo

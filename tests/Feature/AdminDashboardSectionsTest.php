@@ -171,17 +171,17 @@ class AdminDashboardSectionsTest extends TestCase
         $this->assertStringContainsString('user_id', urldecode($cards['rinoya.hmtiuntad@gmail.com']['url']));
 
         $this->actingAs($rinoya);
-        Livewire::test(Widgets\AdminActivityCards::class)->assertSee('Kabelota')->assertSee('Rinoya')->assertSee('kabelota.treasure@gmail.com')
-            ->assertSee('Admin HMTS belum terdaftar')->assertSee('php artisan kabelota:make-admin email');
+        Livewire::test(Widgets\AdminActivityCards::class)->assertSee('Kabelota')->assertSee('Rinoya')->assertSee('kabelota.treasure@gmail.com');
+        Livewire::test(Widgets\AdminActivityCards::class)->assertDontSee('belum terdaftar')->assertDontSee('make-admin');
     }
 
-    public function test_hmts_card_replaces_the_placeholder_once_the_account_exists(): void
+    public function test_hmts_label_names_the_card_and_no_placeholder_card_ever_shows(): void
     {
         config(['kabelota.admin_labels' => ['hmts.admin@contoh.id' => 'HMTS']]);
         User::factory()->create(['role' => 'admin', 'email' => 'hmts.admin@contoh.id']);
         $this->actingAs($this->admin());
 
-        Livewire::test(Widgets\AdminActivityCards::class)->assertSee('HMTS')->assertDontSee('Admin HMTS belum terdaftar');
+        Livewire::test(Widgets\AdminActivityCards::class)->assertSee('HMTS')->assertDontSee('belum terdaftar');
     }
 
     public function test_actions_taken_through_the_admin_session_are_attributed_to_that_admin(): void

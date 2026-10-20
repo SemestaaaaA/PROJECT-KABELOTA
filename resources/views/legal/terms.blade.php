@@ -11,8 +11,8 @@
 <h2>Untuk talenta</h2>
 <ul>
     <li>Layanan gratis untuk talenta.</li>
-    <li>Data SKK yang Anda isi @feature('skk_verification') (termasuk nomor registrasi) @endfeature dan dokumen yang diunggah harus benar dan masih berlaku. Data atau dokumen palsu menjadi alasan penutupan akun.</li>
-    @feature('skk_verification')<li>Admin Kabelota mengecek nomor registrasi SKK di situs LPJK. SKK yang belum dicek atau tidak cocok tampil dengan label Belum diverifikasi.</li>@endfeature
+    <li>Data SKK yang Anda isi @feature('skk_verification') (termasuk gambar barcode atau QR) @endfeature dan dokumen yang diunggah harus benar dan masih berlaku. Data atau dokumen palsu menjadi alasan penutupan akun.</li>
+    @feature('skk_verification')<li>Admin Kabelota mencocokkan gambar barcode atau QR SKK dengan situs LPJK. SKK yang belum dicek, belum punya barcode, atau tidak cocok tampil dengan label Belum diverifikasi.</li>@endfeature
     <li>Kabelota mempertemukan talenta dan perusahaan, tetapi tidak menjamin Anda mendapat pekerjaan. Perjanjian kerja dibuat langsung antara Anda dan perusahaan.</li>
 </ul>
 

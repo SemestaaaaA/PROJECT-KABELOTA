@@ -9,8 +9,12 @@ use App\Models\RecruitmentOffer;
 use App\Models\Talent;
 use App\Models\User;
 use App\Support\JobPrices;
+use App\Support\SkkBarcode;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /** Demo data: 5 verified companies, 50 talents, jobs, offers and applications. Never run in production. */
 class DemoSeeder extends Seeder
@@ -198,18 +202,18 @@ class DemoSeeder extends Seeder
             $years >= 14 => 9, $years >= 8 => 8, $years >= 4 => 7, default => fake()->numberBetween(5, 6)
         };
 
-        // One SKK per talent, no scan. The registration numbers are fake (prefix DEMO). About two in three are
-        // verified by the admin; the rest wait in the "SKK perlu dicek" queue.
+        // One SKK per talent, no scan and no number. About two in three are marked verified directly (demo data, no
+        // image); the rest carry a tiny placeholder barcode and wait in the "SKK perlu dicek" queue.
         if ($years >= 1 && $jabatan->isNotEmpty()) {
             $issued = today()->subMonths(fake()->numberBetween(4, 60));
+            $waiting = $t->id % 3 === 0;
             $t->certifications()->create([
                 'jabatan_kerja' => $jabatan->random(),
                 'jenjang' => $jenjang,
-                'registration_number' => 'DEMO-'.$jenjang.'.'.fake()->numerify('#.###.##/####'),
                 'issued_at' => $issued,
                 'expires_at' => $issued->copy()->addYears(5),
-            ]);
-            $t->skk_verified_at = $t->id % 3 === 0 ? null : now()->subDays(fake()->numberBetween(1, 60));
+            ] + ($waiting ? $this->demoBarcode() : []));
+            $t->skk_verified_at = $waiting ? null : now()->subDays(fake()->numberBetween(1, 60));
         }
 
         $t->update(['headline' => $t->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.strtolower($t->concentration)]);
@@ -270,5 +274,15 @@ class DemoSeeder extends Seeder
         }
 
         return $password ?: 'password';
+    }
+
+    /** A 1x1 placeholder PNG, encrypted on the private disk like a real SKK barcode upload. @return array{barcode_path: string, barcode_mime: string} */
+    private function demoBarcode(): array
+    {
+        $path = SkkBarcode::DIR.'/demo-'.Str::random(24).'.bin';
+        // Tests seed too: they only need the row, not a file left in storage.
+        app()->runningUnitTests() || Storage::disk('local')->put($path, Crypt::encryptString(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')));
+
+        return ['barcode_path' => $path, 'barcode_mime' => 'image/png'];
     }
 }

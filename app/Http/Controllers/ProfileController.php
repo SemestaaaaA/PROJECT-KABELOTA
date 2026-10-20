@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Availability;
 use App\Filament\Resources\Talent\TalentResource;
+use App\Models\Certification;
 use App\Models\Talent;
 use App\Models\TalentEducation;
 use App\Support\AdminAlerts;
@@ -46,8 +47,13 @@ class ProfileController extends Controller
         // Alumni give the graduation year in riwayat pendidikan; the old single field still counts when posted.
         $eduYear = collect((array) $request->input('educations'))->contains(fn ($e) => is_array($e) && filled($e['major'] ?? null) && filled($e['graduation_year'] ?? null));
 
-        // The registration number is only collected for the admin LPJK check (skk_verification).
+        // The barcode/QR image is only collected for the admin LPJK check (skk_verification); Basic has no check,
+        // so there the SKK stays optional-barcode (none is asked for or stored).
         $skkCheck = Package::has('skk_verification');
+        $hasSkk = $alumni && filled(data_get($request->input('skk'), '0.jabatan_kerja'));
+        // The barcode already saved with the SKK counts unless the talent ticked "hapus gambar ini".
+        $keepsBarcode = $skkCheck && ! $request->boolean('skk_barcode_remove')
+            && Certification::where('talent_id', Talent::where('user_id', $request->user()->id)->value('id'))->whereNotNull('barcode_path')->exists();
         // "Lainnya (isi sendiri)" among the placements: the typed text comes in preferred_location_other.
         $prefOther = in_array($other, (array) $request->input('preferred_locations'), true);
         $linkedinHost = function (string $attribute, mixed $value, \Closure $fail) {
@@ -83,18 +89,16 @@ class ProfileController extends Controller
             'experience_since' => [Rule::requiredIf($alumni), 'nullable', 'integer', 'between:1990,'.$year],
             'semester' => [Rule::requiredIf(! $alumni), 'nullable', 'integer', 'between:1,14'],
             'thesis_topic' => ['nullable', 'string', 'max:160'],
-            // One SKK per talent (the highest or most relevant). No scan (UU PDP); the registration number is
-            // required with an SKK when the admin checks it on the LPJK site, and not collected otherwise.
+            // One SKK per talent (the highest or most relevant). No scan of the certificate (UU PDP) and no number:
+            // the barcode/QR image below is the proof, required with an SKK when the admin checks it on LPJK.
             'skk' => ['array', 'max:1'],
             'skk.*.jabatan_kerja' => ['nullable', 'string', ProfileChoices::rule('jabatan_kerja')],
             'skk.*.jabatan_kerja_other' => ["exclude_unless:skk.*.jabatan_kerja,{$other}", 'required', 'string', 'max:'.ProfileChoices::LIMITS['jabatan_kerja']],
             'skk.*.jenjang' => ['nullable', 'required_with:skk.*.jabatan_kerja', Rule::in(array_keys(config('kabelota.jenjang')))],
             'skk.*.expires_at' => ['nullable', 'required_with:skk.*.jabatan_kerja', 'date'],
-            'skk.*.registration_number' => $skkCheck
-                ? ['nullable', 'required_with:skk.*.jabatan_kerja,skk.*.jenjang', 'string', 'max:60', 'regex:/^[\pL\pN][\pL\pN .\/-]*$/u']
-                : ['exclude'],
-            // Optional barcode/QR image of the SKK (proof); encrypted on the private disk, see SkkBarcode.
-            'skk_barcode' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:'.implode(',', SkkBarcode::MIMES), 'max:'.SkkBarcode::MAX_KB],
+            // Barcode/QR image of the SKK: required with an SKK (when checked by admin) unless one is already saved.
+            // Encrypted on the private disk, see SkkBarcode.
+            'skk_barcode' => [Rule::requiredIf($hasSkk && $skkCheck && ! $keepsBarcode), 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:'.implode(',', SkkBarcode::MIMES), 'max:'.SkkBarcode::MAX_KB],
             'skk_barcode_remove' => ['boolean'],
             'projects' => ['array'],
             'projects.*.name' => ['nullable', 'string', 'max:160'],
@@ -127,8 +131,7 @@ class ProfileController extends Controller
             'concentration_other.required' => 'Tulis konsentrasi Anda.',
             'skk.*.jabatan_kerja.in' => 'Pilih jabatan kerja dari daftar, atau pilih Lainnya lalu tulis sendiri.',
             'skk.*.jabatan_kerja_other.required' => 'Tulis jabatan kerja SKK Anda.',
-            'skk.*.registration_number.required_with' => 'Isi nomor registrasi SKK supaya admin bisa mengeceknya di situs LPJK.',
-            'skk.*.registration_number.regex' => 'Nomor registrasi hanya boleh berisi huruf, angka, spasi, titik, tanda hubung (-), dan garis miring (/).',
+            'skk_barcode.required' => 'Unggah gambar barcode atau QR SKK Anda',
             'skills_custom.max' => 'Keahlian lain paling banyak '.ProfileChoices::MAX_CUSTOM_SKILLS.' item.',
             'skills_custom.*.max' => 'Setiap keahlian lain paling panjang '.ProfileChoices::LIMITS['skill'].' karakter.',
             'graduation_year.required' => 'Isi tahun lulus pada riwayat pendidikan.',
@@ -151,7 +154,7 @@ class ProfileController extends Controller
         ], [
             'name' => 'nama lengkap', 'phone' => 'nomor HP', 'city' => 'domisili', 'concentration' => 'konsentrasi',
             'gpa' => 'IPK', 'graduation_year' => 'tahun lulus', 'experience_since' => 'mulai bekerja', 'semester' => 'semester',
-            'skk.*.jenjang' => 'jenjang', 'skk.*.expires_at' => 'masa berlaku', 'skk.*.registration_number' => 'nomor registrasi SKK', 'concentration_other' => 'konsentrasi',
+            'skk.*.jenjang' => 'jenjang', 'skk.*.expires_at' => 'masa berlaku', 'concentration_other' => 'konsentrasi',
             'skk.*.jabatan_kerja_other' => 'jabatan kerja', 'skills_other' => 'keahlian lain',
             'educations.*.level' => 'jenjang', 'educations.*.major' => 'jurusan', 'educations.*.major_other' => 'jurusan',
             'educations.*.institution' => 'universitas', 'educations.*.graduation_year' => 'tahun lulus',
@@ -167,7 +170,7 @@ class ProfileController extends Controller
         // Stored before the transaction (file I/O); dropped again if the save fails or the SKK is left empty.
         $newBarcode = $alumni && $skkCheck && $request->hasFile('skk_barcode') ? SkkBarcode::store($request->file('skk_barcode')) : null;
         try {
-            $talent = DB::transaction(function () use ($data, $alumni, $request, $skkCheck, $newBarcode, &$skkChanged, &$obsolete) {
+            $talent = DB::transaction(function () use ($data, $alumni, $request, $newBarcode, &$skkChanged, &$obsolete) {
                 $talent = Talent::where('user_id', $request->user()->id)->first() ?? new Talent([
                     'user_id' => $request->user()->id,
                     'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
@@ -175,7 +178,6 @@ class ProfileController extends Controller
                 $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
                     ->map(fn ($c) => [
                         'jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at'],
-                        'registration_number' => $skkCheck ? preg_replace('/\s+/u', ' ', trim($c['registration_number'])) : null,
                     ]);
                 $concentration = ProfileChoices::resolve($data['concentration'], $data['concentration_other'] ?? null);
                 $educations = collect($data['educations'] ?? [])->filter(fn ($e) => filled($e['major'] ?? null))->values()
@@ -353,7 +355,7 @@ class ProfileController extends Controller
             'preferred_location_other' => ProfileChoices::clean($request->input('preferred_location_other')),
             'linkedin_url' => ProfileChoices::clean($request->input('linkedin_url')),
             'website_url' => ProfileChoices::clean($request->input('website_url')),
-            'skk' => $rows('skk', ['jabatan_kerja_other', 'registration_number']),
+            'skk' => $rows('skk', ['jabatan_kerja_other']),
             'educations' => $rows('educations', ['major_other', 'institution']),
         ], fn ($v) => $v !== null) + ['skills_custom' => ProfileChoices::parseSkills($request->input('skills_other'))]);
     }

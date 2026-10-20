@@ -33,7 +33,7 @@ class Profile2RingPdfTest extends TestCase
     private function addSkk(Talent $talent, bool $verified): void
     {
         $talent->certifications()->create([
-            'jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7, 'registration_number' => 'REG-RAHASIA-123',
+            'jabatan_kerja' => 'Ahli Teknik Jalan', 'jenjang' => 7,
             'barcode_path' => 'skk-barcodes/x.bin', 'barcode_mime' => 'image/png',
             'issued_at' => now()->subYear(), 'expires_at' => now()->addYears(2),
         ]);
@@ -153,7 +153,7 @@ class Profile2RingPdfTest extends TestCase
         foreach ([$talent->name, 'Riwayat pekerjaan', 'Posisi/jabatan: Site Engineer', 'D4 Teknik Sipil', 'Ahli Teknik Jalan', 'SKK Terverifikasi', '#OPENTOWORK', 'data:image/png;base64,', 'https://www.linkedin.com/in/sari', 'Tersedia'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
-        foreach (['081299990000', 'rahasia@contoh.id', 'REG-RAHASIA-123', 'skk-barcode', 'barcode', 'cv_path', 'transkrip.pdf'] as $secret) {
+        foreach (['081299990000', 'rahasia@contoh.id', 'Nomor registrasi', 'skk-barcode', 'barcode', 'cv_path', 'transkrip.pdf'] as $secret) {
             $this->assertStringNotContainsString($secret, $html);
         }
         $this->assertStringContainsString(AvatarRing::VARIANTS['open']['label'], $html);

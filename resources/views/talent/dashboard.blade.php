@@ -36,13 +36,17 @@
                 <div><b>SKK ditolak, perbaiki</b><p>Alasan admin: {{ $talent->skk_review_note }}</p>
                     <p>Selama belum terverifikasi, SKK Anda tampil sebagai Belum diverifikasi dan tidak dihitung di filter jenjang. <a class="textlink" href="{{ route('profile.edit', ['langkah' => 3]) }}">Perbaiki data SKK</a></p></div></div>
             @break
+        @case('nobarcode')
+            <div class="skk-notice is-bad" role="status"><i class="ph ph-qr-code" aria-hidden="true"></i>
+                <div><b>Unggah barcode SKK Anda</b><p>SKK Anda belum punya gambar barcode atau QR, jadi admin belum bisa memverifikasinya. Sementara itu SKK tampil sebagai Belum diverifikasi. <a class="textlink" href="{{ route('profile.edit', ['langkah' => 3]) }}">Unggah barcode SKK</a></p></div></div>
+            @break
         @case('pending')
             <div class="skk-notice is-wait" role="status"><i class="ph ph-hourglass-medium" aria-hidden="true"></i>
-                <div><b>SKK menunggu verifikasi admin</b><p>Admin mengecek nomor registrasi Anda di situs LPJK. Sementara itu SKK tampil sebagai Belum diverifikasi.</p></div></div>
+                <div><b>SKK menunggu verifikasi admin</b><p>Admin mencocokkan barcode SKK Anda dengan situs LPJK. Sementara itu SKK tampil sebagai Belum diverifikasi.</p></div></div>
             @break
         @case('verified')
             <div class="skk-notice is-ok" role="status"><i class="ph ph-seal-check" aria-hidden="true"></i>
-                <div><b>SKK terverifikasi</b><p>Nomor registrasi Anda sudah dicek admin di situs LPJK. Kalau data SKK diubah, admin akan mengecek ulang.</p></div></div>
+                <div><b>SKK terverifikasi</b><p>Barcode SKK Anda sudah dicocokkan admin dengan situs LPJK. Kalau data SKK diubah, admin akan mengecek ulang.</p></div></div>
             @break
     @endswitch
 

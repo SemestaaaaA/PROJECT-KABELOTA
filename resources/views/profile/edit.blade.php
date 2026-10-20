@@ -4,13 +4,13 @@
     $t = $talent;
     $OTHER = ProfileChoices::OTHER;
     $val = fn ($key, $default = '') => old($key, $t?->{$key} ?? $default);
-    // One SKK per talent: the highest (or most relevant) one, no scan. The registration number is asked only
-    // when the admin checks it on the LPJK site (skk_verification).
+    // One SKK per talent: the highest (or most relevant) one, no scan of the certificate. Its barcode/QR image is
+    // required when the admin checks it on the LPJK site (skk_verification); Basic never asks for the image.
     $skkCheck = \App\Support\Package::has('skk_verification');
     $cert = $t?->certifications->sortByDesc('jenjang')->first();
     [$jSel, $jOther] = ProfileChoices::toForm('jabatan_kerja', $cert?->jabatan_kerja);
-    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'registration_number' => $skkCheck ? $cert->registration_number : '', 'expires_at' => $cert->expires_at->toDateString()] : []))
-        + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'registration_number' => '', 'expires_at' => ''];
+    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'expires_at' => $cert->expires_at->toDateString()] : []))
+        + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'expires_at' => ''];
     [$concSel, $concOther] = ProfileChoices::toForm('concentration', $t?->concentration);
     [$citySel, $cityOther] = ProfileChoices::toForm('city', $t?->city);
     // Education rows as the form opens them; a typed-in jurusan reopens as Lainnya plus its text.
@@ -348,14 +348,14 @@
             <div x-show="type === 'alumni'" class="stack" style="gap:14px">
                 <span class="fld-legend">SKK Konstruksi <span class="demo-note">(lewati kalau belum punya)</span></span>
                 @if ($skkCheck)
-                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Admin Kabelota mengecek nomor registrasinya di situs LPJK. Kami tidak meminta scan sertifikat.</p>
+                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Admin Kabelota mencocokkan gambar barcode atau QR SKK Anda di situs LPJK. Kami tidak meminta scan sertifikat.</p>
                     @if ($t?->skk_review_note && $cert)
                         <div class="err-box" role="alert"><b>SKK ditolak admin.</b> {{ $t->skk_review_note }} Perbaiki datanya di bawah, lalu simpan profil.</div>
                     @elseif ($t?->isSkkVerified() && $cert)
                         <p class="demo-note"><i class="ph ph-seal-check" aria-hidden="true"></i> SKK Anda sudah terverifikasi. Kalau datanya diubah, admin akan mengecek ulang.</p>
                     @endif
                 @else
-                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Kami tidak meminta nomor registrasi atau scan sertifikat.</p>
+                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Kami tidak meminta scan sertifikat maupun barcode-nya.</p>
                 @endif
                 <div class="rep">
                     <div class="two">
@@ -376,18 +376,13 @@
                                 @foreach (config('kabelota.jenjang') as $lvl => $label)<option value="{{ $lvl }}">{{ $lvl }} · {{ $label }}</option>@endforeach
                             </select></div>
                     </div>
-                    <div @class(['two' => $skkCheck])>
-                        @if ($skkCheck)
-                            <div class="fld"><label for="skk-r">Nomor registrasi SKK</label>
-                                <input class="box mono" id="skk-r" name="skk[0][registration_number]" x-model="skk.registration_number" maxlength="60" autocomplete="off" spellcheck="false"
-                                    aria-describedby="skk-r-hint" @input="clr('skk.0.registration_number')" :class="err('skk.0.registration_number') && 'is-err'" :aria-invalid="err('skk.0.registration_number') ? 'true' : null">
-                                <span class="demo-note" id="skk-r-hint">Hanya dilihat admin untuk dicek di situs LPJK. Tidak ditampilkan ke perusahaan.</span></div>
-                        @endif
-                        <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
-                    </div>
+                    <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
                     @if ($skkCheck)
                     <div class="fld" x-data="{ picked: '' }">
-                        <label for="skk-b">Gambar barcode atau QR SKK <span class="demo-note">(opsional)</span></label>
+                        <label for="skk-b">Gambar barcode atau QR SKK <span class="demo-note">(wajib kalau mengisi SKK)</span></label>
+                        @if ($cert && ! $barcodeCert)
+                            <div class="err-box" role="status"><b>SKK Anda belum punya barcode.</b> Unggah gambar barcode atau QR SKK supaya admin bisa memverifikasinya. Sampai itu, SKK tampil sebagai Belum diverifikasi.</div>
+                        @endif
                         @if ($barcodeCert)
                             <div class="barcode-current">
                                 <img src="{{ route('skk.barcode', $barcodeCert) }}" alt="Barcode SKK yang tersimpan" width="72" height="72">
@@ -397,7 +392,7 @@
                         <input class="sr-only" id="skk-b" name="skk_barcode" type="file" accept="image/jpeg,image/png,image/webp" data-downscale aria-describedby="skk-b-h" @change="picked = $event.target.files[0]?.name || ''">
                         <label for="skk-b" class="btn btn-line btn-sm @error('skk_barcode') is-err @enderror" style="justify-self:start"><i class="ph ph-qr-code" aria-hidden="true"></i> {{ $barcodeCert ? 'Ganti gambar' : 'Pilih gambar' }}</label>
                         <span class="demo-note" x-show="picked" x-text="'Dipilih: ' + picked"></span>
-                        <span class="demo-note" id="skk-b-h">Foto bagian barcode saja, JPG, PNG, atau WebP maksimal 2 MB. Disimpan terenkripsi. Dilihat admin untuk verifikasi, dan oleh perusahaan sebagai bukti setelah SKK diverifikasi atau saat Anda melamar lowongannya.</span>
+                        <span class="demo-note" id="skk-b-h">Dipakai admin untuk mengecek SKK Anda di LPJK, dan hanya terlihat oleh admin (serta perusahaan yang sudah diizinkan: setelah SKK diverifikasi atau saat Anda melamar lowongannya). Foto bagian barcode saja, JPG, PNG, atau WebP maksimal 2 MB. Disimpan terenkripsi.</span>
                         @error('skk_barcode')<span class="err">{{ $message }}</span>@enderror
                     </div>
                     @endif
@@ -462,7 +457,7 @@
                 <details class="consent-more" id="p-consent-more">
                     <summary>Apa artinya?</summary>
                     <ul>
-                        <li><b>Tampil di profil</b> untuk perusahaan yang sudah masuk: nama, foto, pendidikan, keahlian, dan SKK (tanpa nomor registrasi). Tamu hanya melihat kartu ringkas tanpa foto.</li>
+                        <li><b>Tampil di profil</b> untuk perusahaan yang sudah masuk: nama, foto, pendidikan, keahlian, dan SKK (tanpa gambar barcode). Tamu hanya melihat kartu ringkas tanpa foto.</li>
                         <li><b>Dibuka setelah Anda menerima tawaran:</b> nomor HP, email, dan dokumen (CV, transkrip).</li>
                         <li><b>Pendataan alumni HMTS (opsional):</b> hanya bila Anda mencentangnya, nama, tahun lulus, konsentrasi, serta status dan jabatan HMTS dibagikan ke pendataan alumni Himpunan Mahasiswa Teknik Sipil. Tanpa email, nomor HP, dan dokumen.</li>
                         <li><b>Hak Anda:</b> menarik persetujuan, menghapus akun, dan mengunduh data Anda kapan saja di <a class="textlink" href="{{ route('account') }}">Pengaturan akun</a>. Rinciannya di <a class="textlink" href="{{ route('privacy') }}">Kebijakan Privasi</a>.</li>

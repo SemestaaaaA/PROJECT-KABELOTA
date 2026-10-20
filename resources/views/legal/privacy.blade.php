@@ -5,11 +5,10 @@
 <ul>
     <li><b>Akun:</b> nama, email, kata sandi (disimpan dalam bentuk terenkripsi satu arah), dan peran akun.</li>
     @feature('skk_verification')
-    <li><b>Profil talenta:</b> status alumni atau mahasiswa, konsentrasi, IPK, tahun lulus atau semester, domisili, keanggotaan HMTS, keahlian, riwayat pekerjaan, satu SKK (jabatan kerja, jenjang, nomor registrasi, masa berlaku, dan gambar barcode bila diunggah), tautan LinkedIn atau portofolio bila diisi, foto, nomor HP, serta dokumen CV dan transkrip.</li>
-    <li><b>Nomor registrasi SKK:</b> dikumpulkan hanya agar admin Kabelota bisa mengeceknya di situs LPJK. Nomor ini disimpan terenkripsi, hanya dilihat admin dan Anda sendiri (termasuk di unduhan data Anda), dan tidak dibagikan ke perusahaan. Kami tidak meminta scan sertifikat SKK.</li>
-    <li><b>Gambar barcode SKK (opsional):</b> disimpan terenkripsi di penyimpanan privat dan tetap ada setelah verifikasi, sampai Anda menggantinya, menghapusnya, atau menghapus akun. Barcode atau QR ini dapat memuat nomor registrasi SKK. Selain admin dan Anda sendiri, perusahaan yang sudah masuk dapat melihatnya sebagai bukti hanya dalam dua keadaan: di profil Anda setelah SKK diverifikasi admin, dan di daftar pelamar saat Anda melamar lowongan atau posisi tender perusahaan itu.</li>
+    <li><b>Profil talenta:</b> status alumni atau mahasiswa, konsentrasi, IPK, tahun lulus atau semester, domisili, keanggotaan HMTS, keahlian, riwayat pekerjaan, satu SKK (jabatan kerja, jenjang, masa berlaku, dan gambar barcode atau QR SKK), tautan LinkedIn atau portofolio bila diisi, foto, nomor HP, serta dokumen CV dan transkrip.</li>
+        <li><b>Gambar barcode atau QR SKK:</b> wajib diunggah bersama SKK agar admin Kabelota bisa mengeceknya di situs LPJK. Kami tidak meminta scan sertifikat SKK. Gambar disimpan terenkripsi di penyimpanan privat dan tetap ada setelah verifikasi, sampai Anda menggantinya, menghapusnya, atau menghapus akun. Barcode atau QR dapat memuat data sertifikat Anda. Selain admin dan Anda sendiri, perusahaan yang sudah masuk dapat melihatnya sebagai bukti hanya dalam dua keadaan: di profil Anda setelah SKK diverifikasi admin, dan di daftar pelamar saat Anda melamar lowongan atau posisi tender perusahaan itu.</li>
     @else
-    <li><b>Profil talenta:</b> status alumni atau mahasiswa, konsentrasi, IPK, tahun lulus atau semester, domisili, keanggotaan HMTS, keahlian, riwayat pekerjaan, satu SKK (jabatan kerja, jenjang, dan masa berlaku), tautan LinkedIn atau portofolio bila diisi, foto, nomor HP, serta dokumen CV dan transkrip. Kami tidak mengumpulkan scan SKK maupun nomor registrasi SKK.</li>
+    <li><b>Profil talenta:</b> status alumni atau mahasiswa, konsentrasi, IPK, tahun lulus atau semester, domisili, keanggotaan HMTS, keahlian, riwayat pekerjaan, satu SKK (jabatan kerja, jenjang, dan masa berlaku), tautan LinkedIn atau portofolio bila diisi, foto, nomor HP, serta dokumen CV dan transkrip. Kami tidak mengumpulkan scan SKK maupun gambar barcode SKK.</li>
     @endfeature
     <li><b>Profil perusahaan:</b> nama, NIB, dokumen legalitas, penanggung jawab rekrutmen, nomor HP, logo.</li>
     <li><b>Aktivitas:</b> tawaran rekrut, lamaran, pesan kontak, dan bukti transfer pembayaran lowongan.</li>
@@ -21,7 +20,7 @@
     <li>Menampilkan profil talenta kepada perusahaan yang mencari tenaga ahli.</li>
     <li>Menghubungkan talenta dan perusahaan lewat tawaran rekrut dan lamaran.</li>
     <li>Memverifikasi legalitas perusahaan dan pembayaran lowongan.</li>
-    @feature('skk_verification')<li>Memverifikasi SKK talenta dengan mencocokkan nomor registrasinya di situs LPJK.</li>@endfeature
+    @feature('skk_verification')<li>Memverifikasi SKK talenta dengan mencocokkan gambar barcode atau QR-nya di situs LPJK.</li>@endfeature
     <li>Mengirim email terkait akun, tawaran, dan lamaran.</li>
     <li>Menyusun statistik agregat yang tidak mengidentifikasi orang per orang.</li>
 </ul>
@@ -29,7 +28,7 @@
 
 <h2>Siapa yang bisa melihat data Anda</h2>
 <ul>
-    <li><b>Publik:</b> nama, jabatan, konsentrasi, jenjang SKK, @feature('skk_verification') status verifikasi SKK (tanpa nomor registrasi), @endfeature pengalaman, domisili, keahlian, dan riwayat pekerjaan talenta.</li>
+    <li><b>Publik:</b> nama, jabatan, konsentrasi, jenjang SKK, @feature('skk_verification') status verifikasi SKK (tanpa gambar barcode), @endfeature pengalaman, domisili, keahlian, dan riwayat pekerjaan talenta.</li>
     <li><b>Perusahaan terverifikasi:</b> CV dan transkrip.</li>
     <li><b>Perusahaan yang sudah masuk:</b> tautan LinkedIn dan portofolio bila talenta mengisinya.</li>
     <li><b>Hanya perusahaan yang tawarannya Anda terima, atau yang menerima lamaran Anda:</b> nomor HP dan email.</li>

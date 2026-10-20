@@ -25,6 +25,7 @@ class TalentDashboardData
 
         return match (true) {
             $this->talent->isSkkVerified() => 'verified',
+            $this->talent->skkLacksBarcode() => 'nobarcode',
             (bool) $this->talent->skk_review_note => 'rejected',
             default => 'pending',
         };

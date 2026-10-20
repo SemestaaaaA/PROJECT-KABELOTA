@@ -37,7 +37,7 @@ class TalentStats extends StatsOverviewWidget
                 ->description('siap bekerja sekarang')
                 ->icon(Heroicon::OutlinedCheckCircle),
             $queue === null ? null : Stat::make('SKK perlu dicek', $queue)
-                ->description($queue ? 'cek nomor registrasi di situs LPJK' : 'tidak ada antrean')
+                ->description($queue ? 'cocokkan barcode dengan situs LPJK' : 'tidak ada antrean')
                 ->color($queue ? 'warning' : 'gray')
                 ->icon(Heroicon::OutlinedIdentification),
             Stat::make('Punya CV', ($total ? round($withCv / $total * 100) : 0).'%')

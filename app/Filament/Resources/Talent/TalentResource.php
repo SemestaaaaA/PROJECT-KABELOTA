@@ -134,7 +134,7 @@ class TalentResource extends Resource
                 TextEntry::make('educations_list')->label('Riwayat pendidikan')->columnSpanFull()->listWithLineBreaks()->placeholder('Belum mengisi riwayat pendidikan.')
                     ->state(fn (Talent $t) => $t->educations->map(fn ($e) => trim(($e->level ? $e->level.' ' : '').$e->major.', '.$e->institution.' ('.($e->graduation_year ?: 'sedang menempuh').')'))->all()),
             ]),
-            Section::make('SKK dan verifikasi')->description('Status pengecekan SKK. Nomor registrasi dan barcode hanya terlihat di jendela Verifikasi SKK.')
+            Section::make('SKK dan verifikasi')->description('Status pengecekan SKK. Gambar barcode atau QR hanya terlihat di jendela Verifikasi SKK.')
                 ->columnSpanFull()->visible(fn (Talent $t) => Package::has('skk_verification') || $t->certifications->isNotEmpty())->schema([
                     View::make('filament.records.rows')->viewData(fn (Talent $t) => [
                         'empty' => $t->type === 'alumni' ? 'Belum mengisi SKK. Verifikasi muncul setelah talenta menambahkan SKK di profilnya.' : 'Mahasiswa belum mengisi SKK.',
@@ -184,6 +184,7 @@ class TalentResource extends Resource
             $t->certifications->isEmpty() => ['SKK belum diisi', 'gray'],
             $t->isSkkVerified() => ['SKK terverifikasi', 'success'],
             (bool) $t->skk_review_note => ['SKK ditolak', 'danger'],
+            $t->skkLacksBarcode() => ['Barcode belum diunggah', 'gray'],
             default => ['SKK perlu dicek', 'warning'],
         };
     }
@@ -205,9 +206,10 @@ class TalentResource extends Resource
                         $r->certifications->isEmpty() => 'Belum ada',
                         $r->isSkkVerified() => 'Terverifikasi',
                         (bool) $r->skk_review_note => 'Ditolak',
+                        $r->skkLacksBarcode() => 'Barcode belum diunggah',
                         default => 'Perlu dicek',
                     })
-                    ->color(fn ($state) => ['Terverifikasi' => 'success', 'Ditolak' => 'danger', 'Perlu dicek' => 'warning'][$state] ?? 'gray')
+                    ->color(fn ($state) => ['Terverifikasi' => 'success', 'Ditolak' => 'danger', 'Perlu dicek' => 'warning', 'Barcode belum diunggah' => 'gray'][$state] ?? 'gray')
                     ->tooltip(fn (Talent $r) => $r->skk_review_note)
                     ->visible(fn () => Package::has('skk_verification')),
                 TextColumn::make('endorsed_at')->label('Rekomendasi')->badge()->color('info')
@@ -250,7 +252,7 @@ class TalentResource extends Resource
             ->headerActions([
                 Action::make('ekspor_hmts')->label('Ekspor alumni HMTS (CSV)')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                     ->modalHeading('Ekspor alumni HMTS (CSV)')
-                    ->modalDescription('Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Tanpa dokumen dan nomor SKK.')
+                    ->modalDescription('Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Tanpa dokumen dan gambar barcode SKK.')
                     ->modalSubmitActionLabel('Unduh CSV')
                     ->schema([
                         Toggle::make('only_consent')->label('Hanya yang setuju dibagikan')->default(true)->live()
@@ -288,7 +290,7 @@ class TalentResource extends Resource
                 ->modalSubmitActionLabel('Ya, SKK cocok dengan LPJK')
                 ->fillForm(fn (Talent $r) => ['signature' => SkkReview::signature($r)])
                 ->schema([Hidden::make('signature')])
-                ->visible(fn (Talent $r) => Package::has('skk_verification') && $r->certifications->isNotEmpty() && ! $r->isSkkVerified())
+                ->visible(fn (Talent $r) => Package::has('skk_verification') && ! $r->skkLacksBarcode() && $r->certifications->isNotEmpty() && ! $r->isSkkVerified())
                 ->action(fn (Talent $r, array $data) => SkkReview::verify($r, $data['signature'] ?? null)
                     ? Notification::make()->title("SKK {$r->name} terverifikasi")->success()->send()
                     : Notification::make()->title('SKK ini sudah diproses atau baru diubah talenta. Buka lagi untuk mengecek.')->warning()->send()),
@@ -300,9 +302,9 @@ class TalentResource extends Resource
                 ->schema([
                     Hidden::make('signature'),
                     Textarea::make('note')->label('Alasan (dikirim ke talenta)')->required()->minLength(10)->maxLength(300)->rows(3)
-                        ->placeholder('mis. Nomor registrasi tidak ditemukan di situs LPJK atau jenjangnya berbeda.'),
+                        ->placeholder('mis. Barcode tidak cocok dengan data di situs LPJK atau jenjangnya berbeda.'),
                 ])
-                ->visible(fn (Talent $r) => Package::has('skk_verification') && $r->certifications->isNotEmpty() && ! $r->skk_review_note)
+                ->visible(fn (Talent $r) => Package::has('skk_verification') && ! $r->skkLacksBarcode() && $r->certifications->isNotEmpty() && ! $r->skk_review_note)
                 ->action(fn (Talent $r, array $data) => SkkReview::reject($r, $data['note'], $data['signature'] ?? null)
                     ? Notification::make()->title("SKK {$r->name} ditolak")->warning()->send()
                     : Notification::make()->title('SKK ini sudah diproses atau baru diubah talenta. Buka lagi untuk mengecek.')->warning()->send()),

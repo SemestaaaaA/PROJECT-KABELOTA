@@ -21,12 +21,6 @@ final class AdminTeam
         return config('kabelota.admin_labels')[mb_strtolower($user->email)] ?? $user->name;
     }
 
-    /** True when some admin account is labelled HMTS (the account the owner still has to register). */
-    public static function hasLabel(string $label): bool
-    {
-        return User::where('role', 'admin')->pluck('email')->contains(fn ($email) => (config('kabelota.admin_labels')[mb_strtolower($email)] ?? null) === $label);
-    }
-
     /** @return Collection<int, array<string, mixed>> */
     public static function cards(?User $viewer = null): Collection
     {

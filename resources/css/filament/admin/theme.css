@@ -101,7 +101,6 @@
 @media (min-width: 768px) { .kb-admins { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); } }
 .kb-admin { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid var(--kb-line); border-radius: .75rem; }
 .kb-admin h3 { font-size: 1rem; font-weight: 700; }
-.kb-admin.is-placeholder { border-style: dashed; }
 .kb-you { margin-inline-start: .375rem; padding: .0625rem .4375rem; border-radius: 99px; background: var(--kb-soft); color: var(--kb-muted); font-size: .75rem; font-weight: 600; vertical-align: middle; }
 .kb-admin-counts { display: flex; gap: 2rem; }
 .kb-admin-counts dt { font-size: .75rem; color: var(--kb-muted); }
@@ -109,7 +108,6 @@
 .kb-admin-log { display: grid; flex: 1; align-content: start; }
 .kb-admin-log li { display: grid; padding: .5rem 0; }
 .kb-admin-log li + li { border-top: 1px solid var(--kb-line); }
-.kb-code { padding: .5rem .75rem; border-radius: .5rem; background: var(--kb-soft); font-family: 'IBM Plex Mono', ui-monospace, Menlo, monospace; font-size: .8125rem; overflow-wrap: anywhere; }
 
 /* Harga lowongan. */
 .kb-setting { display: grid; gap: .75rem; padding: 1rem 0; }
