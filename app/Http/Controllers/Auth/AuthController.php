@@ -99,7 +99,7 @@ class AuthController extends Controller
     {
         return match ($user->role) {
             'admin' => '/admin',
-            'perusahaan' => $user->isVerifiedCompany() ? route('company.dashboard') : route('company.profile'),
+            'perusahaan' => $user->isVerifiedCompany() || $user->isCompanyMember() ? route('company.dashboard') : route('company.profile'),
             // A talent without a profile starts in the profile builder; afterwards the dashboard is home.
             default => $user->talent ? route('talent.dashboard') : route('profile.edit'),
         };

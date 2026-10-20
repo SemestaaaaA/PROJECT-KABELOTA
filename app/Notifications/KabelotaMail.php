@@ -53,8 +53,11 @@ abstract class KabelotaMail extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
+        // An invitation goes to a bare email address (no account, so no name yet).
+        $name = $notifiable->name ?? null;
+
         return $this->message($notifiable)
-            ->greeting('Halo, '.Str::before($notifiable->name, ',').'.')
+            ->greeting(filled($name) ? 'Halo, '.Str::before($name, ',').'.' : 'Halo.')
             ->salutation('Salam, Tim Kabelota');
     }
 }

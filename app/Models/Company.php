@@ -71,4 +71,20 @@ class Company extends Model
     {
         return $this->hasMany(Tender::class);
     }
+
+    /** Invited team members and open invitations (company_members add-on). The owner is user(). */
+    public function members(): HasMany
+    {
+        return $this->hasMany(CompanyMember::class);
+    }
+
+    public function shortlists(): HasMany
+    {
+        return $this->hasMany(TalentShortlist::class);
+    }
+
+    public function savedSearches(): HasMany
+    {
+        return $this->hasMany(SavedSearch::class);
+    }
 }

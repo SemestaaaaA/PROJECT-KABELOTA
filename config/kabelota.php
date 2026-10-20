@@ -40,7 +40,18 @@ return [
         'featured_listing' => 'standard',
         'endorsement' => 'standard',
         'job_bundle' => 'pro',
+        // Add-on: dijual terpisah per klien. Aktif hanya bila paket memenuhi 'tier' DAN kuncinya ada di
+        // KABELOTA_ADDONS (lihat 'addons' di bawah).
+        'shortlist' => ['tier' => 'standard', 'addon' => true],        // Simpan talenta ke Shortlist perusahaan
+        'compare_talents' => ['tier' => 'pro', 'addon' => true],       // Bandingkan sampai 3 talenta berdampingan
+        'saved_searches' => ['tier' => 'pro', 'addon' => true],        // Pencarian tersimpan + email talenta baru harian
+        'company_members' => ['tier' => 'standard', 'addon' => true],  // Tim perusahaan: undang sampai 5 anggota
     ],
+
+    // Add-on yang dibeli klien: daftar kunci fitur dipisah koma (mis. "shortlist,company_members"), "*" = semua.
+    // Tidak diisi: tidak ada add-on aktif (paket biasa tidak berubah). Tes memakai "*" lewat phpunit.xml.
+    // Kunci tak dikenal ditandai preflight.
+    'addons' => array_values(array_filter(array_map('trim', explode(',', (string) env('KABELOTA_ADDONS', ''))))),
 
     // Server QA (APP_ENV=staging): pita "Versi QA" + tautan Google Form untuk melapor masalah.
     'qa_form_url' => env('KABELOTA_QA_FORM_URL'),

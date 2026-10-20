@@ -82,9 +82,51 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->hasOne(Talent::class);
     }
 
+    /** The company this user owns. Use currentCompany() for "the company this user works for". */
     public function company(): HasOne
     {
         return $this->hasOne(Company::class);
+    }
+
+    /** Accepted membership of another company's team (company_members add-on). */
+    public function membership(): HasOne
+    {
+        return $this->hasOne(CompanyMember::class)->whereNotNull('accepted_at');
+    }
+
+    /**
+     * The company this account acts for: its own company (owner), else the team it joined (company_members).
+     * Every company page resolves the company through here, never through ->company directly.
+     */
+    public function currentCompany(): ?Company
+    {
+        if (! $this->isCompany()) {
+            return null;
+        }
+        if ($this->company) {
+            return $this->company;
+        }
+        if (! Package::has('company_members')) {
+            return null;
+        }
+        $membership = $this->membership;
+        if ($membership && ! $membership->relationLoaded('company')) {
+            $membership->load('company');
+        }
+
+        return $membership?->company;
+    }
+
+    /** Owner of the current company: may edit the profile, buy credits and manage the team. */
+    public function isCompanyOwner(): bool
+    {
+        return $this->isCompany() && $this->company !== null;
+    }
+
+    /** Invited team member (not the owner) of the current company. */
+    public function isCompanyMember(): bool
+    {
+        return ! $this->isCompanyOwner() && $this->currentCompany() !== null;
     }
 
     /** Ids of jobs this talent already applied to (memoized per request). */
@@ -128,7 +170,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     /** A company account that admin has verified (may recruit, post jobs, open documents). */
     public function isVerifiedCompany(): bool
     {
-        return $this->isCompany() && $this->company?->isVerified();
+        return $this->isCompany() && $this->currentCompany()?->isVerified();
     }
 
     /** Admin profile photo (re-encoded WebP on the public disk); null lets Filament show initials. Part of `admin_profile`. */

@@ -1940,3 +1940,32 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
     .tm-slot[data-pos="next"] { transform: translate3d(30%, 0, 0) scale(.94); }
     .tm-in { min-height: 0; padding: 18px 18px 22px; }
 }
+
+/* Add-on perusahaan: Shortlist, Bandingkan, Pencarian tersimpan, Tim. Touch targets stay at 44px. */
+.tcard-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px dashed var(--line-strong); position: relative; z-index: 2; }
+.cmp-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.cmp-pick input, .cmp-check { width: 18px; height: 18px; accent-color: var(--ink); }
+.cmp-pick:has(input:disabled) { color: var(--muted); cursor: not-allowed; }
+.sl-btn { min-height: 44px; }
+.sl-wide .sl-btn { width: 100%; }
+.company-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); }
+.cmp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cmp-bar .btn, .company-tools .btn { min-height: 44px; }
+.cmp-bar .btn:disabled { opacity: .55; cursor: not-allowed; }
+.sl-note { display: flex; gap: 6px; min-width: 200px; }
+.sl-note .box { min-height: 44px; padding: 8px 10px; font-size: 14px; }
+.sl-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.sl-actions .btn { min-height: 44px; }
+.cmp-table th[scope="row"] { font: 600 12px/1.3 var(--f-label); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; background: var(--paper); position: sticky; left: 0; }
+.cmp-table td, .cmp-table thead th { min-width: 200px; vertical-align: top; }
+.cmp-table .badge { margin: 0 4px 4px 0; }
+.addon-grid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+.ss-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.ss-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.ss-main { flex: 1 1 260px; min-width: 0; }
+.ss-main .badge { margin-left: 6px; }
+.ss-rename { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ss-rename .box { flex: 1 1 200px; min-height: 44px; }
+.ss-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ss-actions .btn, .ss-rename .btn { min-height: 44px; }
+@media (max-width: 760px) { .addon-grid { grid-template-columns: 1fr; } .sl-actions { justify-content: flex-start; } }

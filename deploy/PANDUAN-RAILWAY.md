@@ -51,6 +51,7 @@ Service → **Variables** → **Raw Editor**. Tempel isi [railway/variables.qa.e
 - `KABELOTA_ADMIN_PASSWORD` = sandi baru, minimal 12 karakter (bukan sandi pribadimu);
 - `KABELOTA_OPS_EMAIL` = `kabelotaprojects@gmail.com` (email admin utama; kosong juga memakai alamat ini);
 - `KABELOTA_PACKAGE` = paket klien (`basic`, `standard`, atau `pro`). Wajib diisi: kalau kosong, server memakai `basic` dan `php artisan kabelota:preflight` gagal. Fitur di luar paket tidak tampil sama sekali, datanya tetap tersimpan.
+- `KABELOTA_ADDONS` = add-on yang dibeli klien, dipisah koma (`shortlist,compare_talents,saved_searches,company_members`) atau `*`. Kosong = tanpa add-on.
 
 Klik **Update Variables**.
 

@@ -93,8 +93,8 @@ class WarTenderTalentTest extends TestCase
         $tender = $this->live(['title' => 'Konsultan MK RSUD Undata', 'project_name' => 'Gedung Rawat Inap']);
 
         $this->get('/lowongan')->assertOk()->assertSee('Tender Proyek')->assertSee(route('tenders.index'));
-        $this->get('/tender')->assertOk()->assertSee('Konsultan MK RSUD Undata')->assertSee('Gedung Rawat Inap')
-            ->assertSee('16 orang')->assertSee('12 posisi')->assertSee(route('companies.show', $tender->company));
+        $this->get('/tender')->assertOk()->assertSee('Konsultan MK RSUD Undata')->assertSee(route('companies.show', $tender->company))
+            ->assertDontSee('Gedung Rawat Inap')->assertDontSee('16 orang')->assertDontSee('12 posisi');
         // The detail needs an account: guests get the list with the login popup.
         $this->get(route('tenders.show', $tender))->assertRedirect(route('tenders.index'))->assertSessionHas('open_auth', 'masuk');
         $this->member()->get(route('tenders.show', $tender))->assertOk()

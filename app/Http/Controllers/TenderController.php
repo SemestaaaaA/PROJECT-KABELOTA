@@ -32,7 +32,7 @@ class TenderController extends Controller
 {
     private function company(Request $request): ?Company
     {
-        return $request->user()->isVerifiedCompany() ? $request->user()->company : null;
+        return $request->user()->isVerifiedCompany() ? $request->user()->currentCompany() : null;
     }
 
     /** Only a verified company may use tenders; others finish their profile first (like posting a job). */
@@ -43,7 +43,7 @@ class TenderController extends Controller
 
     private function ensureOwner(Request $request, Tender $tender): void
     {
-        abort_unless($tender->company_id === $request->user()->company?->id, 404);
+        abort_unless($tender->company_id === $request->user()->currentCompany()?->id, 404);
     }
 
     private function locked(Tender $tender): RedirectResponse

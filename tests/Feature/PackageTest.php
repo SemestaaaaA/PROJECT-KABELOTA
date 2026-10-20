@@ -31,9 +31,12 @@ class PackageTest extends TestCase
     /** Features each package includes (existing plus reserved keys). */
     private const INCLUDED = [
         'basic' => ['war_tender', 'paid_listing', 'testimonials'],
-        'standard' => ['war_tender', 'paid_listing', 'testimonials', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement'],
-        'pro' => ['war_tender', 'paid_listing', 'testimonials', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle'],
+        'standard' => ['war_tender', 'paid_listing', 'testimonials', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'shortlist', 'company_members'],
+        'pro' => ['war_tender', 'paid_listing', 'testimonials', 'cms', 'skk_verification', 'profile_completeness', 'admin_profile', 'hire_to_experience', 'price_settings', 'custom_duration', 'featured_listing', 'endorsement', 'admin_dashboard', 'job_bundle', 'shortlist', 'compare_talents', 'saved_searches', 'company_members'],
     ];
+
+    /** Add-ons => minimum tier (all enabled in testing via KABELOTA_ADDONS=*). */
+    private const ADDONS = ['shortlist' => 'standard', 'compare_talents' => 'pro', 'saved_searches' => 'pro', 'company_members' => 'standard'];
 
     public static function packages(): array
     {
@@ -115,7 +118,78 @@ class PackageTest extends TestCase
             'featured_listing' => 'standard',
             'endorsement' => 'standard',
             'job_bundle' => 'pro',
+            'shortlist' => ['tier' => 'standard', 'addon' => true],
+            'compare_talents' => ['tier' => 'pro', 'addon' => true],
+            'saved_searches' => ['tier' => 'pro', 'addon' => true],
+            'company_members' => ['tier' => 'standard', 'addon' => true],
         ], config('kabelota.features'));
+    }
+
+    public static function addonCases(): array
+    {
+        $cases = [];
+        foreach (['basic', 'standard', 'pro'] as $package) {
+            foreach (['on' => ['*'], 'off' => [], 'list' => ['shortlist', 'saved_searches']] as $mode => $addons) {
+                $cases["$package / $mode"] = [$package, $addons];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('addonCases')]
+    public function test_addons_need_both_the_tier_and_the_addon_list(string $package, array $addons): void
+    {
+        $this->use($package);
+        config(['kabelota.addons' => $addons]);
+        $rank = array_flip(Package::TIERS);
+
+        foreach (self::ADDONS as $feature => $tier) {
+            $listed = in_array('*', $addons, true) || in_array($feature, $addons, true);
+            $this->assertSame($listed && $rank[$package] >= $rank[$tier], Package::has($feature), "$package / $feature");
+        }
+        // Plain (non add-on) features ignore the add-on list.
+        $this->assertSame($this->on($package, 'cms'), Package::has('cms'));
+        $this->assertSame(in_array('*', $addons, true) ? array_keys(self::ADDONS) : array_values(array_intersect(array_keys(self::ADDONS), $addons)), Package::enabledAddons());
+    }
+
+    public function test_addon_list_parses_the_env_string_and_flags_unknown_keys(): void
+    {
+        config(['kabelota.addons' => ' Shortlist , tidak_ada,company_members ']);
+        $this->assertSame(['shortlist', 'company_members'], Package::enabledAddons());
+        $this->assertSame(['tidak_ada'], Package::unknownAddons());
+        $this->assertTrue(Package::has('shortlist'));
+        $this->assertFalse(Package::has('compare_talents'));
+
+        $this->artisan('kabelota:preflight')
+            ->expectsOutputToContain('Add-on aktif: shortlist, company_members')
+            ->expectsOutputToContain('KABELOTA_ADDONS berisi kunci tidak dikenal: tidak_ada');
+
+        config(['kabelota.addons' => []]);
+        $this->artisan('kabelota:preflight')->expectsOutputToContain('Add-on: tidak ada');
+    }
+
+    public function test_addons_are_off_unless_kabelota_addons_lists_them(): void
+    {
+        $read = function (string $appEnv): array {
+            $saved = [getenv('APP_ENV'), getenv('KABELOTA_ADDONS'), $_ENV, $_SERVER];
+            putenv("APP_ENV=$appEnv");
+            $_ENV['APP_ENV'] = $_SERVER['APP_ENV'] = $appEnv;
+            putenv('KABELOTA_ADDONS');
+            unset($_ENV['KABELOTA_ADDONS'], $_SERVER['KABELOTA_ADDONS']);
+            try {
+                return (require config_path('kabelota.php'))['addons'];
+            } finally {
+                [$env, $addons, $_ENV, $_SERVER] = $saved;
+                putenv($env === false ? 'APP_ENV' : "APP_ENV=$env");
+                putenv($addons === false ? 'KABELOTA_ADDONS' : "KABELOTA_ADDONS=$addons");
+            }
+        };
+
+        $this->assertSame([], $read('local'));
+        $this->assertSame([], $read('testing'));
+        $this->assertSame([], $read('production'));
+        $this->assertSame([], $read('staging'));
     }
 
     public function test_unknown_feature_throws_outside_production_and_is_off_in_production(): void
