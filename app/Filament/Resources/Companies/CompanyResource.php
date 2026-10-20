@@ -8,6 +8,7 @@ use App\Filament\Resources\Companies\Widgets\CompanyStats;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\AdminActivity;
 use App\Models\Company;
+use App\Notifications\CompanyReviewed;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -24,12 +25,16 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use UnitEnum;
 
 class CompanyResource extends Resource
 {
     protected static ?string $model = Company::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Pengguna';
 
     protected static ?string $modelLabel = 'perusahaan';
 
@@ -76,7 +81,7 @@ class CompanyResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->with(['user']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('name')->label('Nama')->searchable()->description(fn (Company $r) => $r->user?->email),
@@ -96,7 +101,7 @@ class CompanyResource extends Resource
                 TernaryFilter::make('legal_doc')->label('Dokumen NIB/SBU')->attribute('legal_doc_path')->nullable()
                     ->trueLabel('Ada dokumen')->falseLabel('Belum ada dokumen'),
                 Filter::make('has_live_job')->label('Punya lowongan tayang')
-                    ->query(fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereHas('jobPostings', fn ($q) => $q->open())),
+                    ->query(fn (Builder $query) => $query->whereHas('jobPostings', fn ($q) => $q->open())),
                 DateRangeFilter::make('created_at', 'Tanggal daftar'),
             ])
             ->recordActions([
@@ -109,7 +114,7 @@ class CompanyResource extends Resource
                     ->action(function (Company $r) {
                         $r->update(['status' => 'terverifikasi', 'verified_at' => now(), 'rejection_reason' => null]);
                         AdminActivity::record('company_verified', $r, $r->name);
-                        $r->user?->notify(new \App\Notifications\CompanyReviewed($r));
+                        $r->user?->notify(new CompanyReviewed($r));
                         Notification::make()->title("{$r->name} terverifikasi")->success()->send();
                     }),
                 Action::make('tolak')->label('Tolak')->icon(Heroicon::OutlinedXCircle)->color('danger')
@@ -118,7 +123,7 @@ class CompanyResource extends Resource
                     ->action(function (Company $r, array $data) {
                         $r->update(['status' => 'ditolak', 'rejection_reason' => $data['reason']]);
                         AdminActivity::record('company_rejected', $r, AdminActivity::withReason($r->name, $data['reason']));
-                        $r->user?->notify(new \App\Notifications\CompanyReviewed($r));
+                        $r->user?->notify(new CompanyReviewed($r));
                         Notification::make()->title("{$r->name} ditolak")->warning()->send();
                     }),
                 EditAction::make(),

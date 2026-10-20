@@ -2,22 +2,25 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Dashboard;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\FontProviders\LocalFontProvider;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
-use Filament\View\PanelsRenderHook;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -43,7 +46,11 @@ class AdminPanelProvider extends PanelProvider
                     @media (prefers-reduced-motion: reduce) { .fi-loading-section::after { animation: none; } }
                 </style>
                 HTML)
-            ->profile(\App\Filament\Pages\Auth\EditProfile::class, isSimple: false)
+            // Messages button next to the bell on every admin page except the dashboard, which carries both in its header.
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => auth()->user()?->isAdmin() && ! request()->routeIs('filament.admin.pages.dashboard')
+                ? Blade::render('<div class="kb-topbar-quick">@livewire(\\App\\Filament\\Widgets\\InboxWidget::class)</div>')
+                : '')
+            ->profile(EditProfile::class, isSimple: false)
             // The bell: AdminAlerts writes Filament database notifications; poll so new ones show up.
             ->databaseNotifications()
             ->databaseNotificationsPolling('30s')
@@ -52,6 +59,15 @@ class AdminPanelProvider extends PanelProvider
                 AppAuthentication::make()->recoverable()->brandName('Kabelota'),
                 isRequired: fn () => ! app()->environment(['local', 'testing']),
             )
+            // Sidebar: groups named by job, collapsible to an icon rail on desktop (state is remembered by Filament); a drawer on mobile.
+            ->sidebarCollapsibleOnDesktop()
+            ->navigationGroups([
+                NavigationGroup::make('Pengguna'),
+                NavigationGroup::make('Rekrutmen'),
+                NavigationGroup::make('Pembayaran'),
+                NavigationGroup::make('Konten dan pesan'),
+                NavigationGroup::make('Pengaturan'),
+            ])
             ->brandName('Kabelota Admin')
             ->brandLogo(asset('images/brand/kabelota-hitam.webp'))
             ->darkModeBrandLogo(asset('images/brand/kabelota-putih.webp'))
@@ -67,7 +83,7 @@ class AdminPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
-                \App\Filament\Pages\Dashboard::class,
+                Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([

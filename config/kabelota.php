@@ -248,6 +248,16 @@ return [
         'whatsapp_url' => 'https://wa.me/'.(str_starts_with($whatsappDigits, '0') ? '62'.substr($whatsappDigits, 1) : $whatsappDigits),
     ],
 
+    // Nama tampil tiap akun admin di kartu "Aktivitas admin" (email huruf kecil => label). Akun admin yang tidak
+    // tercantum memakai namanya sendiri. Admin HMTS: isi KABELOTA_ADMIN_HMTS_EMAIL setelah akunnya terdaftar dan
+    // dijadikan admin (php artisan kabelota:make-admin email).
+    'admin_labels' => array_filter([
+        'kabelota.treasure@gmail.com' => 'Kabelota',
+        'kabelotaprojects@gmail.com' => 'Kabelota (utama)',
+        'rinoya.hmtiuntad@gmail.com' => 'Rinoya',
+        mb_strtolower((string) env('KABELOTA_ADMIN_HMTS_EMAIL')) => 'HMTS',
+    ], fn ($label, $email) => $email !== '', ARRAY_FILTER_USE_BOTH),
+
     // Situs LPJK untuk cek nomor registrasi SKK oleh admin (skk_verification).
     'lpjk_url' => env('KABELOTA_LPJK_URL', 'https://lpjk.pu.go.id'),
 

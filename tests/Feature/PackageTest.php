@@ -338,7 +338,7 @@ class PackageTest extends TestCase
             $on ? $page->assertSee($text, false) : $page->assertDontSee($text, false);
         }
 
-        foreach ([Widgets\KabelotaStats::class, Widgets\RevenueChart::class, Widgets\RegistrationsChart::class, Widgets\ExpiringJobsTable::class, Widgets\TopCompaniesTable::class, Widgets\DataQualityStats::class] as $widget) {
+        foreach ([Widgets\KabelotaStats::class, Widgets\RevenueSummary::class, Widgets\HealthNumbers::class, Widgets\RegistrationsChart::class, Widgets\ExpiringJobsTable::class, Widgets\TopCompaniesTable::class, Widgets\DataQualityStats::class] as $widget) {
             $this->assertSame($on, $widget::canView(), $widget);
         }
         $this->assertTrue(Widgets\ActionQueue::canView());
@@ -431,13 +431,12 @@ class PackageTest extends TestCase
     }
 
     #[DataProvider('packages')]
-    public function test_action_queue_last_card_fills_the_row_when_one_is_hidden(string $package): void
+    public function test_action_queue_lists_the_skk_queue_only_with_skk_verification(string $package): void
     {
         $this->use($package);
         $this->actingAs($this->admin());
 
-        // Four cards with the SKK queue (2x2); three without it, the last one spanning its row.
-        $html = Livewire::test(Widgets\ActionQueue::class)->html();
-        $this->assertSame($this->on($package, 'skk_verification') ? 0 : 1, substr_count($html, 'grid-column: 1 / -1'));
+        $labels = Livewire::test(Widgets\ActionQueue::class)->instance()->queues()->pluck('label')->all();
+        $this->assertSame($this->on($package, 'skk_verification'), in_array('SKK perlu dicek', $labels, true));
     }
 }

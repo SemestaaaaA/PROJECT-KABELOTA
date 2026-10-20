@@ -19,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /** Bundel kredit (job_bundle): check the transfer, then approve (credits are added) or reject. Read-only otherwise. */
 class JobCreditPurchaseResource extends Resource
@@ -26,6 +27,8 @@ class JobCreditPurchaseResource extends Resource
     protected static ?string $model = JobCreditPurchase::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Pembayaran';
 
     protected static ?string $modelLabel = 'bundel kredit';
 

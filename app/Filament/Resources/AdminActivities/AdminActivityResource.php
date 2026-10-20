@@ -15,6 +15,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /** Read-only audit trail: who verified or rejected what, and when. Part of `admin_profile`; logging itself always runs. */
 class AdminActivityResource extends Resource
@@ -22,6 +23,8 @@ class AdminActivityResource extends Resource
     protected static ?string $model = AdminActivity::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
 
     protected static ?string $modelLabel = 'aktivitas';
 

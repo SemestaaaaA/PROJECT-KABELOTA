@@ -30,6 +30,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use UnitEnum;
 
 /**
  * Tender Proyek (war_tender): the verification queue. The admin checks the payment proof and the tender document,
@@ -41,6 +42,8 @@ class TenderResource extends Resource
     protected static ?string $model = Tender::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Rekrutmen';
 
     protected static ?string $modelLabel = 'tender';
 

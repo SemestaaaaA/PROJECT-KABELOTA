@@ -349,7 +349,7 @@ class SkkVerificationTest extends TestCase
             $this->assertSame([], $list->instance()->getTabs());
             $this->assertFalse(SkkReview::verify($pending));
         }
-        $queue = Livewire::test(ActionQueue::class)->assertSee('Verifikasi perusahaan');
+        $queue = Livewire::test(ActionQueue::class)->assertSee('Perlu tindakan');
         $on ? $queue->assertSee('SKK perlu dicek') : $queue->assertDontSee('SKK perlu dicek');
         $stats = Livewire::test(TalentStats::class);
         $on ? $stats->assertSee('SKK perlu dicek') : $stats->assertDontSee('SKK perlu dicek');
