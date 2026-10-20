@@ -3,17 +3,17 @@
 namespace App\Filament\Resources\Talent\Pages;
 
 use App\Filament\Resources\Talent\TalentResource;
-use Filament\Actions\DeleteAction;
+use App\Filament\Support\EditsWithSavebar;
 use Filament\Resources\Pages\EditRecord;
 
 class EditTalent extends EditRecord
 {
+    use EditsWithSavebar;
+
     protected static string $resource = TalentResource::class;
 
-    protected function getHeaderActions(): array
+    protected function deleteWarning(): string
     {
-        return [
-            DeleteAction::make(),
-        ];
+        return 'Profil ini beserta lamaran, tawaran, SKK, dan dokumen terkait ikut terhapus dan tidak bisa dikembalikan. Akun masuknya tidak ikut terhapus.';
     }
 }

@@ -180,3 +180,18 @@
 .kb-preview-box { padding: 1rem; border: 1px solid var(--kb-line); border-radius: .75rem; background: var(--kb-soft); }
 .kb-preview-acc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-top: .5rem; }
 .kb-preview-num { font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Halaman lihat (Talenta, Lowongan, Perusahaan): identity header, quick facts and linked rows. */
+.kb-rec { display: grid; gap: 1.25rem; }
+.kb-rec-id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.kb-rec-photo { flex: none; width: 4.5rem; height: 4.5rem; border-radius: .75rem; object-fit: cover; background: var(--kb-soft); }
+.kb-rec-initials { display: grid; place-items: center; font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--kb-muted); }
+.kb-rec-title { font-size: 1.375rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.kb-rec-badges { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+.kb-rec-link { text-decoration: underline; text-underline-offset: 3px; }
+.kb-rec-link:hover { text-decoration-thickness: 2px; }
+.kb-facts-sm .kb-fact dd { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .kb-facts-sm { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479px) { .kb-rec-photo { width: 3.5rem; height: 3.5rem; } .kb-rec-title { font-size: 1.125rem; } }
+.fi-ac-action.kb-unsaved { opacity: 1; pointer-events: none; cursor: default; font-weight: 600; color: var(--kb-muted); }
+.fi-ac.fi-sticky { border-top: 1px solid var(--kb-line); }

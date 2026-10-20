@@ -139,7 +139,7 @@
             <div class="flex flex-wrap gap-2">{{ $this->saveAction }}</div>
         @else
             <p class="text-sm text-gray-600 dark:text-gray-400">Semua sudah tersimpan. Ubah isian untuk menyimpan.</p>
-            <div class="flex flex-wrap gap-2">{{ $this->restoreAction }}</div>
+            @if (\App\Support\PaymentInfo::previous())<div class="flex flex-wrap gap-2">{{ $this->restoreAction }}</div>@endif
         @endif
     </div>
     <x-filament-actions::modals />

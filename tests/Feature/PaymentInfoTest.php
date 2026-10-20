@@ -110,6 +110,7 @@ class PaymentInfoTest extends TestCase
     public function test_restore_previous_version_swaps_and_can_be_undone(): void
     {
         $admin = $this->admin();
+        $this->page()->assertDontSee('Pulihkan versi sebelumnya');
         PaymentInfo::save(['bank_name' => 'BCA', 'bank_number' => '111'], $admin);
         PaymentInfo::save(['bank_name' => 'BNI', 'bank_number' => '222'], $admin);
 
