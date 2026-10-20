@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Talent;
+use App\Support\Package;
+use App\Support\TalentComparison;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -25,9 +27,16 @@ class CompareTalentsController extends Controller
             ->map(fn (string $id) => (int) $id)->unique()->values();
 
         $talents = Talent::where('is_visible', true)->whereIn('id', $ids->take(self::MAX)->all())
-            ->with(['primaryCertification', 'educations'])->get()
+            ->with(['primaryCertification', 'educations'])->withListedNow()->get()
             ->sortBy(fn (Talent $t) => $ids->search($t->id))->values();
 
-        return view('company.compare', ['talents' => $talents, 'trimmed' => $ids->count() > self::MAX]);
+        $skkCheck = Package::has('skk_verification');
+
+        return view('company.compare', [
+            'talents' => $talents,
+            'trimmed' => $ids->count() > self::MAX,
+            'skkCheck' => $skkCheck,
+            'best' => $talents->count() > 1 ? TalentComparison::best($talents, $skkCheck) : [],
+        ]);
     }
 }

@@ -1,13 +1,7 @@
 @php
-    $skkCheck = \App\Support\Package::has('skk_verification');
-    $rows = [
-        'Pendidikan tertinggi' => fn ($t) => $t->highestEducation()?->label() ?? '-',
-        'Jurusan' => fn ($t) => $t->highestEducation()?->major ?? '-',
-        'Konsentrasi' => fn ($t) => $t->concentration ?: '-',
-        'Pengalaman' => fn ($t) => $t->isAlumni() ? ($t->experienceYears() ?? 0).' tahun' : 'Mahasiswa, semester '.$t->semester,
-        'Domisili' => fn ($t) => $t->city ?: '-',
-        'Keahlian software' => fn ($t) => $t->skills ? implode(', ', $t->skills) : '-',
-    ];
+    $labels = collect(\App\Support\TalentComparison::scored($skkCheck))->map(fn ($row) => $row[0]);
+    // Rows shown on every card: header + one row per criterion + action. Subgrid keeps rows level across cards on desktop.
+    $rowCount = 1 + $labels->count() + 1 + 1; // header, criteria, Domisili, action
 @endphp
 <x-layouts.app title="Bandingkan Talenta · Kabelota">
 <div class="wrap" style="max-width:1100px">
@@ -30,43 +24,59 @@
             </div>
         </div>
     @else
-        <div class="tlist-wrap cmp-wrap" style="margin-top:16px">
-            <table class="tlist cmp-table">
-                <caption class="sr-only">Perbandingan {{ $talents->count() }} talenta</caption>
-                <thead><tr>
-                    <th scope="col"><span class="sr-only">Kriteria</span></th>
-                    @foreach ($talents as $t)
-                        <th scope="col"><a href="{{ route('talents.show', $t) }}">{{ $t->name }}</a><div class="demo-note" style="font-weight:400;text-transform:none;letter-spacing:0">{{ $t->headline }}</div></th>
+        <div class="vs-board vs-{{ $talents->count() }}" style="--rows:{{ $rowCount }}" role="group" aria-label="Perbandingan {{ $talents->count() }} talenta">
+            @foreach ($talents as $t)
+                @php
+                    $cert = $t->primaryCertification;
+                    $edu = $t->highestEducation();
+                    $win = fn (string $key) => in_array($t->id, $best[$key] ?? [], true);
+                    $value = [
+                        'pendidikan' => $edu ? $edu->label() : '-',
+                        'pengalaman' => $t->isAlumni() ? ($t->experienceYears() ?? 0).' tahun' : 'Mahasiswa, semester '.$t->semester,
+                        'keahlian' => $t->skills ? implode(', ', $t->skills) : '-',
+                    ];
+                @endphp
+                @if (! $loop->first)<div class="vs-badge" aria-hidden="true" style="--col:{{ $loop->index * 2 }}"><span>VS</span></div>@endif
+                <article class="vs-card" aria-labelledby="vs-n-{{ $t->id }}" style="--i:{{ $loop->index }};--col:{{ $loop->index * 2 + 1 }}">
+                    <header class="vs-head">
+                        <x-avatar-ring :talent="$t" :size="64" />
+                        <h2 id="vs-n-{{ $t->id }}"><a href="{{ route('talents.show', $t) }}">{{ $t->name }}</a></h2>
+                        <p class="role">{{ $t->headline }}</p>
+                        <p class="vs-badges">
+                            @if ($t->isListed())<span class="badge b-listed" data-listed><i class="ph ph-megaphone-simple" aria-hidden="true"></i> Tayang</span>@endif
+                            @if ($t->isEndorsed())<span class="badge b-endorsed"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
+                            @if ($t->isHmtsActive())<span class="badge b-hmts">HMTS {{ $t->hmtsLabel() }}</span>@endif
+                        </p>
+                    </header>
+                    @foreach ($labels as $key => $label)
+                        <div class="vs-row" @if ($win($key)) data-best @endif>
+                            <span class="lbl">{{ $label }}</span>
+                            <div class="vs-val">
+                                @switch($key)
+                                    @case('jenjang')
+                                        @if ($cert)<x-jenjang :level="$cert->jenjang" /> <span class="demo-note">{{ $cert->jabatan_kerja }}</span>@else - @endif
+                                        @break
+                                    @case('skk')
+                                        @if ($t->isAlumni())<x-skk-badge :talent="$t" />@else - @endif
+                                        @break
+                                    @case('ketersediaan')
+                                        <x-avail-badge :status="$t->availability" />
+                                        @break
+                                    @default
+                                        {{ $value[$key] }}
+                                @endswitch
+                            </div>
+                            @if ($win($key))<span class="vs-best"><i class="ph ph-check-circle" aria-hidden="true"></i> Terbaik</span>@endif
+                        </div>
+                        @if ($key === 'pengalaman')
+                            <div class="vs-row"><span class="lbl">Domisili</span><div class="vs-val">{{ $t->city ?: '-' }}</div></div>
+                        @endif
                     @endforeach
-                </tr></thead>
-                <tbody>
-                    @foreach (array_slice($rows, 0, 3, true) as $label => $value)
-                        <tr><th scope="row">{{ $label }}</th>@foreach ($talents as $t)<td>{{ $value($t) }}</td>@endforeach</tr>
-                    @endforeach
-                    <tr><th scope="row">Jenjang SKK</th>
-                        @foreach ($talents as $t)
-                            <td>@if ($c = $t->primaryCertification)<x-jenjang :level="$c->jenjang" /> <span class="demo-note">{{ $c->jabatan_kerja }}</span>
-                                    @if ($skkCheck)<div style="margin-top:4px"><x-skk-badge :talent="$t" /></div>@endif
-                                @else - @endif</td>
-                        @endforeach
-                    </tr>
-                    @foreach (array_slice($rows, 3, null, true) as $label => $value)
-                        <tr><th scope="row">{{ $label }}</th>@foreach ($talents as $t)<td>{{ $value($t) }}</td>@endforeach</tr>
-                    @endforeach
-                    <tr><th scope="row">Ketersediaan</th>@foreach ($talents as $t)<td><x-avail-badge :status="$t->availability" /></td>@endforeach</tr>
-                    <tr><th scope="row">HMTS dan rekomendasi</th>
-                        @foreach ($talents as $t)
-                            <td>
-                                @if ($t->isHmtsActive())<span class="badge b-hmts">HMTS {{ $t->hmtsLabel() }}</span>@endif
-                                @if ($t->isEndorsed())<span class="badge b-endorsed"><i class="ph ph-hand-heart" aria-hidden="true"></i> Direkomendasikan HMTS</span>@endif
-                                @if (! $t->isHmtsActive() && ! $t->isEndorsed())-@endif
-                            </td>
-                        @endforeach
-                    </tr>
-                    <tr><th scope="row"><span class="sr-only">Aksi</span></th>
-                        @foreach ($talents as $t)<td><a class="btn btn-accent btn-sm" href="{{ route('talents.show', [$t, 'rekrut' => 1]) }}">Ajukan Rekrut</a></td>@endforeach</tr>
-                </tbody>
-            </table>
+                    <footer class="vs-foot">
+                        <a class="btn btn-accent btn-sm" href="{{ route('talents.show', [$t, 'rekrut' => 1]) }}">Ajukan Rekrut</a>
+                    </footer>
+                </article>
+            @endforeach
         </div>
     @endif
 </div>
