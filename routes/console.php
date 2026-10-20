@@ -7,6 +7,7 @@ use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
 use App\Support\PaidListing;
+use App\Support\SavedSearchAlerts;
 use App\Support\TenderClosing;
 use App\Support\TenderDigest;
 use App\Support\Testimonials;
@@ -89,6 +90,11 @@ Artisan::command('kabelota:close-expired', function () {
     $this->info("{$closed} lowongan dan {$tenders} tender ditutup karena masa tayang habis.");
 })->purpose('Tutup lowongan dan Tender Proyek yang masa tayangnya sudah habis');
 
+Artisan::command('kabelota:saved-search-alerts', function () {
+    $sent = SavedSearchAlerts::run();
+    $this->info(Package::has('saved_searches') ? "{$sent} email pencarian tersimpan terkirim." : 'Pencarian tersimpan tidak aktif di paket ini.');
+})->purpose('Kirim email harian talenta baru untuk Pencarian Tersimpan perusahaan');
+
 Artisan::command('kabelota:tender-digest', function () {
     $sent = TenderDigest::sendDue();
     $this->info("{$sent} ringkasan pelamar tender terkirim.");
@@ -140,6 +146,7 @@ Schedule::command('kabelota:job-offers')->dailyAt('07:30');
 Schedule::command('kabelota:tender-digest')->hourly();
 Schedule::command('kabelota:profile-listings')->hourly();
 Schedule::command('kabelota:remind-skk')->dailyAt('08:00');
+Schedule::command('kabelota:saved-search-alerts')->dailyAt('07:00');
 
 // Database dump + uploaded files, kept on the 'backups' disk (see config/backup.php).
 Schedule::command('backup:clean')->dailyAt('01:00');
@@ -174,6 +181,11 @@ Artisan::command('kabelota:preflight', function () {
         ! config('kabelota.package_set', true) => $add(app()->isProduction() ? 'fail' : 'warn', 'KABELOTA_PACKAGE belum diisi, memakai bawaan '.Package::label(), 'Isi basic, standard, atau pro sesuai kontrak'),
         default => $add('ok', 'Paket: '.Package::label()),
     };
+    $addons = Package::enabledAddons();
+    $add('ok', $addons ? 'Add-on aktif: '.implode(', ', $addons) : 'Add-on: tidak ada');
+    if ($unknown = Package::unknownAddons()) {
+        $add('warn', 'KABELOTA_ADDONS berisi kunci tidak dikenal: '.implode(', ', $unknown), 'Pakai '.implode(', ', Package::addonKeys()).' atau *');
+    }
     config('kabelota.quick_login') ? $add('fail', 'Masuk cepat (HRD/Talenta tanpa akun) menyala', 'Set KABELOTA_QUICK_LOGIN=false') : $add('ok', 'Masuk cepat mati');
     config('session.secure') ? $add('ok', 'Cookie sesi hanya lewat https') : $add('warn', 'SESSION_SECURE_COOKIE belum true');
     config('queue.default') === 'sync' ? $add('warn', 'QUEUE_CONNECTION=sync, email memperlambat halaman') : $add('ok', 'Queue: '.config('queue.default'));

@@ -11,7 +11,7 @@ class RecruitmentOfferController extends Controller
 {
     public function store(Request $request, Talent $talent): RedirectResponse
     {
-        $company = $request->user()->company;
+        $company = $request->user()->currentCompany();
         if (! $company?->isVerified()) {
             return redirect()->route('company.profile')->with('status', 'Ajukan Rekrut terbuka setelah perusahaan Anda diverifikasi admin.');
         }

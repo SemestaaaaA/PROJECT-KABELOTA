@@ -57,7 +57,9 @@
             <div class="bento-head"><i class="ph ph-coins bento-ic" aria-hidden="true"></i><h2 id="b-credits" class="lbl">Kredit lowongan</h2></div>
             <p class="bento-num">{{ $company->job_credits }}</p>
             <p class="demo-note">{{ $company->job_credits ? 'bisa dipakai untuk lowongan Reguler atau Magang tanpa bukti transfer' : 'beli bundel 5 atau 10 kredit dengan harga lebih hemat' }}</p>
+            @if (auth()->user()->isCompanyOwner())
             <a class="textlink" href="{{ route('company.credits') }}">{{ $company->job_credits ? 'Lihat kredit' : 'Beli kredit' }}</a>
+            @endif
         </section>
         @endfeature
 
@@ -68,7 +70,9 @@
             <div class="meter-bar" role="img" aria-label="Kelengkapan profil {{ $profile['percent'] }} persen"><span style="width:{{ $profile['percent'] }}%"></span></div>
             <p class="demo-note">{{ $profile['percent'] }}% lengkap{{ $profile['missing'] ? '. Belum ada: '.implode(', ', $profile['missing']) : '' }}</p>
             @endfeature
+            @if (auth()->user()->isCompanyOwner())
             <a class="textlink" href="{{ route('company.profile') }}">{{ $profile['percent'] < 100 || ! $profile['verified'] ? 'Lengkapi profil' : 'Lihat profil' }}</a>
+            @endif
         </section>
     </div>
     <p class="demo-note" style="margin-top:20px"><i class="ph ph-chats-circle" aria-hidden="true"></i> Puas memakai Kabelota? <a class="textlink" href="{{ route('testimonials.write') }}">Tulis testimoni</a></p>

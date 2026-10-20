@@ -1,4 +1,5 @@
-@props(['talent'])
+@props(['talent', 'shortlisted' => null, 'compare' => false])
+{{-- shortlisted: null hides the Shortlist button; compare: checkbox for the compare form (needs Alpine `picked` above). --}}
 @php($cert = $talent->primaryCertification)
 @php($listed = $talent->isListed())
 <article @class(['tcard', 'intern' => ! $talent->isAlumni(), 'is-listed' => $listed])>
@@ -43,4 +44,13 @@
         @endif
         <span class="card-cta" aria-hidden="true">Lihat profil <i class="ph ph-arrow-right"></i></span>
     </div>
+    @if ($shortlisted !== null || $compare)
+        <div class="tcard-tools">
+            @if ($compare)
+                <label class="cmp-pick"><input type="checkbox" name="ids[]" value="{{ $talent->id }}" form="compare-form" x-model="picked"
+                    :disabled="picked.length >= {{ \App\Http\Controllers\CompareTalentsController::MAX }} && ! picked.includes('{{ $talent->id }}')"> Bandingkan</label>
+            @endif
+            @if ($shortlisted !== null)<x-shortlist-button :talent="$talent" :on="$shortlisted" />@endif
+        </div>
+    @endif
 </article>

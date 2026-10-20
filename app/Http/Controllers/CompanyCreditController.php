@@ -18,7 +18,7 @@ class CompanyCreditController extends Controller
         if ($redirect = $this->ensureVerified($request)) {
             return $redirect;
         }
-        $company = $request->user()->company;
+        $company = $request->user()->currentCompany();
 
         return view('company.credits', [
             'company' => $company,
@@ -43,7 +43,7 @@ class CompanyCreditController extends Controller
 
         // Price from the current price list, never from the form; it stays on the row afterwards.
         $bundle = JobPrices::bundle((int) $data['quantity']);
-        $company = $request->user()->company;
+        $company = $request->user()->currentCompany();
         $company->creditPurchases()->create([
             'quantity' => $bundle['quantity'],
             'price' => $bundle['price'],

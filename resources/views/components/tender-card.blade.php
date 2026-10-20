@@ -24,6 +24,7 @@
             </span>
         </p>
         <h3><a href="{{ route('tenders.show', $tender) }}">{{ $tender->title }}</a></h3>
+        @auth
         <p class="tender-pub-project"><i class="ph ph-buildings" aria-hidden="true"></i> {{ $tender->project_name }}</p>
 
         <div class="tcd-total">
@@ -46,6 +47,7 @@
                 <span class="demo-note"><span class="mono">{{ $filled }}</span> dari {{ $people }} orang sudah terisi</span>
             </div>
         @endif
+        @endauth
     </div>
     <div class="foot">
         <span><i class="ph ph-calendar-blank" aria-hidden="true"></i> Tutup {{ $tender->closes_at->translatedFormat('j M Y') }}</span>

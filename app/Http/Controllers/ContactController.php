@@ -36,7 +36,7 @@ class ContactController extends Controller
 
         $message = ContactMessage::create([
             'user_id' => $user->id,
-            'name' => $user->isCompany() ? ($user->company?->name ?? $user->name) : $user->name,
+            'name' => $user->isCompany() ? ($user->currentCompany()?->name ?? $user->name) : $user->name,
             'email' => $user->email,
             'phone' => $data['phone'] ?? null,
             'topic' => $data['topic'],

@@ -25,7 +25,7 @@ class CompanyDashboardController extends Controller
 {
     public function dashboard(Request $request): View
     {
-        $company = $request->user()->company;
+        $company = $request->user()->currentCompany();
         abort_unless($company, 403);
 
         return view('company.dashboard', ['company' => $company, 'd' => new CompanyDashboardData($company)]);
@@ -52,7 +52,7 @@ class CompanyDashboardController extends Controller
             [$filters['dari'], $filters['sampai']] = [$filters['sampai'], $filters['dari']];
         }
 
-        $query = $request->user()->company->offers()->with('talent')
+        $query = $request->user()->currentCompany()->offers()->with('talent')
             ->when($filters['status'], fn (Builder $q, string $status) => $q->where('status', $status))
             ->when($filters['q'], fn (Builder $q, string $term) => $q->where(fn (Builder $w) => ListQuery::whereContains($w, 'position', $term)
                 ->orWhere(fn (Builder $o) => ListQuery::whereContains($o, 'job_offer_position', $term))
@@ -101,7 +101,7 @@ class CompanyDashboardController extends Controller
 
     public function jobs(Request $request): View
     {
-        $company = $request->user()->company;
+        $company = $request->user()->currentCompany();
         $list = new ListQuery($request);
         $tab = $list->choice('tab', self::JOB_TABS, 'aktif');
         $sort = $list->choice('urut', self::JOB_SORTS, 'dibuat');
@@ -181,7 +181,7 @@ class CompanyDashboardController extends Controller
             return redirect()->route('company.profile')->with('status', 'Halaman Talenta direkrut terbuka setelah perusahaan Anda diverifikasi admin.');
         }
 
-        $company = $request->user()->company;
+        $company = $request->user()->currentCompany();
         $list = new ListQuery($request);
         $sort = $list->choice('urut', self::HIRED_SORTS, 'diambil');
         $dir = $list->direction(self::HIRED_SORTS[$sort]);
@@ -216,7 +216,7 @@ class CompanyDashboardController extends Controller
 
     public function closeJob(Request $request, JobPosting $job): RedirectResponse
     {
-        abort_unless($job->company_id === $request->user()->company?->id, 403);
+        abort_unless($job->company_id === $request->user()->currentCompany()?->id, 403);
         abort_unless($job->status === 'aktif', 422);
 
         $job->update(['status' => 'ditutup']);
@@ -237,7 +237,7 @@ class CompanyDashboardController extends Controller
     public function applicants(Request $request, string $job): View|RedirectResponse
     {
         $posting = JobPosting::withoutGlobalScope(JobPosting::STANDALONE)->findOrFail($job);
-        abort_unless($posting->company_id === $request->user()->company?->id, 403);
+        abort_unless($posting->company_id === $request->user()->currentCompany()?->id, 403);
         if ($posting->isTenderPosition()) {
             return redirect()->route('company.tenders.applicants', [$posting->tender_id, $posting->id] + $request->only('status'));
         }
@@ -248,7 +248,7 @@ class CompanyDashboardController extends Controller
     /** Applicants of one Tender Proyek position: owner only, anything else is a 404 (like every tender route). */
     public function tenderApplicants(Request $request, Tender $tender, int $position): View
     {
-        abort_unless($tender->company_id === $request->user()->company?->id, 404);
+        abort_unless($tender->company_id === $request->user()->currentCompany()?->id, 404);
         $job = $tender->positions()->whereKey($position)->firstOrFail();
         $job->setRelation('tender', $tender);
 
@@ -280,7 +280,7 @@ class CompanyDashboardController extends Controller
 
     public function updateApplication(Request $request, JobApplication $application): RedirectResponse
     {
-        abort_unless($application->jobPosting->company_id === $request->user()->company?->id, 403);
+        abort_unless($application->jobPosting->company_id === $request->user()->currentCompany()?->id, 403);
         abort_unless($application->companyCanChangeStatus(), 422, 'Status lamaran ini sudah final.');
 
         $data = $request->validate([
@@ -308,7 +308,7 @@ class CompanyDashboardController extends Controller
     public function offerJob(Request $request, string $type, int $id, HiringDecision $hiring): RedirectResponse
     {
         $record = HiringDecision::find($type, $id);
-        abort_unless($record->companyId() === $request->user()->company?->id, 403);
+        abort_unless($record->companyId() === $request->user()->currentCompany()?->id, 403);
 
         $data = $request->validate([
             'job_offer_position' => ['required', 'string', 'max:120'],

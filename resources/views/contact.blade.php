@@ -1,7 +1,7 @@
 <x-layouts.app title="Kontak · Kabelota">
 @php
     $user = auth()->user();
-    $senderName = $user ? ($user->isCompany() ? ($user->company?->name ?? $user->name) : $user->name) : '';
+    $senderName = $user ? ($user->isCompany() ? ($user->currentCompany()?->name ?? $user->name) : $user->name) : '';
 @endphp
 <div class="wrap kontak">
     <section class="kontak-card" aria-labelledby="kontak-h">

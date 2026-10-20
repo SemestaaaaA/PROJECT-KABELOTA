@@ -76,6 +76,7 @@ Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, da
 | Selesai | Data | Di mana diisi |
 |---|---|---|
 | [ ] | Paket yang dibeli klien (basic, standard, atau pro) | `KABELOTA_PACKAGE` (wajib di server; kosong = basic dan preflight gagal). Daftar fitur per paket: `features` di `config/kabelota.php` |
+| [ ] | Add-on yang dibeli klien (Shortlist, Bandingkan Talenta, Pencarian Tersimpan, Tim Perusahaan) | `KABELOTA_ADDONS`: kunci dipisah koma (`shortlist,compare_talents,saved_searches,company_members`) atau `*`. Kosong = tanpa add-on. Add-on tetap butuh paket minimalnya (Bandingkan dan Pencarian Tersimpan: pro). `kabelota:preflight` menampilkan add-on aktif dan memperingatkan kunci yang salah ketik |
 | [ ] | Rekening badan usaha untuk transfer pasang lowongan | `KABELOTA_BANK_NAME`, `KABELOTA_BANK_NUMBER`, `KABELOTA_BANK_HOLDER` |
 | [x] | WhatsApp admin `0895-4024-50029` dan email `kabelotaprojects@gmail.com` (bawaan di `config/kabelota.php`; tautan wa.me dibuat otomatis) | `KABELOTA_CONTACT_WHATSAPP`, `KABELOTA_CONTACT_EMAIL` |
 | [ ] | 9 isian `[kurung siku]` di Kebijakan Privasi dan Syarat Penggunaan (nama badan usaha, tanggal berlaku, jangka waktu, refund, pengadilan) + kalimat Umami, lalu ditinjau ahli hukum | `resources/views/legal/privacy.blade.php`, `terms.blade.php`. Setelah final, hapus banner draf di `components/legal-page.blade.php` |

@@ -49,6 +49,12 @@ class GuestTenderPrivacyTest extends TestCase
             $this->assertStringNotContainsString($title, $html, $title);
         }
         $this->assertDoesNotMatchRegularExpression('/Rp\s?\d/', $html);
+
+        // The guest card matches a lowongan card at most: title, company, city, closing date. No project name, headcount or progress.
+        foreach (['Proyek Atas', 'tcd-total', 'tcd-groups', 'tcd-progress', 'data-progress', 'tender-pub-project', 'grp-pill', 'dalam 1 posisi', 'Orang terisi'] as $leak) {
+            $this->assertStringNotContainsString($leak, $html, $leak);
+        }
+        $this->assertStringContainsString('Tender Atas 1', $html);
     }
 
     public function test_guest_cannot_probe_hidden_tender_data_through_filters(): void
@@ -98,6 +104,7 @@ class GuestTenderPrivacyTest extends TestCase
 
         $html = $this->actingAs($talent)->get('/tender?kelompok=pendukung')->assertOk()->assertSee('name="bidang"', false)->getContent();
         $this->assertStringContainsString('Tender Tertua Rahasia Bendungan Besar', $html);
+        $this->actingAs($talent)->get('/tender')->assertOk()->assertSee('tender-pub-project', false)->assertSee('tcd-groups', false);
         $this->actingAs($talent)->get('/tender?q=Kalukku')->assertOk()->assertSee('Tender Tertua Rahasia Bendungan Besar');
         $this->actingAs($talent)->get(route('tenders.show', $hidden))->assertOk()->assertSee('Posisi yang dibuka')->assertSee('Ahli Geoteknik')->assertSee('Uraian proyek rahasia');
         $this->actingAs($this->hrd())->get(route('tenders.show', $hidden))->assertOk();

@@ -75,6 +75,7 @@ Satu repo, tiga branch. Link demo yang sudah disebar tidak ikut berubah saat pen
 - Email: `MAIL_MAILER=brevo` + `BREVO_API_KEY` (HTTPS, aman untuk Railway), atau SMTP biasa di VPS.
 - Alert ke `KABELOTA_OPS_EMAIL` saat job gagal atau backup bermasalah.
 - Paket klien lewat `KABELOTA_PACKAGE` (`basic` < `standard` < `pro`). Tanpa variabel ini aplikasi memakai `pro` hanya di lokal dan tes, di server lain `basic`, dan `kabelota:preflight` gagal di produksi sampai paketnya diisi. Fitur di luar paket tidak tampil: menu hilang, rute 404, markup tidak dirender. Cek di kode dengan `App\Support\Package::has('kunci')`, di Blade dengan `@feature('kunci') ... @endfeature`, di rute dengan middleware `feature:kunci`. Daftar fitur: `features` di `config/kabelota.php`.
+- Add-on (dijual per klien) lewat `KABELOTA_ADDONS`: daftar kunci dipisah koma atau `*` untuk semua (`shortlist`, `compare_talents`, `saved_searches`, `company_members`). Di `config/kabelota.php` add-on ditulis `['tier' => 'standard', 'addon' => true]`: `Package::has()` hanya benar bila paket memenuhi tier dan kunci ada di daftar. Tanpa variabel ini: semua add-on di lokal dan tes, tidak ada di server lain. `kabelota:preflight` menampilkan add-on aktif dan memperingatkan kunci tak dikenal.
 - CI GitHub Actions menjalankan semua tes di SQLite dan MySQL setiap push.
 
 ## Bagikan link demo (Cloudflare Tunnel)

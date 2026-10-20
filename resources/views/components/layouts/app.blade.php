@@ -129,8 +129,10 @@
                             <a role="menuitem" href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
                             <a role="menuitem" href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                             <a role="menuitem" href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
+                            @if ($me->isCompanyOwner())
                             <a role="menuitem" href="{{ route('company.profile') }}"><i class="ph ph-buildings" aria-hidden="true"></i> Profil perusahaan
                                 @unless ($me->isVerifiedCompany())<span class="count warn">!</span>@endunless</a>
+                            @endif
                         @elseif ($me->isAdmin())
                             <a role="menuitem" href="/admin"><i class="ph ph-gauge" aria-hidden="true"></i> Panel admin</a>
                         @endif
@@ -187,7 +189,9 @@
                         <a href="{{ route('company.offers') }}"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> Tawaran terkirim</a>
                         <a href="{{ route('company.hired') }}"><i class="ph ph-user-check" aria-hidden="true"></i> Talenta direkrut</a>
                         <a href="{{ route('jobs.posting.create') }}"><i class="ph ph-plus" aria-hidden="true"></i> Pasang lowongan</a>
+                        @if ($me->isCompanyOwner())
                         <a href="{{ route('company.profile') }}"><i class="ph ph-identification-card" aria-hidden="true"></i> Profil perusahaan @unless ($me->isVerifiedCompany())<span class="count warn">!</span>@endunless</a>
+                        @endif
                     @elseif ($me->isAdmin())
                         <a href="/admin"><i class="ph ph-gauge" aria-hidden="true"></i> Panel admin</a>
                     @endif

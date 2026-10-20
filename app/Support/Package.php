@@ -8,6 +8,7 @@ use InvalidArgumentException;
  * Which features this client instance bought (config kabelota.package, env KABELOTA_PACKAGE). A feature outside
  * the package is absent, not shown as locked: views wrap it in @feature, routes use the `feature:<key>` middleware
  * (404), Filament hides it through canAccess()/visible(). Read on every call, so config()->set() switches it in tests.
+ * Add-ons (['tier' => ..., 'addon' => true]) also need their key in KABELOTA_ADDONS (config kabelota.addons).
  */
 class Package
 {
@@ -41,7 +42,8 @@ class Package
      */
     public static function has(string $feature): bool
     {
-        $minimum = config('kabelota.features.'.$feature);
+        $entry = config('kabelota.features.'.$feature);
+        $minimum = is_array($entry) ? ($entry['tier'] ?? null) : $entry;
         $rank = is_string($minimum) ? array_search($minimum, self::TIERS, true) : false;
 
         if ($rank === false) {
@@ -52,7 +54,50 @@ class Package
             return false;
         }
 
-        return array_search(self::current(), self::TIERS, true) >= $rank;
+        if (array_search(self::current(), self::TIERS, true) < $rank) {
+            return false;
+        }
+
+        return ! self::isAddon($feature) || self::addonEnabled($feature);
+    }
+
+    /** Feature keys sold separately (entries written as ['tier' => ..., 'addon' => true]). */
+    public static function addonKeys(): array
+    {
+        return array_keys(array_filter((array) config('kabelota.features'), fn ($entry) => is_array($entry) && ! empty($entry['addon'])));
+    }
+
+    public static function isAddon(string $feature): bool
+    {
+        return in_array($feature, self::addonKeys(), true);
+    }
+
+    /** Add-ons listed in KABELOTA_ADDONS ("*" = all). Their tier is checked separately by has(). */
+    public static function enabledAddons(): array
+    {
+        $listed = self::listedAddons();
+
+        return in_array('*', $listed, true) ? self::addonKeys() : array_values(array_intersect(self::addonKeys(), $listed));
+    }
+
+    /** KABELOTA_ADDONS entries that are not an add-on key (typos; kabelota:preflight warns). */
+    public static function unknownAddons(): array
+    {
+        return array_values(array_diff(self::listedAddons(), [...self::addonKeys(), '*']));
+    }
+
+    private static function addonEnabled(string $feature): bool
+    {
+        return in_array($feature, self::enabledAddons(), true);
+    }
+
+    /** @return list<string> */
+    private static function listedAddons(): array
+    {
+        $addons = config('kabelota.addons');
+        $addons = is_string($addons) ? explode(',', $addons) : (array) $addons;
+
+        return array_values(array_filter(array_map(fn ($key) => strtolower(trim((string) $key)), $addons)));
     }
 
     private static function configured(): string
