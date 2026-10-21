@@ -4,6 +4,7 @@
     <div class="page-h">
         <h1>Tender Proyek</h1>
         <p>Proyek besar yang mencari banyak tenaga sekaligus. Pilih posisi yang sesuai, lalu lamar per posisi. Gratis untuk talenta.</p>
+        <x-board-create-actions active="tender" />
     </div>
     <x-board-tabs active="tender" />
     <form method="get" action="{{ route('tenders.index') }}" @class(['tender-filters', 'is-guest' => auth()->guest()]) role="search" aria-label="Saring tender" x-data @change="$el.requestSubmit()">

@@ -138,9 +138,15 @@ class ProductionReadinessTest extends TestCase
 
     public function test_preflight_blocks_launch_with_placeholder_settings(): void
     {
+        config(['kabelota.bank' => ['name' => 'Bank Mandiri', 'number' => '000-00-0000000-0', 'holder' => 'Kabelota (placeholder)']]);
         $this->artisan('kabelota:preflight')
             ->expectsOutputToContain('APP_ENV=testing')
             ->expectsOutputToContain('Rekening pembayaran masih placeholder')
             ->assertFailed();
+    }
+
+    public function test_preflight_accepts_the_built_in_real_account(): void
+    {
+        $this->artisan('kabelota:preflight')->expectsOutputToContain('Rekening: Bank Sulteng')->assertFailed();
     }
 }

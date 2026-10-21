@@ -73,9 +73,9 @@ Service → **Settings → Deploy → Serverless** → aktifkan, lalu **Redeploy
 ## 7. Email lewat Brevo (gratis 300 email/hari)
 
 1. Daftar di **brevo.com**.
-2. **Senders → Add a sender**: pakai `kabelotaprojects@gmail.com`, lalu klik link verifikasi di Gmail itu.
+2. **Senders → Add a sender**: pakai `kabelota.treasure@gmail.com`, lalu klik link verifikasi di Gmail itu.
 3. **SMTP & API → API Keys → Generate a new API key** (diawali `xkeysib-`).
-4. Di Variables service: isi `BREVO_API_KEY` dan `MAIL_FROM_ADDRESS=kabelotaprojects@gmail.com` (Gmail yang sudah diverifikasi). `MAIL_MAILER` sudah `brevo`.
+4. Di Variables service: isi `BREVO_API_KEY` dan `MAIL_FROM_ADDRESS=kabelota.treasure@gmail.com` (Gmail yang sudah diverifikasi). `MAIL_MAILER` sudah `brevo`.
 5. Tes: daftar akun baru di link Railway. Email verifikasi harus masuk (cek folder spam).
 
 ## 8. Google Form QA

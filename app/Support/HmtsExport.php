@@ -8,7 +8,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * CSV of alumni for the HMTS alumni records. Only visible alumni; never documents or the SKK number.
- * Email and phone only when kabelota.hmts_export_contacts is on, and then only for talents who consented.
+ * Email and phone only when kabelota.hmts_export_contacts is on (default on), the admin ticks the toggle for that export,
+ * and then only for talents who consented.
  */
 class HmtsExport
 {

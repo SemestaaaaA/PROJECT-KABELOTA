@@ -3,6 +3,7 @@
     <div class="page-h">
         <h1>Lowongan</h1>
         <p>Lowongan dari perusahaan konstruksi dan konsultan di Sulawesi Tengah. Melamar gratis untuk talenta.</p>
+        <x-board-create-actions active="lowongan" />
     </div>
     @feature('war_tender')<x-board-tabs active="lowongan" :tender-count="$tenderCount" />@endfeature
     <form method="get" action="{{ route('jobs.index') }}" class="toolbar" style="margin-top:24px;justify-content:flex-start" x-data @change="$el.requestSubmit()">
