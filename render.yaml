@@ -1,0 +1,84 @@
+# Render Blueprint: satu service Docker (web + queue worker + scheduler dalam satu kontainer, lihat deploy/railway/start.sh).
+# Panduan: deploy/PANDUAN-RENDER.md. Rahasia (sync: false) diisi di dashboard Render, tidak pernah ditulis di berkas ini.
+services:
+  - type: web
+    name: kabelota
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    branch: main
+    autoDeploy: true
+    # starter = selalu menyala dan boleh memasang disk. Paket free tidak bisa disk (data dan unggahan hilang tiap deploy).
+    plan: starter
+    healthCheckPath: /up
+    disk:
+      name: kabelota-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: APP_NAME
+        value: Kabelota
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: id
+      - key: APP_FALLBACK_LOCALE
+        value: en
+      - key: APP_FAKER_LOCALE
+        value: id_ID
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: DATA_DIR
+        value: /data
+      - key: BACKUP_DISK
+        value: backups
+      - key: MAIL_MAILER
+        value: brevo
+      - key: MAIL_FROM_ADDRESS
+        value: kabelota.treasure@gmail.com
+      - key: MAIL_FROM_NAME
+        value: Kabelota
+      - key: KABELOTA_DEMO
+        value: "false"
+      - key: KABELOTA_PACKAGE
+        value: pro
+      - key: KABELOTA_ADDONS
+        value: ""
+      - key: KABELOTA_QUICK_LOGIN
+        value: "false"
+      - key: KABELOTA_ADMIN_EMAIL
+        value: kabelota.treasure@gmail.com
+      - key: KABELOTA_OPS_EMAIL
+        value: kabelota.treasure@gmail.com
+      - key: KABELOTA_CONTACT_EMAIL
+        value: kabelota.treasure@gmail.com
+      - key: KABELOTA_CONTACT_WHATSAPP
+        value: 0895-4024-50029
+      - key: KABELOTA_BANK_NAME
+        value: Bank Sulteng
+      - key: KABELOTA_BANK_NUMBER
+        value: "0010201265690"
+      - key: KABELOTA_BANK_HOLDER
+        value: HMTS FT UNTAD
+      # Diisi sendiri di dashboard (Environment). Jangan isi di sini.
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: KABELOTA_ADMIN_PASSWORD
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
