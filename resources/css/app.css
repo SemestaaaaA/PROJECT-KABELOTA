@@ -2019,3 +2019,13 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .bank-zoom-card img { width: 100%; height: auto; max-height: 70dvh; object-fit: contain; }
 .bank-zoom-act { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .bank-copy { transition: none; } }
+
+/* ---- Quick create buttons in the /lowongan and /tender header: full width on phones, a row from 600px. ---- */
+.board-create { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.board-create-btn { min-height: 44px; width: 100%; }
+.board-create-hint { margin: 0; max-width: 60ch; }
+@media (min-width: 600px) {
+  .board-create { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .board-create-btn { width: auto; }
+  .board-create-hint { flex-basis: 100%; }
+}
