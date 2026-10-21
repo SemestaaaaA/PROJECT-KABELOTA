@@ -21,7 +21,7 @@ class AdminContactTest extends TestCase
         $this->assertSame('kabelotaprojects@gmail.com', config('kabelota.ops_email'));
         $this->assertSame('kabelota.treasure@gmail.com', config('kabelota.contact.email'));
         $this->assertSame('kabelotaprojects@gmail.com', config('backup.notifications.mail.to'));
-        $this->assertSame('kabelotaprojects@gmail.com', config('mail.from.address'));
+        $this->assertSame('kabelota.treasure@gmail.com', config('mail.from.address'));
         $this->assertSame('0895-4024-50029', config('kabelota.contact.whatsapp'));
         $this->assertSame('https://wa.me/62895402450029', config('kabelota.contact.whatsapp_url'));
     }

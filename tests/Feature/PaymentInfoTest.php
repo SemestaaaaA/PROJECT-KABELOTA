@@ -186,13 +186,29 @@ class PaymentInfoTest extends TestCase
         $this->assertStringContainsString('Tulis kode invoice di berita transfer', $html);
     }
 
-    public function test_dashboard_lists_setup_until_real_details_are_saved(): void
+    public function test_built_in_defaults_are_the_real_hmts_account(): void
     {
+        $this->assertSame(['name' => 'Bank Sulteng', 'number' => '0010201265690', 'holder' => 'HMTS FT UNTAD'], PaymentInfo::accounts()[0]);
+        $this->assertFalse(PaymentInfo::needsSetup());
+        Livewire::actingAs($this->admin())->test(ActionQueue::class)->assertDontSee('Atur rekening pembayaran');
+    }
+
+    public function test_dashboard_lists_setup_when_nothing_real_is_configured(): void
+    {
+        config(['kabelota.bank' => ['name' => '', 'number' => '', 'holder' => '']]);
+        PaymentInfo::flush();
         $this->assertTrue(PaymentInfo::needsSetup());
         Livewire::actingAs($this->admin())->test(ActionQueue::class)->assertSee('Atur rekening pembayaran')->assertSee('rekening-pembayaran');
 
         PaymentInfo::save(['bank_name' => 'BCA', 'bank_number' => '123', 'bank_holder' => 'PT Uji'], $this->admin());
         $this->assertFalse(PaymentInfo::needsSetup());
         Livewire::actingAs($this->admin())->test(ActionQueue::class)->assertDontSee('Atur rekening pembayaran');
+    }
+
+    public function test_old_placeholder_values_still_count_as_setup_needed(): void
+    {
+        config(['kabelota.bank' => ['name' => 'Bank Mandiri', 'number' => '000-00-0000000-0', 'holder' => 'Kabelota (placeholder)']]);
+        PaymentInfo::flush();
+        $this->assertTrue(PaymentInfo::needsSetup());
     }
 }

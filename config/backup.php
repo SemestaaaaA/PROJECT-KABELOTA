@@ -237,7 +237,7 @@ return [
             'to' => env('KABELOTA_OPS_EMAIL') ?: 'kabelotaprojects@gmail.com',
 
             'from' => [
-                'address' => env('MAIL_FROM_ADDRESS') ?: 'kabelotaprojects@gmail.com',
+                'address' => env('MAIL_FROM_ADDRESS') ?: 'kabelota.treasure@gmail.com',
                 'name' => env('MAIL_FROM_NAME', 'Kabelota'),
             ],
         ],

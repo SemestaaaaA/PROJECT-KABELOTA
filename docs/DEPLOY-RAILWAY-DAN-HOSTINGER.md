@@ -29,8 +29,9 @@ Tambahkan bila belum ada (nilai contoh; sesuaikan):
 | `KABELOTA_ADDONS` | kosong (default) | isi daftar add-on hanya bila klien membelinya |
 | `KABELOTA_CONTACT_EMAIL` | `kabelota.treasure@gmail.com` | tampil di Kontak dan footer |
 | `KABELOTA_SOCIAL_TIKTOK` `_YOUTUBE` `_LINKEDIN` `_FACEBOOK` `_X` | URL `https://...` | opsional; ikon baru tampil bila diisi |
-| `KABELOTA_HMTS_EXPORT_CONTACTS` | `false` | biarkan false sampai HMTS menjawab |
-| `MAIL_FROM_ADDRESS` | alamat yang **sudah diverifikasi di Brevo** | lihat 1.4 |
+| `KABELOTA_HMTS_EXPORT_CONTACTS` | `true` (bawaan) | email dan telepon boleh ikut ekspor alumni HMTS, hanya yang setuju dan bila admin mencentang saat ekspor; `false` mematikan |
+| `KABELOTA_BANK_NAME` `_NUMBER` `_HOLDER` | `Bank Sulteng` `0010201265690` `HMTS FT UNTAD` | rekening transfer (bawaan sama; tampil ke pembayar) |
+| `MAIL_FROM_ADDRESS` | `kabelota.treasure@gmail.com` | **wajib sudah diverifikasi di Brevo**: Senders → Add a sender, lalu buka kotak masuk Gmail itu dan klik tautan verifikasinya. Tanpa itu email tidak terkirim. Lihat 1.4 |
 
 Jangan ubah: `APP_KEY`, `KABELOTA_ADMIN_PASSWORD`, `BREVO_API_KEY`. Untuk demo di depan klien biarkan `KABELOTA_QUICK_LOGIN` sesuai kebutuhan, tetapi **wajib `false` saat launch**.
 
@@ -170,7 +171,7 @@ Email, pilih satu:
 - **Brevo API** (aman dari batas SMTP): `MAIL_MAILER=brevo`, `BREVO_API_KEY=...`, `MAIL_FROM_ADDRESS=` sender terverifikasi.
 - **Mailbox Hostinger** (mis. `halo@kabelota.tech`): `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, `MAIL_SCHEME=smtps`, `MAIL_USERNAME` dan `MAIL_FROM_ADDRESS` = alamat mailbox, `MAIL_PASSWORD`. **[cek]** host dan port di hPanel → Emails → Connect apps & devices. SPF/DKIM untuk `kabelota.tech` diatur Hostinger otomatis bila DNS-nya di Hostinger.
 
-Opsional: `KABELOTA_SOCIAL_*`, `KABELOTA_HMTS_EXPORT_CONTACTS=false`.
+Opsional: `KABELOTA_SOCIAL_*`, `KABELOTA_HMTS_EXPORT_CONTACTS=false` (mematikan kontak di ekspor alumni).
 
 ### 2.6 Inisialisasi (sekali)
 
@@ -221,5 +222,5 @@ Sama seperti 1.4 (nomor 1–4), ditambah: `https://kabelota.tech` redirect HTTPS
 
 - Isi `KABELOTA_SOCIAL_*` bila akunnya sudah ada; ganti 6 testimoni contoh dengan testimoni asli.
 - Sambungkan Umami (`UMAMI_*`) bila dipakai.
-- Tanyakan ke HMTS kebutuhan kolom kontak sebelum mengaktifkan `KABELOTA_HMTS_EXPORT_CONTACTS`.
+- Kolom kontak di ekspor alumni HMTS sudah disetujui pemilik (bawaan aktif, per ekspor dipilih admin, hanya yang setuju).
 - Catat tanggal perpanjangan Hostinger (paket promo 48 bulan, perpanjangan Rp121.900/bln sesuai penawaran) dan domain.

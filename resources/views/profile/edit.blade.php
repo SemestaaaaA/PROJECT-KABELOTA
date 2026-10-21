@@ -459,7 +459,7 @@
                     <ul>
                         <li><b>Tampil di profil</b> untuk perusahaan yang sudah masuk: nama, foto, pendidikan, keahlian, dan SKK (tanpa gambar barcode). Tamu hanya melihat kartu ringkas tanpa foto.</li>
                         <li><b>Dibuka setelah Anda menerima tawaran:</b> nomor HP, email, dan dokumen (CV, transkrip).</li>
-                        <li><b>Pendataan alumni HMTS (opsional):</b> hanya bila Anda mencentangnya, nama, tahun lulus, konsentrasi, serta status dan jabatan HMTS dibagikan ke pendataan alumni Himpunan Mahasiswa Teknik Sipil. Tanpa email, nomor HP, dan dokumen.</li>
+                        <li><b>Pendataan alumni HMTS (opsional):</b> hanya bila Anda mencentangnya, nama, tahun lulus, konsentrasi, serta status dan jabatan HMTS dibagikan ke pendataan alumni Himpunan Mahasiswa Teknik Sipil. Email dan nomor HP boleh ikut dalam data itu bila Anda mencentangnya; dokumen dan nomor SKK tidak pernah ikut.</li>
                         <li><b>Hak Anda:</b> menarik persetujuan, menghapus akun, dan mengunduh data Anda kapan saja di <a class="textlink" href="{{ route('account') }}">Pengaturan akun</a>. Rinciannya di <a class="textlink" href="{{ route('privacy') }}">Kebijakan Privasi</a>.</li>
                     </ul>
                 </details>
@@ -467,7 +467,7 @@
             <div x-show="type === 'alumni'" x-cloak>
                 <input type="hidden" name="hmts_share_consent" value="0">
                 <label class="consent"><input type="checkbox" name="hmts_share_consent" value="1" @checked(old('hmts_share_consent', $t?->hmts_share_consent)) aria-describedby="p-hmts-share-h"> Izinkan data ini masuk pendataan alumni HMTS <span class="demo-note">(opsional)</span></label>
-                <span class="demo-note" id="p-hmts-share-h">Nama, tahun lulus, konsentrasi, serta status dan jabatan HMTS Anda dibagikan ke pendataan alumni Himpunan Mahasiswa Teknik Sipil. Email dan nomor HP tidak ikut. Boleh dikosongkan; profil tetap tersimpan, dan Anda bisa mencabutnya kapan saja.</span>
+                <span class="demo-note" id="p-hmts-share-h">Nama, tahun lulus, konsentrasi, serta status dan jabatan HMTS Anda dibagikan ke pendataan alumni Himpunan Mahasiswa Teknik Sipil. Email dan nomor HP Anda juga dapat ikut dalam pendataan itu, hanya bila Anda mencentang izin ini. Boleh dikosongkan; profil tetap tersimpan, dan Anda bisa mencabutnya kapan saja.</span>
             </div>
             @error('consent')<span class="err">{{ $message }}</span>@enderror
         </div>

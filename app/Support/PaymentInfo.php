@@ -142,7 +142,7 @@ class PaymentInfo
         return self::accounts() !== [] || self::qrisUrl() !== null;
     }
 
-    /** The admin still has to act: nothing to show payers, or only the placeholder values from config. */
+    /** The admin still has to act: nothing to show payers, or only the old placeholder values (the built-in defaults are the real account). */
     public static function needsSetup(): bool
     {
         if (! self::configured()) {

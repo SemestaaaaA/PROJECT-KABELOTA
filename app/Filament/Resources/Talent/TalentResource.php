@@ -252,7 +252,7 @@ class TalentResource extends Resource
             ->headerActions([
                 Action::make('ekspor_hmts')->label('Ekspor alumni HMTS (CSV)')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                     ->modalHeading('Ekspor alumni HMTS (CSV)')
-                    ->modalDescription('Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Tanpa dokumen dan gambar barcode SKK.')
+                    ->modalDescription('Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Email dan telepon ikut hanya bila dicentang dan alumni setuju. Tanpa dokumen dan gambar barcode SKK.')
                     ->modalSubmitActionLabel('Unduh CSV')
                     ->schema([
                         Toggle::make('only_consent')->label('Hanya yang setuju dibagikan')->default(true)->live()

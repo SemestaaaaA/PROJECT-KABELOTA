@@ -204,8 +204,9 @@ return [
         'pasif' => 'Pasif',
     ],
 
-    // Email and phone in the HMTS alumni CSV export stay off until HMTS confirms it needs them (docs/sinkron-alumni-hmts.md).
-    'hmts_export_contacts' => (bool) env('KABELOTA_HMTS_EXPORT_CONTACTS', false),
+    // Email and phone may be added to the HMTS alumni CSV export (approved by the owner; only consenting talents, and the
+    // admin ticks the toggle per export). Set KABELOTA_HMTS_EXPORT_CONTACTS=false to switch it off (docs/sinkron-alumni-hmts.md).
+    'hmts_export_contacts' => (bool) env('KABELOTA_HMTS_EXPORT_CONTACTS', true),
 
     'upload' => ['photo_kb' => 5120, 'document_kb' => 3072],
 
@@ -227,11 +228,12 @@ return [
         'Teknik Geodesi',
     ],
 
-    // Transfer account shown in the posting flow. The defaults are placeholders; set the real account in .env.
+    // Transfer account shown in the posting flow (shown to payers, not secret). Defaults are the real HMTS FT UNTAD
+    // account; env overrides them and the admin page (Atur rekening pembayaran) overrides both.
     'bank' => [
-        'name' => env('KABELOTA_BANK_NAME', 'Bank Mandiri'),
-        'number' => env('KABELOTA_BANK_NUMBER', '000-00-0000000-0'),
-        'holder' => env('KABELOTA_BANK_HOLDER', 'Kabelota (placeholder)'),
+        'name' => env('KABELOTA_BANK_NAME', 'Bank Sulteng'),
+        'number' => env('KABELOTA_BANK_NUMBER', '0010201265690'),
+        'holder' => env('KABELOTA_BANK_HOLDER', 'HMTS FT UNTAD'),
     ],
 
     'contact' => [

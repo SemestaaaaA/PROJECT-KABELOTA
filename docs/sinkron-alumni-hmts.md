@@ -3,7 +3,7 @@
 Dokumen desain. Belum ada kode untuk fase 2.
 
 ## Fase 1 (sudah ada): CSV manual
-Admin: Talenta > "Ekspor alumni HMTS (CSV)". Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Bawaan hanya alumni yang mencentang "Izinkan data ini masuk pendataan alumni HMTS" (`talents.hmts_share_consent`). Tanpa dokumen dan nomor SKK. Email dan telepon mati; hidupkan dengan `KABELOTA_HMTS_EXPORT_CONTACTS=true` bila HMTS memang butuh (tetap hanya yang setuju). Setiap ekspor tercatat di log aktivitas admin. Cukup bila pendataan hanya beberapa kali setahun.
+Admin: Talenta > "Ekspor alumni HMTS (CSV)". Hanya alumni yang profilnya tampil. Kolom: Nama, Tahun lulus, Konsentrasi, Status keanggotaan, Jabatan HMTS. Bawaan hanya alumni yang mencentang "Izinkan data ini masuk pendataan alumni HMTS" (`talents.hmts_share_consent`). Tanpa dokumen dan nomor SKK. Email dan telepon boleh ikut (disetujui pemilik; bawaan aktif, `KABELOTA_HMTS_EXPORT_CONTACTS=false` mematikannya). Di jendela ekspor admin mencentang "Sertakan email dan telepon" setiap kali, bawaannya mati, dan hanya talenta yang setuju yang ikut. Ekspor dengan kontak diberi catatan di log aktivitas admin. Setiap ekspor tercatat di log aktivitas admin. Cukup bila pendataan hanya beberapa kali setahun.
 
 ## Fase 2 (disarankan): web HMTS menarik (pull)
 `GET /api/hmts/alumni?updated_since=<ISO8601>`, baca-saja.

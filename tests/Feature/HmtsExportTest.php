@@ -35,8 +35,21 @@ class HmtsExportTest extends TestCase
         return Talent::factory()->create($attrs + ['type' => 'alumni', 'is_visible' => true, 'hmts_share_consent' => true]);
     }
 
+    public function test_contacts_config_defaults_on_but_form_toggle_is_off(): void
+    {
+        $this->assertTrue(config('kabelota.hmts_export_contacts'));
+        $this->alumnus(['name' => 'Sari Uji', 'email' => 'sari@contoh.id', 'phone' => '0812']);
+
+        $body = $this->decoded([]); // toggle left at its form default
+        $this->assertStringNotContainsString('sari@contoh.id', $body);
+
+        $this->assertStringContainsString('sari@contoh.id', $this->decoded(['contacts' => true]));
+        $this->assertDatabaseHas('admin_activities', ['action' => 'hmts_exported', 'description' => '1 alumni (dengan kontak)']);
+    }
+
     public function test_columns_are_exact_and_contacts_stay_out_by_default(): void
     {
+        config(['kabelota.hmts_export_contacts' => false]);
         $this->alumnus(['name' => 'Sari Uji', 'graduation_year' => 2018, 'concentration' => 'Struktur', 'hmts_status' => 'pengurus', 'hmts_position' => 'Ketua', 'email' => 'sari@contoh.id', 'phone' => '0812']);
 
         $body = $this->decoded(['contacts' => true]);

@@ -32,10 +32,10 @@ Semua baris **GAGAL** harus hilang sebelum link dibagikan ke publik. Baris **CEK
 
 ## 1b. Email admin `kabelotaprojects@gmail.com`
 
-Email utama admin, pengirim email aplikasi, penerima alert, dan kontak di halaman Kontak/footer sekarang `kabelotaprojects@gmail.com` (bawaan di `config/kabelota.php`, `config/mail.php`, `config/backup.php`). WhatsApp admin `0895-4024-50029`.
+Email utama admin, penerima alert, dan pesan Kontak sekarang `kabelotaprojects@gmail.com` (bawaan di `config/kabelota.php`, `config/backup.php`); pengirim email aplikasi (`MAIL_FROM_ADDRESS`) dan email di halaman Kontak/footer `kabelota.treasure@gmail.com`. WhatsApp admin `0895-4024-50029`.
 
-- [ ] **Sandi aplikasi Gmail** (untuk SMTP Gmail di laptop/VPS). Masuk ke `kabelotaprojects@gmail.com`, aktifkan Verifikasi 2 Langkah, lalu buka myaccount.google.com/apppasswords dan buat sandi aplikasi "Kabelota". Isi di `.env` server: `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME=kabelotaprojects@gmail.com`, `MAIL_PASSWORD=` sandi aplikasi 16 huruf tanpa spasi, `MAIL_FROM_ADDRESS=kabelotaprojects@gmail.com`. Sandi aplikasi bukan sandi akun Gmail dan jangan ditaruh di repo.
-- [ ] **Brevo di Railway** (Railway memblokir SMTP). Di brevo.com: **Senders → Add a sender** `kabelotaprojects@gmail.com`, klik link verifikasi di Gmail, lalu **SMTP & API → API Keys**. Isi Variables Railway: `MAIL_MAILER=brevo`, `BREVO_API_KEY=xkeysib-...`, `MAIL_FROM_ADDRESS=kabelotaprojects@gmail.com`, `MAIL_FROM_NAME=Kabelota`, `KABELOTA_OPS_EMAIL=kabelotaprojects@gmail.com`, `KABELOTA_CONTACT_EMAIL=kabelotaprojects@gmail.com`, `KABELOTA_CONTACT_WHATSAPP=0895-4024-50029`.
+- [ ] **Sandi aplikasi Gmail** (untuk SMTP Gmail di laptop/VPS). Masuk ke `kabelota.treasure@gmail.com`, aktifkan Verifikasi 2 Langkah, lalu buka myaccount.google.com/apppasswords dan buat sandi aplikasi "Kabelota". Isi di `.env` server: `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME=kabelota.treasure@gmail.com`, `MAIL_PASSWORD=` sandi aplikasi 16 huruf tanpa spasi, `MAIL_FROM_ADDRESS=kabelota.treasure@gmail.com`. Sandi aplikasi bukan sandi akun Gmail dan jangan ditaruh di repo.
+- [ ] **Brevo di Railway** (Railway memblokir SMTP). Di brevo.com: **Senders → Add a sender** `kabelota.treasure@gmail.com`, klik link verifikasi di Gmail, lalu **SMTP & API → API Keys**. Isi Variables Railway: `MAIL_MAILER=brevo`, `BREVO_API_KEY=xkeysib-...`, `MAIL_FROM_ADDRESS=kabelota.treasure@gmail.com`, `MAIL_FROM_NAME=Kabelota`, `KABELOTA_OPS_EMAIL=kabelotaprojects@gmail.com`, `KABELOTA_CONTACT_EMAIL=kabelotaprojects@gmail.com`, `KABELOTA_CONTACT_WHATSAPP=0895-4024-50029`.
 - [ ] **Pindahkan akun admin yang sudah ada.** ProductionSeeder tidak menimpa admin lama, jadi server yang adminnya masih `admin@kabelota.id` perlu perintah ini (lewat `railway ssh`, atau di VPS dari folder app):
 
   ```bash
@@ -77,7 +77,7 @@ Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, da
 |---|---|---|
 | [ ] | Paket yang dibeli klien (basic, standard, atau pro) | `KABELOTA_PACKAGE` (wajib di server; kosong = basic dan preflight gagal). Daftar fitur per paket: `features` di `config/kabelota.php` |
 | [ ] | Add-on yang dibeli klien (Shortlist, Bandingkan Talenta, Pencarian Tersimpan, Tim Perusahaan) | `KABELOTA_ADDONS`: kunci dipisah koma (`shortlist,compare_talents,saved_searches,company_members`) atau `*`. Kosong = tanpa add-on. Add-on tetap butuh paket minimalnya (Bandingkan dan Pencarian Tersimpan: pro). `kabelota:preflight` menampilkan add-on aktif dan memperingatkan kunci yang salah ketik |
-| [ ] | Rekening badan usaha untuk transfer pasang lowongan | `KABELOTA_BANK_NAME`, `KABELOTA_BANK_NUMBER`, `KABELOTA_BANK_HOLDER` |
+| [x] | Rekening transfer: Bank Sulteng 0010201265690 a.n. HMTS FT UNTAD (bawaan di `config/kabelota.php`; tampil ke pembayar, bukan rahasia). Bisa diganti lewat env atau halaman admin Atur rekening pembayaran | `KABELOTA_BANK_NAME`, `KABELOTA_BANK_NUMBER`, `KABELOTA_BANK_HOLDER` |
 | [x] | WhatsApp admin `0895-4024-50029` dan email `kabelotaprojects@gmail.com` (bawaan di `config/kabelota.php`; tautan wa.me dibuat otomatis) | `KABELOTA_CONTACT_WHATSAPP`, `KABELOTA_CONTACT_EMAIL` |
 | [ ] | 9 isian `[kurung siku]` di Kebijakan Privasi dan Syarat Penggunaan (nama badan usaha, tanggal berlaku, jangka waktu, refund, pengadilan) + kalimat Umami, lalu ditinjau ahli hukum | `resources/views/legal/privacy.blade.php`, `terms.blade.php`. Setelah final, hapus banner draf di `components/legal-page.blade.php` |
 | [ ] | Foto asli untuk beranda dan halaman lain + izin pakai logo UNTAD dan HMTS | Taruh di `public/images`, lalu ubah `photos` di `config/kabelota.php` |
@@ -98,7 +98,7 @@ Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, da
 |---|---|---|
 | [ ] | Railway **Hobby** (US$5/bulan, perlu kartu; Jenius biasanya diterima) + service `kabelota-prod` dari branch `main`. Data asli tidak boleh di akun Trial karena volume Trial dihapus setelah kreditnya habis | [railway/variables.production.env](../deploy/railway/variables.production.env) |
 | [ ] | Beli domain (mis. `kabelota.id`), arahkan ke Railway: Settings → Networking → Custom Domain. HTTPS otomatis | `APP_URL` |
-| [ ] | Brevo: verifikasi `kabelotaprojects@gmail.com` sebagai pengirim (sekarang). Nanti setelah punya domain, verifikasi domain (SPF + DKIM) supaya bisa mengirim dari alamat domain tanpa masuk spam | `BREVO_API_KEY`, `MAIL_FROM_ADDRESS` |
+| [ ] | Brevo: verifikasi `kabelota.treasure@gmail.com` sebagai pengirim (sekarang). Nanti setelah punya domain, verifikasi domain (SPF + DKIM) supaya bisa mengirim dari alamat domain tanpa masuk spam | `BREVO_API_KEY`, `MAIL_FROM_ADDRESS` |
 | [x] | Email yang benar-benar dibaca admin, untuk alert dan pesan Kontak: `kabelotaprojects@gmail.com` (bawaan) | `KABELOTA_OPS_EMAIL` |
 | [ ] | Backup di luar server: bucket Cloudflare R2 (gratis 10 GB). Isi kredensial, lalu `BACKUP_DISK=backups,s3` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_BUCKET`, `AWS_ENDPOINT`, `AWS_DEFAULT_REGION=auto` |
 | [ ] | Umami untuk domain produksi (bagian 2) | `UMAMI_HOST`, `UMAMI_WEBSITE_ID`, `UMAMI_SHARE_URL` |
