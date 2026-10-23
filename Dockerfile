@@ -21,6 +21,11 @@ RUN install-php-extensions pdo_mysql pdo_sqlite gd intl zip bcmath pcntl opcache
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf 'upload_max_filesize=8M\npost_max_size=20M\nmemory_limit=256M\nexpose_php=Off\n' > "$PHP_INI_DIR/conf.d/99-kabelota.ini"
 
+# Pengaman keamanan: PHP2Shell (CVE-2026-109618/109619) ditambal di PHP 8.4.27. Build gagal bila image dasar lebih lama
+# (mis. cache mesin build), supaya versi rentan tidak pernah berjalan. Naikkan angkanya bila ada rilis keamanan berikutnya.
+RUN php -r 'exit(version_compare(PHP_VERSION, "8.4.27", ">=") ? 0 : 1);' \
+    || (echo "PHP $(php -r 'echo PHP_VERSION;') terlalu lama: butuh >= 8.4.27 (patch PHP2Shell). Bangun ulang tanpa cache." && exit 1)
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
