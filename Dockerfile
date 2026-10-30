@@ -1,6 +1,12 @@
 # Kabelota for Railway (or any Docker host). One container runs the web server,
 # the queue worker and the scheduler; uploads + SQLite live on a volume at /data.
 
+# 0) Composer vendor (theme.css imports vendor/filament/filament CSS, so the asset build needs it)
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress --ignore-platform-reqs
+
 # 1) Front-end assets (Tailwind, Alpine, self-hosted fonts)
 FROM node:22-bookworm-slim AS assets
 WORKDIR /app
@@ -9,6 +15,7 @@ RUN npm ci --no-audit --no-fund
 COPY vite.config.js ./
 COPY resources ./resources
 COPY public ./public
+COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 # 2) PHP app on FrankenPHP
