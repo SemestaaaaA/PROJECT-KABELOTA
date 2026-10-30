@@ -117,6 +117,9 @@ class SiteTextTest extends TestCase
             'Ahli<!-- komentar --> teknik' => 'Ahli teknik',
             '<a href="/\\evil.com">miring balik</a>' => 'miring balik',
             '<a href="https://kabelota.id\\@evil.com">campur</a>' => 'campur',
+            '1<2 dan 3>2' => '1&lt;2 dan 3&gt;2',
+            '< script>alert(1)</script>' => '&lt; script&gt;alert(1)',
+            '<<script>alert(1)</script>' => '&lt;',
         ];
 
         foreach ($cases as $input => $expected) {

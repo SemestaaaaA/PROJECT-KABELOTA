@@ -176,6 +176,10 @@ class SiteText
      */
     public static function sanitize(string $html): string
     {
+        // A "<" that cannot start a tag is plain text (HTML5 rule). libxml2 before 2.12 (Debian bookworm, Homebrew) swallows
+        // the text after it ("5 < 6" became "5"), so escape it first and every libxml version parses the same.
+        $html = preg_replace('/<(?![a-zA-Z\/!?])/', '&lt;', $html) ?? '';
+
         $doc = new DOMDocument('1.0', 'UTF-8');
         $previous = libxml_use_internal_errors(true);
         $doc->loadHTML('<?xml encoding="UTF-8"?><body><div>'.$html.'</div></body>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET | LIBXML_NOERROR);
