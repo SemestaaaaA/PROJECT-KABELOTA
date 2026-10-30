@@ -19,7 +19,11 @@ fi
 
 php artisan storage:link --force
 php artisan migrate --force
-php artisan kabelota:seed-if-empty
+# A missing admin password must not take the whole site down (crash loop = no way to log in or debug).
+if ! php artisan kabelota:seed-if-empty; then
+    seen_password="${KABELOTA_ADMIN_PASSWORD:-}"
+    echo "[kabelota] PERINGATAN: admin pertama belum dibuat. KABELOTA_ADMIN_PASSWORD terbaca ${#seen_password} karakter (butuh minimal 12); KABELOTA_ADMIN_EMAIL terbaca: ${KABELOTA_ADMIN_EMAIL:-kosong}. Perbaiki variabel lalu deploy ulang; situs tetap dinyalakan tanpa admin." >&2
+fi
 php artisan optimize
 
 # Background workers restart themselves if they exit (queue:work stops every hour by design).
