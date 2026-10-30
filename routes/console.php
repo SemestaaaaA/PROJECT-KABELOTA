@@ -8,6 +8,7 @@ use App\Notifications\SkkExpiring;
 use App\Services\HiringDecision;
 use App\Support\Package;
 use App\Support\PaidListing;
+use App\Support\PhpPatch;
 use App\Support\SavedSearchAlerts;
 use App\Support\TenderClosing;
 use App\Support\TenderDigest;
@@ -181,6 +182,9 @@ Artisan::command('kabelota:preflight', function () {
         $checks[] = [$level, $item, $fix];
     };
     $placeholder = fn (?string $v, array $bad) => blank($v) || Str::contains((string) $v, $bad);
+
+    $php = PhpPatch::status();
+    $php['ok'] ? $add('ok', $php['message']) : $add(app()->isProduction() ? 'fail' : 'warn', $php['message'], 'Perbarui PHP (image Docker: bangun ulang tanpa cache; Hostinger: pilih PHP 8.3 terbaru di hPanel; lokal: update lewat Herd)');
 
     app()->isProduction() ? $add('ok', 'APP_ENV=production') : $add('fail', 'APP_ENV='.app()->environment(), 'Set APP_ENV=production');
     config('app.debug') ? $add('fail', 'APP_DEBUG menyala', 'Set APP_DEBUG=false') : $add('ok', 'APP_DEBUG=false');
