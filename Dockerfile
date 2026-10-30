@@ -1,7 +1,13 @@
 # Kabelota for Railway (or any Docker host). One container runs the web server,
 # the queue worker and the scheduler; uploads + SQLite live on a volume at /data.
 
-# 1) Front-end assets (Tailwind, Alpine, self-hosted fonts)
+# 0) Composer packages needed by the front-end build: the Filament admin theme imports vendor/filament/**/theme.css
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --no-progress --ignore-platform-reqs
+
+# 1) Front-end assets (Tailwind, Alpine, self-hosted fonts, Filament admin theme)
 FROM node:22-bookworm-slim AS assets
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
@@ -9,6 +15,9 @@ RUN npm ci --no-audit --no-fund
 COPY vite.config.js ./
 COPY resources ./resources
 COPY public ./public
+# theme.css imports vendor/filament and scans app/Filament for class names (Tailwind @source)
+COPY --from=vendor /app/vendor/filament ./vendor/filament
+COPY app/Filament ./app/Filament
 RUN npm run build
 
 # 2) PHP app on FrankenPHP
