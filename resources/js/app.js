@@ -5,6 +5,7 @@ import focus from '@alpinejs/focus';
 import './motion';
 import './toast';
 import './file-stabilize';
+import './hero-dots';
 import tenderForm from './tender-form';
 import testimonialCarousel from './testimonials';
 
