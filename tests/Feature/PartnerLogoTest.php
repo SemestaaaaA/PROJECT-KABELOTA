@@ -82,13 +82,22 @@ class PartnerLogoTest extends TestCase
         $this->assertStringContainsString('href="https://contoh.id" target="_blank" rel="noopener noreferrer"', $strip);
     }
 
-    public function test_six_or_more_logos_become_a_marquee(): void
+    public function test_nine_or_more_logos_become_a_marquee(): void
     {
-        foreach (range(1, 3) as $i) {
+        foreach (range(1, 6) as $i) {
             PartnerLogo::create(['name' => "Mitra $i", 'logo_path' => '/images/brand/hmts.webp', 'sort_order' => 10 + $i]);
         }
 
         $this->assertStringContainsString('trust-marquee', $this->strip());
+    }
+
+    public function test_eight_logos_stay_a_static_row(): void
+    {
+        foreach (range(1, 5) as $i) {
+            PartnerLogo::create(['name' => "Mitra $i", 'logo_path' => '/images/brand/hmts.webp', 'sort_order' => 10 + $i]);
+        }
+
+        $this->assertStringNotContainsString('trust-marquee', $this->strip());
     }
 
     public function test_non_admin_cannot_open_the_resource(): void

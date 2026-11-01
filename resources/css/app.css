@@ -438,7 +438,13 @@ footer.site .ft-nav a { display: inline-block; padding-block: 6px; }
 .trust-title { font: 600 11.5px/1.2 var(--f-label); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
 .trust-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px 48px; }
 .trust-row { width: 100%; }
-.pl { display: inline-flex; text-decoration: none; border-radius: var(--r); }
+.pl { display: inline-flex; text-decoration: none; border-radius: var(--r); transition: transform .22s cubic-bezier(.2,.7,.2,1), opacity .22s ease; }
+.trust-list:hover .pl { opacity: .55; }
+.trust-list .pl:hover, .trust-list .pl:focus-visible { opacity: 1; transform: translateY(-3px) scale(1.08); }
+@media (prefers-reduced-motion: no-preference) {
+  .trust-row .trust-list li { animation: trust-in .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+}
+@keyframes trust-in { from { opacity: 0; transform: translateY(10px); } }
 a.pl:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .pl img { display: block; height: 32px; width: auto; }
 .pl-light { filter: drop-shadow(0 0 .6px rgba(17,17,19,.55)); }
