@@ -93,7 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/akun/visibilitas', [AccountController::class, 'visibility'])->middleware('role:talenta')->name('account.visibility');
     Route::delete('/akun', [AccountController::class, 'destroy'])->middleware('throttle:6,1')->name('account.destroy');
     Route::get('/talenta/{talent}/dokumen/{type}', [TalentController::class, 'document'])->name('talents.document');
-    Route::get('/admin-file/{type}/{id}', AdminFileController::class)->name('admin.file');
+    Route::get('/admin-file/{type}/{id}', AdminFileController::class)->whereNumber('id')->name('admin.file');
     // Ungated like other invoices; anyone but the owning talent gets 404 (companies included).
     Route::get('/talenta/tayang/{purchase}/invoice', [InvoiceController::class, 'listing'])->whereNumber('purchase')->middleware('throttle:30,1')->name('talent.listing.invoice');
     // SKK barcode image: admin, the owner, and companies in the two cases of SkkBarcode::canView. 404 otherwise.

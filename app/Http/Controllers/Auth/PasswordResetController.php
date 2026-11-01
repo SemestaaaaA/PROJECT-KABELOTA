@@ -49,6 +49,9 @@ class PasswordResetController extends Controller
         });
 
         if ($status !== Password::PASSWORD_RESET) {
+            // An unknown email gets the same message as a bad token, so this form can't be used to find out who has an account.
+            $status = $status === Password::INVALID_USER ? Password::INVALID_TOKEN : $status;
+
             return back()->withErrors(['email' => __($status)])->withInput($request->only('email'));
         }
 

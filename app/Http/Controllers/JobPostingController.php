@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\JobPosting;
 use App\Models\Tender;
 use App\Support\JobPrices;
+use App\Support\ListQuery;
 use App\Support\Package;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class JobPostingController extends Controller
 
         $jobs = JobPosting::with('company')->withCount('applications')
             ->open()
-            ->when($filters['q'] ?? null, fn ($q, $t) => $q->where('title', 'like', "%{$t}%"))
+            ->when($filters['q'] ?? null, fn ($q, $t) => ListQuery::whereContains($q, 'title', $t))
             ->when($filters['lokasi'] ?? null, fn ($q, $l) => $q->where('location', $l))
             ->when($filters['paket'] ?? null, fn ($q, $p) => $q->where('package', $p))
             ->when($filters['untuk'] ?? null, fn ($q, $type) => $q->openTo($type))
