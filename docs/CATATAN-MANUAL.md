@@ -137,3 +137,10 @@ Kode sudah siap. Script Umami hanya dimuat kalau dua variabel di bawah diisi, da
 - [ ] Kontrak, DP, dan serah terima dengan klien.
 
 Rinciannya ada di [STATUS-DAN-LAUNCH.md](STATUS-DAN-LAUNCH.md).
+
+## 9. Tayang berbayar: aturan sakelar
+
+- Sakelar di `/admin/harga-lowongan` hanya menutup **penjualan baru**. Rute beli tetap 404 saat mati.
+- Talenta yang sudah punya kredit, pembelian menunggu, atau riwayat tayang tetap bisa membuka `/talenta/tayang` dan memakai kreditnya. Tayang yang berjalan tidak dihentikan, dan admin tetap bisa menyetujui atau menolak pembelian yang menunggu.
+- Talenta tanpa kredit, pembelian, dan riwayat mendapat 404 selama sakelar mati.
+- Penjagaan: satu pembelian menunggu per talenta, satu bukti transfer hanya sekali pakai (dicek lewat hash isi berkas), dan simpanan kredit dibatasi `KABELOTA_LISTING_MAX_STOCK` (bawaan 10, termasuk paket yang menunggu).

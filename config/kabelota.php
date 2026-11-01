@@ -187,6 +187,8 @@ return [
         'credits' => 5,
         'days' => 14,
         'remind_day' => 12,
+        // Batas simpanan kredit per talenta (kredit sekarang + paket yang menunggu). Cegah menimbun kredit.
+        'max_stock' => (int) env('KABELOTA_LISTING_MAX_STOCK', 10),
     ],
 
     // Lama tayang terpanjang yang bisa dipilih perusahaan (custom_duration). Minimal = hari dasar paket.

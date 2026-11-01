@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  * Tayang profil berbayar (paid_listing). The admin switch and package price live in app_settings 'paid_listing'
  * (default: off, config price). Credits on talents.listing_credits only change here: an approved purchase adds its
  * quantity, activating a listing spends one with a guarded UPDATE, so the balance never goes below zero and two
- * requests at once never start two listings. Switching sales off hides buying; running listings keep their boost.
+ * requests at once never start two listings. Switching sales off only closes buying; owned credits stay usable and running listings keep their boost.
  */
 class PaidListing
 {
@@ -61,6 +61,41 @@ class PaidListing
     public static function enabled(): bool
     {
         return Package::has('paid_listing') && self::all()['enabled'];
+    }
+
+    /**
+     * May this talent see and use the listing page. Switching sales off only closes NEW sales: a talent who already
+     * paid (credits, a waiting purchase, or any listing history) keeps access to what they bought.
+     */
+    public static function available(Talent $talent): bool
+    {
+        if (! Package::has('paid_listing')) {
+            return false;
+        }
+
+        return self::all()['enabled']
+            || $talent->listing_credits > 0
+            || $talent->listingPurchases()->where('status', 'menunggu')->exists()
+            || $talent->listings()->exists();
+    }
+
+    public static function maxStock(): int
+    {
+        return max(1, (int) config('kabelota.paid_listing.max_stock', 10));
+    }
+
+    /** Why a talent cannot buy another package now (one waiting purchase, stock cap), or null. */
+    public static function purchaseBlocker(Talent $talent): ?string
+    {
+        $waiting = $talent->listingPurchases()->where('status', 'menunggu')->count();
+        if ($waiting > 0) {
+            return 'Pembelian Anda sebelumnya masih menunggu verifikasi admin. Tunggu sampai selesai dicek sebelum membeli lagi.';
+        }
+        if ((int) $talent->listing_credits + self::credits() > self::maxStock()) {
+            return 'Simpanan kredit Anda hampir penuh (maksimal '.self::maxStock().' kredit). Pakai dulu kreditnya, lalu beli lagi.';
+        }
+
+        return null;
     }
 
     public static function price(): int

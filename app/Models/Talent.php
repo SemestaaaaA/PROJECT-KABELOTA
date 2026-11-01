@@ -21,7 +21,8 @@ class Talent extends Model
 
     protected $table = 'talents';
 
-    protected $guarded = [];
+    // listing_credits changes only through App\Support\PaidListing (approve adds, activate spends).
+    protected $guarded = ['listing_credits'];
 
     /** Contact data never leaves the server until a talent accepts an offer. */
     protected $hidden = ['email', 'phone', 'cv_path', 'transcript_path'];

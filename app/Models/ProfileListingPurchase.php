@@ -10,7 +10,7 @@ class ProfileListingPurchase extends Model
 {
     public const STATUSES = ['menunggu' => 'Menunggu verifikasi', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak'];
 
-    protected $fillable = ['talent_id', 'quantity', 'price', 'status', 'proof_path'];
+    protected $fillable = ['talent_id', 'quantity', 'price', 'status', 'proof_path', 'proof_hash'];
 
     protected function casts(): array
     {

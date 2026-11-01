@@ -9,6 +9,8 @@
 
     @error('listing')<div class="skk-notice is-bad" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i><div><b>Belum bisa tayang</b><p>{{ $message }}</p></div></div>@enderror
 
+    @error('listing_buy')<div class="skk-notice is-bad" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i><div><b>Pembelian belum bisa dikirim</b><p>{{ $message }}</p></div></div>@enderror
+
     <div class="credit-grid">
         <section class="formcard stack" style="gap:14px" aria-labelledby="l-balance">
             <h2 id="l-balance" class="lbl">Kredit tayang</h2>
@@ -36,6 +38,7 @@
             @endif
         </section>
 
+        @if ($selling)
         <form method="post" action="{{ route('talent.listing.buy') }}" enctype="multipart/form-data" class="formcard stack" style="gap:16px" novalidate>
             @csrf
             <span class="fld-legend">Beli paket tayang</span>
@@ -56,6 +59,12 @@
                 placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
             <button type="submit" class="btn btn-ink" style="justify-self:start">Kirim untuk Verifikasi</button>
         </form>
+        @else
+        <section class="formcard stack" style="gap:12px" aria-labelledby="l-closed">
+            <h2 id="l-closed" class="lbl">Beli paket tayang</h2>
+            <div class="skk-notice is-wait"><i class="ph ph-info" aria-hidden="true"></i><div><p>Penjualan paket tayang sedang ditutup sementara. Kredit yang sudah Anda beli tetap bisa dipakai, dan pembelian yang menunggu tetap dicek admin.</p></div></div>
+        </section>
+        @endif
     </div>
 
     <h2 style="margin:32px 0 12px;font-size:20px">Riwayat pembelian</h2>

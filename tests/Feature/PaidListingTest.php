@@ -266,7 +266,7 @@ class PaidListingTest extends TestCase
         // Switching sales off keeps the running listing until it ends.
         $this->enable(false);
         $this->assertTrue($this->get('/talenta')->viewData('talents')->first()->is($listed));
-        $this->actingAs($listed->user)->get('/talenta/tayang')->assertNotFound();
+        $this->actingAs($listed->user)->get('/talenta/tayang')->assertOk();
     }
 
     public function test_guests_see_listed_profiles_first_without_extra_data(): void
@@ -338,5 +338,123 @@ class PaidListingTest extends TestCase
         $this->assertFalse(ProfileListingPurchaseResource::canAccess());
         $this->assertFalse(PaidListing::enabled());
         $this->actingAs($user)->get('/talenta/tayang')->assertNotFound();
+    }
+
+    public function test_switch_off_midway_closes_new_sales_only(): void
+    {
+        $this->enable();
+        [$user, $talent] = $this->talent();
+        $talent->forceFill(['listing_credits' => 2])->save();
+        $this->enable(false);
+
+        // Read-only page for an entitled talent, no buy form, closed notice.
+        $this->actingAs($user)->get('/talenta/tayang')->assertOk()
+            ->assertSee('Penjualan paket tayang sedang ditutup sementara')
+            ->assertDontSee(route('talent.listing.buy'));
+        $this->buy($user)->assertNotFound();
+        $this->post('/talenta/tayang/aktifkan')->assertRedirect(route('talent.listing'))->assertSessionHasNoErrors();
+        $this->assertSame(1, $talent->fresh()->listing_credits);
+        $this->assertSame(1, ProfileListing::count());
+        $this->assertTrue(PaidListing::available($talent->fresh()));
+    }
+
+    public function test_switch_off_hides_the_page_from_talents_without_credit_purchase_or_history(): void
+    {
+        $this->enable(false);
+        [$user, $talent] = $this->talent();
+
+        $this->actingAs($user)->get('/talenta/tayang')->assertNotFound();
+        $this->post('/talenta/tayang/aktifkan')->assertNotFound();
+        $this->assertFalse(PaidListing::available($talent));
+
+        // A waiting purchase or listing history is enough to open it read-only.
+        $talent->listingPurchases()->create(['quantity' => 5, 'price' => 50000, 'status' => 'menunggu']);
+        $this->get('/talenta/tayang')->assertOk();
+        [$user2, $talent2] = $this->talent();
+        $this->listNow($talent2);
+        $this->actingAs($user2)->get('/talenta/tayang')->assertOk();
+    }
+
+    public function test_admin_can_still_approve_a_waiting_purchase_with_the_switch_off(): void
+    {
+        $this->enable();
+        [$user, $talent] = $this->talent();
+        $this->buy($user);
+        $purchase = ProfileListingPurchase::sole();
+        $this->enable(false);
+
+        $this->actingAs($this->admin());
+        $this->assertTrue(ProfileListingPurchaseResource::canAccess());
+        Livewire::test(ListProfileListingPurchases::class)->callTableAction('setujui', $purchase);
+        $this->assertSame(5, $talent->fresh()->listing_credits);
+    }
+
+    public function test_a_second_waiting_purchase_is_refused(): void
+    {
+        $this->enable();
+        [$user] = $this->talent();
+        $this->buy($user)->assertSessionHasNoErrors();
+
+        $this->buy($user)->assertSessionHasErrors('listing_buy');
+        $this->assertSame(1, ProfileListingPurchase::count());
+        $this->assertCount(1, Storage::disk('local')->allFiles('payment-proofs'));
+    }
+
+    public function test_the_same_transfer_proof_cannot_be_used_twice(): void
+    {
+        $this->enable();
+        [$user] = $this->talent();
+        [$other] = $this->talent();
+        $file = fn () => UploadedFile::fake()->createWithContent('bukti.png', 'isi-bukti-sama');
+
+        $this->actingAs($user)->post('/talenta/tayang/beli', ['payment_proof' => $file()])->assertSessionHasNoErrors();
+        $this->assertSame(64, strlen(ProfileListingPurchase::sole()->proof_hash));
+
+        $this->actingAs($other)->post('/talenta/tayang/beli', ['payment_proof' => $file()])->assertSessionHasErrors('payment_proof');
+        $this->assertSame(1, ProfileListingPurchase::count());
+        $this->assertCount(1, Storage::disk('local')->allFiles('payment-proofs'));
+    }
+
+    public function test_credit_stock_is_capped(): void
+    {
+        $this->enable();
+        config(['kabelota.paid_listing.max_stock' => 10]);
+        [$user, $talent] = $this->talent();
+
+        $talent->forceFill(['listing_credits' => 6])->save();
+        $this->buy($user)->assertSessionHasErrors('listing_buy');
+        $this->assertSame(0, ProfileListingPurchase::count());
+
+        $talent->forceFill(['listing_credits' => 5])->save();
+        $this->flushSession();
+        $user->unsetRelation('talent');
+        $this->buy($user)->assertSessionHasNoErrors();
+        $this->assertSame(1, ProfileListingPurchase::count());
+    }
+
+    public function test_listing_credits_cannot_be_mass_assigned(): void
+    {
+        [, $talent] = $this->talent();
+
+        $talent->fill(['listing_credits' => 99])->save();
+        $this->assertSame(0, $talent->fresh()->listing_credits);
+        $talent->update(['listing_credits' => 99]);
+        $this->assertSame(0, $talent->fresh()->listing_credits);
+        $this->assertTrue($talent->isGuarded('listing_credits'));
+    }
+
+    public function test_non_admins_cannot_open_the_proof(): void
+    {
+        $this->enable();
+        [$user] = $this->talent();
+        $this->buy($user);
+        $purchase = ProfileListingPurchase::sole();
+        [$other] = $this->talent();
+
+        foreach ([$user, $other, $this->hrd()] as $who) {
+            $this->actingAs($who)->get(route('admin.file', ['bukti-tayang', $purchase->id]))->assertForbidden();
+        }
+        auth()->logout();
+        $this->get(route('admin.file', ['bukti-tayang', $purchase->id]))->assertRedirect();
     }
 }
