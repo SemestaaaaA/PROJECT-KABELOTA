@@ -31,6 +31,7 @@ class SiteText
         // Beranda (home.blade.php)
         'home.hero.title',
         'home.hero.sub',
+        'home.trust.title',
         'home.how.title',
         'home.how.lead',
         'home.why.title',

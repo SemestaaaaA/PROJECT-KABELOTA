@@ -12,10 +12,12 @@
 </x-slot:head>
 
 <section class="hero wrap" aria-labelledby="hero-h">
-    <div class="marks">
-        <x-cms key="home.hero.title" tag="h1" id="hero-h">Tenaga ahli daerah, membangun daerahnya.</x-cms>
+    <div class="hero-copy">
+        <div class="marks">
+            <x-cms key="home.hero.title" tag="h1" id="hero-h">Tenaga ahli daerah, membangun daerahnya.</x-cms>
+        </div>
+        <x-cms key="home.hero.sub" tag="p" class="sub">Cari alumni dan mahasiswa Teknik Sipil UNTAD berdasarkan SKK, jenjang, dan pengalaman. Sesuai syarat tender Anda.</x-cms>
     </div>
-    <x-cms key="home.hero.sub" tag="p" class="sub">Cari alumni dan mahasiswa Teknik Sipil UNTAD berdasarkan SKK, jenjang, dan pengalaman. Sesuai syarat tender Anda.</x-cms>
 
     <div class="stage" id="cari" x-data="{ tab: 'talenta' }">
         <div class="search">
@@ -73,6 +75,8 @@
     </div>
     <p class="stats-note">Angka dihitung langsung dari database.</p>
 </div>
+
+<x-partner-logos />
 
 @php($flows = [
     'co' => [
