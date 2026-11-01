@@ -434,7 +434,7 @@ footer.site .ft-nav a { display: inline-block; padding-block: 6px; }
 :root[data-theme="dark"] .hero-copy { --dot-mix: 75%; }
 
 /* ---------- trust strip (Logo Mitra) */
-.trust { margin-top: 56px; display: grid; gap: 20px; justify-items: center; }
+.trust { margin-top: 28px; padding-top: 0; display: grid; gap: 20px; justify-items: center; }
 .trust-title { font: 600 11.5px/1.2 var(--f-label); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
 .trust-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 24px 48px; }
 .trust-row { width: 100%; }
@@ -459,17 +459,15 @@ a.pl:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
   .trust-marquee .trust-list { animation: none; flex-wrap: wrap; min-width: 0; width: 100%; }
   .trust-marquee .trust-list[aria-hidden="true"] { display: none; }
 }
-@media (max-width: 860px) { .trust { margin-top: 40px; } .trust-list { gap: 20px 32px; } .pl img { height: 26px; } }
+@media (max-width: 860px) { .trust { margin-top: 20px; } .trust-list { gap: 20px 32px; } .pl img { height: 26px; } }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .pl-light { filter: none; }
+  :root:not([data-theme="light"]) .pl-light { filter: brightness(0) invert(1); }
   :root:not([data-theme="light"]) .pl-light:has(+ .pl-dark) { display: none; }
   :root:not([data-theme="light"]) .pl-dark { display: block !important; }
-  :root:not([data-theme="light"]) .pl-cap { background: #F7F7F5; border-radius: 4px; padding: 5px; }
-}
-:root[data-theme="dark"] .pl-light { filter: none; }
+  }
+:root[data-theme="dark"] .pl-light { filter: brightness(0) invert(1); }
 :root[data-theme="dark"] .pl-light:has(+ .pl-dark) { display: none; }
 :root[data-theme="dark"] .pl-dark { display: block !important; }
-:root[data-theme="dark"] .pl-cap { background: #F7F7F5; border-radius: 4px; padding: 5px; }
 
 /* ---------- horizontal work flow */
 .flow-h { text-align: center; }
