@@ -88,77 +88,100 @@
         ['ph-check-circle', 'Tertarik atau lamar', 'Pilih tawaran yang cocok, atau lamar lowongan yang sedang buka.'],
     ],
 ])
-<section class="wrap flow-h" id="cara-kerja" aria-labelledby="how-h" x-data="{ who: 'co' }">
+<section class="wrap flow-h" id="cara-kerja" aria-labelledby="how-h" x-data="{ who: 'co' }"
+    x-init="if ('IntersectionObserver' in window) { $el.dataset.draw = ''; new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { $el.classList.add('is-seen'); o.disconnect() } }, { threshold: .2 }).observe($refs.panes) }">
     <x-cms key="home.how.title" tag="h2" class="h2" id="how-h">Alur kerja</x-cms>
     <x-cms key="home.how.lead" tag="p" class="lead">Empat langkah dari mencari sampai terhubung. Kontak hanya terbuka kalau talenta setuju.</x-cms>
-    <div class="tabs" role="tablist" aria-label="Alur kerja untuk">
-        <button type="button" class="tab" role="tab" :aria-selected="who === 'co'" @click="who = 'co'">Perusahaan</button>
-        <button type="button" class="tab" role="tab" :aria-selected="who === 'ta'" @click="who = 'ta'">Talenta</button>
+    <div class="tabs tabs-lg" role="tablist" aria-label="Alur kerja untuk">
+        <button type="button" class="tab" role="tab" id="how-tab-co" aria-controls="how-co" :aria-selected="who === 'co'" aria-selected="true" @click="who = 'co'">Perusahaan</button>
+        <button type="button" class="tab" role="tab" id="how-tab-ta" aria-controls="how-ta" :aria-selected="who === 'ta'" aria-selected="false" @click="who = 'ta'">Talenta</button>
     </div>
-    @foreach ($flows as $key => $steps)
-        <ol class="flow" style="--n: {{ count($steps) }}" x-show="who === '{{ $key }}'" @if ($key === 'ta') x-cloak @endif>
-            @foreach ($steps as $i => [$icon, $title, $text])
-                <li>
-                    <div class="ic"><i class="ph {{ $icon }}" aria-hidden="true"></i></div>
-                    <span class="step">Langkah {{ $i + 1 }}</span>
-                    <b>{{ $title }}</b>
-                    <p>{{ $text }}</p>
-                    @unless ($loop->last)
-                        <svg class="wire" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 60 40, 70 8, 100 8 S 150 40, 200 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
-                    @endunless
-                </li>
-            @endforeach
-        </ol>
-    @endforeach
+    <div class="panes" x-ref="panes">
+        @foreach ($flows as $key => $steps)
+            <div class="pane {{ $key === 'co' ? '' : 'is-off' }}" :class="{ 'is-off': who !== '{{ $key }}' }" id="how-{{ $key }}" role="tabpanel" aria-labelledby="how-tab-{{ $key }}" :inert="who !== '{{ $key }}'">
+                <ol class="flow" style="--n: {{ count($steps) }}">
+                    @foreach ($steps as $i => [$icon, $title, $text])
+                        <li style="--i: {{ $i }}">
+                            <div class="ic"><i class="ph {{ $icon }}" aria-hidden="true"></i></div>
+                            <span class="step">Langkah {{ $i + 1 }}</span>
+                            <b>{{ $title }}</b>
+                            <p>{{ $text }}</p>
+                            @unless ($loop->last)
+                                <svg class="wire wire-h" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 60 40, 70 8, 100 8 S 150 40, 200 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+                                <svg class="wire wire-v" viewBox="0 0 2 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0 V100" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+                            @endunless
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        @endforeach
+    </div>
 </section>
 
-<section class="wrap" aria-labelledby="ben-h" x-data="{ who: 'co' }">
+<section class="wrap why" aria-labelledby="ben-h" x-data="{ who: 'co', more: false }">
     <x-cms key="home.why.title" tag="h2" class="h2" id="ben-h">Kenapa Kabelota</x-cms>
-    <div class="tabs" role="tablist" aria-label="Manfaat untuk" style="margin-top:18px">
-        <button type="button" class="tab" role="tab" :aria-selected="who === 'co'" @click="who = 'co'">Perusahaan</button>
-        <button type="button" class="tab" role="tab" :aria-selected="who === 'ta'" @click="who = 'ta'">Talenta</button>
+    <div class="tabs tabs-lg" role="tablist" aria-label="Manfaat untuk" style="margin-top:18px">
+        <button type="button" class="tab" role="tab" id="why-tab-co" aria-controls="why-co" :aria-selected="who === 'co'" aria-selected="true" @click="who = 'co'">Perusahaan</button>
+        <button type="button" class="tab" role="tab" id="why-tab-ta" aria-controls="why-ta" :aria-selected="who === 'ta'" aria-selected="false" @click="who = 'ta'">Talenta</button>
     </div>
 
-    <div class="bento" x-show="who === 'co'">
-        <article class="tile big chamfer">
-            <div class="ph" role="img" aria-label="{{ config('kabelota.photos.talent.alt') }}" style="background-image:url({{ config('kabelota.photos.talent.src') }})"></div>
-            <div class="tx">
-                <x-cms key="home.why.co.1.title" tag="h3">Saring sesuai tabel kebutuhan tender</x-cms>
-                <x-cms key="home.why.co.1.desc" tag="p">Pilih jabatan kerja, jenjang, pengalaman minimal, dan lokasi. Yang muncul hanya orang yang memenuhi syarat dokumen penawaran Anda.</x-cms>
-                <div class="chips" aria-hidden="true"><span class="chip on">Ahli Teknik Jalan</span><span class="chip on">Jenjang 7+</span><span class="chip">Min. 4 thn</span><span class="chip">Palu, Sigi</span></div>
-            </div>
-        </article>
-        <article class="tile yellow marks">
-            <x-cms key="home.why.co.2.title" tag="h3">CV dan data SKK di satu profil</x-cms>
-            @feature('skk_verification')
-            <x-cms key="home.why.co.2.desc" tag="p">SKK diverifikasi admin lewat LPJK, yang belum dicek diberi label. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</x-cms>
-            @else
-            <p>SKK diisi sendiri oleh talenta. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</p>
+    <div class="panes">
+        <div class="pane why-grid is-collapsed" :class="{ 'is-off': who !== 'co', 'is-collapsed': ! more }" id="why-co" role="tabpanel" aria-labelledby="why-tab-co" :inert="who !== 'co'">
+            <article class="tile big chamfer">
+                <div class="ph" role="img" aria-label="{{ config('kabelota.photos.talent.alt') }}" style="background-image:url({{ config('kabelota.photos.talent.src') }})"></div>
+                <div class="tx">
+                    <x-cms key="home.why.co.1.title" tag="h3">Saring sesuai tabel kebutuhan tender</x-cms>
+                    <x-cms key="home.why.co.1.desc" tag="p">Pilih jabatan kerja, jenjang, pengalaman minimal, dan lokasi. Yang muncul hanya orang yang memenuhi syarat dokumen penawaran Anda.</x-cms>
+                    <div class="chips" aria-hidden="true"><span class="chip on">Ahli Teknik Jalan</span><span class="chip on">Jenjang 7+</span><span class="chip">Min. 4 thn</span><span class="chip">Palu, Sigi</span></div>
+                </div>
+            </article>
+            <article class="tile">
+                <x-cms key="home.why.co.2.title" tag="h3">CV dan data SKK di satu profil</x-cms>
+                @feature('skk_verification')
+                <x-cms key="home.why.co.2.desc" tag="p">SKK diverifikasi admin lewat LPJK, yang belum dicek diberi label. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</x-cms>
+                @else
+                <p>SKK diisi sendiri oleh talenta. CV tersimpan privat dan hanya bisa diunduh perusahaan yang sudah diverifikasi.</p>
+                @endfeature
+            </article>
+            <article class="tile why-more">
+                <x-cms key="home.why.co.3.title" tag="h3">Riwayat tawaran tercatat</x-cms>
+                <x-cms key="home.why.co.3.desc" tag="p">Siapa yang sudah dihubungi bulan ini, siapa yang menerima, dan siapa yang belum membalas, semuanya ada di satu dashboard.</x-cms>
+            </article>
+            @feature('war_tender')
+            <article class="tile yellow marks why-wide why-more">
+                <x-cms key="home.why.co.4.title" tag="h3">Laporan tender siap cetak</x-cms>
+                <x-cms key="home.why.co.4.desc" tag="p">Tender yang sudah ditutup bisa diunduh sebagai PDF: ringkasan, syarat kualifikasi, dan daftar posisi beserta jumlah yang terisi.</x-cms>
+            </article>
             @endfeature
-        </article>
-        <article class="tile">
-            <x-cms key="home.why.co.3.title" tag="h3">Riwayat tawaran tercatat</x-cms>
-            <x-cms key="home.why.co.3.desc" tag="p">Siapa yang sudah dihubungi bulan ini, siapa yang menerima, dan siapa yang belum membalas, semuanya ada di satu dashboard.</x-cms>
-        </article>
+        </div>
+
+        <div class="pane why-grid is-collapsed is-off" :class="{ 'is-off': who !== 'ta', 'is-collapsed': ! more }" id="why-ta" role="tabpanel" aria-labelledby="why-tab-ta" :inert="who !== 'ta'">
+            <article class="tile big chamfer">
+                <div class="ph" role="img" aria-label="{{ config('kabelota.photos.company.alt') }}" style="background-image:url({{ config('kabelota.photos.company.src') }})"></div>
+                <div class="tx">
+                    <x-cms key="home.why.ta.1.title" tag="h3">Gratis, dan akan tetap gratis</x-cms>
+                    <x-cms key="home.why.ta.1.desc" tag="p">Isi profil sekali: SKK, riwayat proyek, CV. Perusahaan yang mencari Anda, dan merekalah yang membayar.</x-cms>
+                </div>
+            </article>
+            <article class="tile">
+                <x-cms key="home.why.ta.2.title" tag="h3">Nomor Anda tetap privat</x-cms>
+                <x-cms key="home.why.ta.2.desc" tag="p">Tawaran masuk lewat email dan dashboard. Anda memilih Tertarik atau Tolak; kontak hanya terbuka kalau Anda menyatakan tertarik.</x-cms>
+            </article>
+            <article class="tile why-more">
+                <x-cms key="home.why.ta.3.title" tag="h3">Lowongan dari proyek di sekitar Anda</x-cms>
+                <x-cms key="home.why.ta.3.desc" tag="p">Perusahaan di Palu, Sigi, Donggala, dan kabupaten lain memasang lowongan magang sampai posisi tenaga ahli.</x-cms>
+            </article>
+            <article class="tile yellow marks why-wide why-more">
+                <x-cms key="home.why.ta.4.title" tag="h3">Profil PDF siap kirim</x-cms>
+                <x-cms key="home.why.ta.4.desc" tag="p">Unduh profil Anda sebagai PDF bergaya Kabelota: sertifikat SKK, riwayat proyek, dan pendidikan dalam satu berkas.</x-cms>
+            </article>
+        </div>
     </div>
 
-    <div class="bento" x-show="who === 'ta'" x-cloak>
-        <article class="tile big chamfer">
-            <div class="ph" role="img" aria-label="{{ config('kabelota.photos.company.alt') }}" style="background-image:url({{ config('kabelota.photos.company.src') }})"></div>
-            <div class="tx">
-                <x-cms key="home.why.ta.1.title" tag="h3">Gratis, dan akan tetap gratis</x-cms>
-                <x-cms key="home.why.ta.1.desc" tag="p">Isi profil sekali: SKK, riwayat proyek, CV. Perusahaan yang mencari Anda, dan merekalah yang membayar.</x-cms>
-            </div>
-        </article>
-        <article class="tile yellow marks">
-            <x-cms key="home.why.ta.2.title" tag="h3">Nomor Anda tetap privat</x-cms>
-            <x-cms key="home.why.ta.2.desc" tag="p">Tawaran masuk lewat email dan dashboard. Anda memilih Tertarik atau Tolak; kontak hanya terbuka kalau Anda menyatakan tertarik.</x-cms>
-        </article>
-        <article class="tile">
-            <x-cms key="home.why.ta.3.title" tag="h3">Lowongan dari proyek di sekitar Anda</x-cms>
-            <x-cms key="home.why.ta.3.desc" tag="p">Perusahaan di Palu, Sigi, Donggala, dan kabupaten lain memasang lowongan magang sampai posisi tenaga ahli.</x-cms>
-        </article>
-    </div>
+    <button type="button" class="btn btn-line why-toggle" @click="more = ! more" :aria-controls="'why-' + who" aria-controls="why-co" aria-expanded="false" :aria-expanded="more.toString()">
+        <span x-text="more ? 'Tutup' : 'Lihat selengkapnya'">Lihat selengkapnya</span>
+        <i class="ph ph-caret-down lf-caret" aria-hidden="true" :class="{ 'is-open': more }"></i>
+    </button>
 </section>
 
 <section class="wrap" id="lowongan" aria-labelledby="job-h">

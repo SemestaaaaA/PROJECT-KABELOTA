@@ -168,8 +168,10 @@ section { padding-block: 88px 0; }
 .tlist-wrap { overflow-x: auto; }
 .empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--r); }
 
-/* ---------- benefits bento */
-.bento { display: grid; grid-template-columns: 1.35fr 1fr; grid-template-rows: auto auto; gap: 16px; margin-top: 30px; }
+/* ---------- why Kabelota (landing grid; the company dashboard keeps .bento) */
+.why-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; gap: 16px; margin-top: 30px; align-content: start; }
+.why-grid .tile.big { grid-row: span 2; }
+.why-grid .why-wide { grid-column: span 2; }
 .tile { background: var(--surface); border: 1px solid var(--line-strong); padding: 24px; display: grid; gap: 10px; align-content: start; }
 .tile h3 { font: 700 21px/1.2 var(--f-body); }
 .tile p { color: var(--muted); max-width: 46ch; }
@@ -182,7 +184,30 @@ section { padding-block: 88px 0; }
 .chip.on { background: var(--ink); color: var(--on-ink); }
 .doclist { font: 500 13px/1.9 var(--f-mono); color: var(--ink); }
 .doclist .okk { color: var(--ok); }
-@media (max-width: 860px) { .bento { grid-template-columns: 1fr; } .tile.big { grid-row: auto; } }
+@media (max-width: 1100px) and (min-width: 861px) {
+  .why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .why-grid .tile.big { grid-column: 1 / -1; grid-row: auto; display: grid; grid-template-columns: 1fr 1fr; }
+  .why-grid .tile.big .ph { aspect-ratio: auto; min-height: 100%; }
+  .why-grid .why-wide { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .why-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 12px; margin-top: 22px; }
+  .why-grid .tile.big { grid-row: auto; }
+  .why-grid .tile.big .ph { aspect-ratio: 21 / 9; max-height: 220px; width: 100%; }
+  .why-grid .why-wide { grid-column: auto; }
+  .why-grid.is-collapsed .why-more { display: none; }
+  .why .panes { margin-bottom: 4px; }
+}
+.why-toggle { display: none; }
+@media (max-width: 860px) { .why-toggle { display: flex; width: 100%; min-height: 48px; justify-content: center; gap: 8px; margin-top: 12px; } .why-toggle .lf-caret { margin-left: 0; } }
+
+/* Tab panels share one grid cell, so switching tabs never changes the section height. */
+.panes { display: grid; }
+.pane { grid-area: 1 / 1; min-width: 0; transition: opacity .28s ease-out, transform .28s ease-out, visibility 0s; }
+.pane.is-off { opacity: 0; transform: translateY(8px); visibility: hidden; pointer-events: none; transition: opacity .18s ease-in, transform .18s ease-in, visibility 0s linear .18s; }
+@media (prefers-reduced-motion: reduce) { .pane, .pane.is-off { transition: none; transform: none; } }
+.tabs-lg { gap: 8px; }
+.tabs-lg .tab { min-height: 44px; min-width: 44px; padding: 0 14px 4px; margin-bottom: -1px; }
 
 /* ---------- jobs */
 .jobs-h { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
@@ -401,19 +426,28 @@ footer.site .ft-nav a { display: inline-block; padding-block: 6px; }
 .flow-h { text-align: center; }
 .flow-h .lead { margin: 14px auto 0; }
 .flow-h .tabs { margin-top: 22px; }
-.flow { list-style: none; padding: 0; margin: 44px 0 0; display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); }
-.flow li { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding-inline: 14px; }
+.flow { list-style: none; padding: 0; margin: 44px 0 0; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.flow li { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding-inline: 14px; align-content: start; }
 .flow .ic { width: 84px; height: 84px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line-strong); display: grid; place-items: center; font-size: 38px; color: var(--ink); position: relative; z-index: 1; }
 .flow li:first-child .ic { background: #F5B800; border-color: #F5B800; color: #111113; }
 .flow .step { font: 600 12px var(--f-mono); color: var(--muted); }
 .flow b { font: 700 19px/1.2 var(--f-body); }
 .flow p { font-size: 14.5px; color: var(--muted); max-width: 30ch; }
-.flow .wire { position: absolute; top: 18px; left: calc(50% + 50px); width: calc(100% - 100px); height: 48px; color: var(--line-strong); pointer-events: none; }
+.flow .wire { position: absolute; color: var(--line-strong); pointer-events: none; }
+.flow .wire-h { top: 18px; left: calc(50% + 50px); width: calc(100% - 100px); height: 48px; }
+.flow .wire-v { display: none; }
+/* The wires draw themselves once the steps scroll into view (clip-path only; JS sets data-draw, so no JS means drawn). */
+@media (prefers-reduced-motion: no-preference) {
+  .flow-h[data-draw] .wire { clip-path: inset(0 100% 0 0); transition: clip-path .7s cubic-bezier(.16, 1, .3, 1); transition-delay: calc(var(--i, 0) * .3s + .1s); }
+  .flow-h[data-draw] .wire-v { clip-path: inset(0 0 100% 0); }
+  .flow-h.is-seen .wire { clip-path: inset(0); }
+}
 @media (max-width: 860px) {
-  .flow { grid-template-columns: 1fr; gap: 26px; text-align: left; }
-  .flow li { grid-template-columns: 64px 1fr; justify-items: start; text-align: left; column-gap: 16px; row-gap: 2px; }
+  .flow { grid-template-columns: 1fr; gap: 26px; text-align: left; margin-top: 30px; }
+  .flow li { grid-template-columns: 64px minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 16px; row-gap: 2px; padding-inline: 0; }
   .flow .ic { width: 64px; height: 64px; font-size: 30px; grid-row: span 3; }
-  .flow .wire { display: none; }
+  .flow .wire-h { display: none; }
+  .flow .wire-v { display: block; left: 31px; top: 68px; bottom: -22px; width: 2px; height: auto; }
 }
 
 /* ---------- untuk perusahaan page */
