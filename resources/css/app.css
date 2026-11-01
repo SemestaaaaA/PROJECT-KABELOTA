@@ -104,7 +104,7 @@ section { padding-block: 88px 0; }
 .hero h1 { font: 800 clamp(46px, 8.4vw, 104px)/.9 var(--f-display); text-transform: uppercase; letter-spacing: -.01em; max-width: 20ch; margin-inline: auto; }
 .hero .sub { margin: 30px auto 0; max-width: 46ch; color: var(--muted); font-size: 18px; }
 .hero .marks { display: inline-block; padding: 10px 26px; }
-.stage { --nw: min(700px, 62%); --nh: 150px; position: relative; margin-top: 104px; text-align: left; }
+.stage { --nw: min(700px, 62%); --nh: 150px; position: relative; margin-top: 144px; text-align: left; }
 .shot { height: 520px; background: #2A2A2E center 38% / cover no-repeat; clip-path: polygon(0 var(--nh), var(--nw) var(--nh), calc(var(--nw) + 40px) calc(var(--nh) - 40px), calc(var(--nw) + 40px) 0, 100% 0, 100% 100%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) { .shot { animation: slide .7s cubic-bezier(.16,1,.3,1) both; } }
 @keyframes slide { from { transform: translateX(-14px); } to { transform: none; } }
@@ -120,7 +120,7 @@ section { padding-block: 88px 0; }
 @media (max-width: 860px) {
   .hero { padding-top: 104px; }
   .hero-copy::before { inset: -32px -16px -24px; }
-  .stage { --nw: 100%; margin-top: 96px; }
+  .stage { --nw: 100%; margin-top: 124px; }
   .search { position: static; width: 100%; padding: 0; }
   .search .row { grid-template-columns: 1fr; }
   .search .f { border-right: 0; border-bottom: 1px solid var(--line); }
@@ -461,13 +461,9 @@ a.pl:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 }
 @media (max-width: 860px) { .trust { margin-top: 20px; } .trust-list { gap: 20px 32px; } .pl img { height: 26px; } }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .pl-light { filter: brightness(0) invert(1); }
-  :root:not([data-theme="light"]) .pl-light:has(+ .pl-dark) { display: none; }
-  :root:not([data-theme="light"]) .pl-dark { display: block !important; }
+  :root:not([data-theme="light"]) .pl-light { filter: grayscale(1) brightness(1.25) contrast(1.05); }
   }
-:root[data-theme="dark"] .pl-light { filter: brightness(0) invert(1); }
-:root[data-theme="dark"] .pl-light:has(+ .pl-dark) { display: none; }
-:root[data-theme="dark"] .pl-dark { display: block !important; }
+:root[data-theme="dark"] .pl-light { filter: grayscale(1) brightness(1.25) contrast(1.05); }
 
 /* ---------- horizontal work flow */
 .flow-h { text-align: center; }

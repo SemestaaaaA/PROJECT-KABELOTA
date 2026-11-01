@@ -1,7 +1,7 @@
 {{--
     Strip "Dipercaya para ahli" under the hero. Admin-managed (Logo Mitra). Hidden when no logo is visible.
     Nine or more logos scroll slowly (CSS marquee, paused on hover/focus, still with reduced motion); fewer stay put.
-    In dark mode every logo is forced to white (a logo without a dark version gets a CSS white filter).
+    In dark mode every logo shows its colour version through a CSS silver grayscale filter (the dark upload is unused there).
 --}}
 @php($logos = \App\Models\PartnerLogo::shown()->get())
 @if ($logos->isNotEmpty())
