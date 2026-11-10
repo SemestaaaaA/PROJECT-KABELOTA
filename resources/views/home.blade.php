@@ -188,15 +188,20 @@
     </button>
 </section>
 
+<div class="band">
 <section class="wrap" id="lowongan" aria-labelledby="job-h">
     <div class="jobs-h">
-        <h2 class="h2" id="job-h">Lowongan terbaru</h2>
-        <a class="textlink" href="{{ route('jobs.index') }}">Lihat semua lowongan</a>
+        <div>
+            <h2 class="h2" id="job-h">Lowongan terbaru</h2>
+            <p class="lead" style="margin-top:12px">Dari perusahaan konstruksi dan konsultan di Sulawesi Tengah.</p>
+        </div>
+        <a class="btn btn-line" href="{{ route('jobs.index') }}">Lihat semua lowongan</a>
     </div>
     <div class="jobs">
         @foreach ($jobs as $job)<x-job-card :job="$job" />@endforeach
     </div>
 </section>
+</div>
 
 <section class="wrap" id="tentang" aria-labelledby="story-h">
     <div class="story">
@@ -205,7 +210,7 @@
             <span class="lbl" id="story-h">Tentang kami</span>
             <x-cms key="home.story.quote" tag="blockquote" style="margin-top:12px">"Kabelota" dalam bahasa Kaili berarti <em>kebaikan untuk bersama.</em></x-cms>
             <x-cms key="home.story.body" tag="p">Proyek jalan, irigasi, dan gedung di Sulawesi Tengah butuh tenaga ahli bersertifikat, dan banyak di antaranya lulus dari kampus yang sama di Palu. Kabelota memastikan perusahaan bisa menemukan mereka lebih dulu, sebelum mencari ke luar daerah.</x-cms>
-            <a class="textlink" href="{{ route('about') }}" style="display:inline-block;margin-top:14px">Baca cerita lengkapnya</a>
+            <a class="btn btn-line" href="{{ route('about') }}" style="margin-top:22px">Baca cerita lengkapnya</a>
         </div>
     </div>
 </section>
@@ -219,21 +224,6 @@
     </div>
 </section>
 
-<section class="wrap" id="daftar" aria-label="Mulai">
-    <div class="final">
-        <div class="co chamfer">
-            <span class="lbl" style="color:#8E8E95">Untuk perusahaan</span>
-            <x-cms key="home.final.co.title" tag="h3">Butuh tenaga ahli untuk tender berikutnya?</x-cms>
-            <x-cms key="home.final.co.desc" tag="p">Pasang lowongan atau langsung cari talenta yang memenuhi syarat.</x-cms>
-            <a class="btn btn-accent" href="{{ route('companies') }}">Pasang Lowongan</a>
-        </div>
-        <div class="ta chamfer">
-            <span class="lbl" style="color:#3D3000">Untuk alumni dan mahasiswa</span>
-            <x-cms key="home.final.ta.title" tag="h3">Biar perusahaan yang menemukan Anda.</x-cms>
-            <x-cms key="home.final.ta.desc" tag="p">Isi profil dan SKK sekali, lalu terima tawaran dari proyek di Sulawesi Tengah.</x-cms>
-            <button type="button" class="btn btn-ink" @click="$store.auth.show({ tab: 'daftar', role: 'talenta' })">Daftar Gratis</button>
-        </div>
-    </div>
-</section>
+<x-final-cta />
 
 </x-layouts.app>

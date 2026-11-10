@@ -12,7 +12,7 @@
 
 <section class="wrap" aria-labelledby="why-h">
     <div class="split">
-        <div>
+        <div class="split-sticky">
             <x-cms key="about.why.title" tag="h2" class="h2" id="why-h">Kenapa HMTS memulai ini</x-cms>
         </div>
         <div class="prose">
@@ -25,13 +25,23 @@
 </section>
 
 <section class="wrap" aria-labelledby="what-h">
-    <div class="split">
-        <div><x-cms key="about.values.title" tag="h2" class="h2" id="what-h">Apa yang kami jaga</x-cms></div>
-        <div class="co-points" style="margin-top:0;grid-template-columns:1fr">
-            <div><i class="ph ph-hand-heart ph-icon" aria-hidden="true"></i><span><x-cms key="about.values.1.title" tag="b">Profil dan melamar selalu gratis</x-cms><x-cms key="about.values.1.desc" tag="span">Alumni dan mahasiswa tidak pernah dipungut biaya untuk profil, melamar, atau menerima tawaran.</x-cms></span></div>
-            <div><i class="ph ph-lock-key ph-icon" aria-hidden="true"></i><span><x-cms key="about.values.2.title" tag="b">Data pribadi dilindungi</x-cms><x-cms key="about.values.2.desc" tag="span">Kontak terbuka hanya dengan persetujuan talenta, sesuai UU No. 27 Tahun 2022.</x-cms></span></div>
-            <div><i class="ph ph-map-pin ph-icon" aria-hidden="true"></i><span><x-cms key="about.values.3.title" tag="b">Mengutamakan talenta lokal</x-cms><x-cms key="about.values.3.desc" tag="span">Dimulai dari Teknik Sipil UNTAD, untuk proyek di Sulawesi Tengah dan sekitarnya.</x-cms></span></div>
-        </div>
+    <x-cms key="about.values.title" tag="h2" class="h2" id="what-h">Apa yang kami jaga</x-cms>
+    <div class="values">
+        <article class="v-key">
+            <span class="vn" aria-hidden="true">01</span>
+            <x-cms key="about.values.1.title" tag="h3">Profil dan melamar selalu gratis</x-cms>
+            <x-cms key="about.values.1.desc" tag="p">Alumni dan mahasiswa tidak pernah dipungut biaya untuk profil, melamar, atau menerima tawaran.</x-cms>
+        </article>
+        <article>
+            <span class="vn" aria-hidden="true">02</span>
+            <x-cms key="about.values.2.title" tag="h3">Data pribadi dilindungi</x-cms>
+            <x-cms key="about.values.2.desc" tag="p">Kontak terbuka hanya dengan persetujuan talenta, sesuai UU No. 27 Tahun 2022.</x-cms>
+        </article>
+        <article>
+            <span class="vn" aria-hidden="true">03</span>
+            <x-cms key="about.values.3.title" tag="h3">Mengutamakan talenta lokal</x-cms>
+            <x-cms key="about.values.3.desc" tag="p">Dimulai dari Teknik Sipil UNTAD, untuk proyek di Sulawesi Tengah dan sekitarnya.</x-cms>
+        </article>
     </div>
 </section>
 
@@ -41,4 +51,5 @@
         <x-faq />
     </div>
 </section>
+<x-final-cta />
 </x-layouts.app>
