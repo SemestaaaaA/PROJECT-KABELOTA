@@ -1,5 +1,5 @@
-<x-legal-page title="Syarat Penggunaan" updated="[tanggal berlaku]">
-<p>Dengan membuat akun di Kabelota, Anda menyetujui syarat berikut. Kabelota dikelola oleh [nama badan usaha pengelola] dan diselenggarakan bersama Himpunan Mahasiswa Teknik Sipil Universitas Tadulako.</p>
+<x-legal-page title="Syarat Penggunaan" updated="12 November 2026">
+<p>Dengan membuat akun di Kabelota, Anda menyetujui syarat berikut. Kabelota dikelola oleh PT Ikbatek Kosong Empat dan diselenggarakan bersama Himpunan Mahasiswa Teknik Sipil Universitas Tadulako.</p>
 
 <h2>Akun</h2>
 <ul>
