@@ -2201,3 +2201,11 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .inbox-card.is-offer { border-top-color: var(--orange); }
 .tender-queue { box-shadow: none; border-color: var(--line-strong); border-top: 3px solid var(--yellow); }
 .tbento { grid-auto-rows: auto; }
+
+/* ---------- rombak: dasbor perusahaan */
+.bento > section[aria-labelledby="b-profile"] { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.bento > section[aria-labelledby="b-profile"] .meter-bar { flex: 1 1 200px; margin: 0; }
+.bento > section[aria-labelledby="b-profile"] > p { margin: 0; }
+.tender-hired, .tender-card section { padding: 0; }
+.bento { grid-auto-rows: auto; }
+.tlist-wrap { position: relative; } /* teks sr-only di header tabel tidak lagi melebarkan halaman di HP */

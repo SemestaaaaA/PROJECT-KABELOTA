@@ -7,7 +7,7 @@
     $jobs = $d->jobs();
     $profile = $d->profile();
 @endphp
-<div class="wrap" style="max-width:1100px">
+<div class="wrap" style="max-width:1000px">
     <div class="page-h" style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap">
         <div><h1>{{ $company->name }}</h1><p>Ringkasan rekrutmen Anda hari ini.</p></div>
         <x-post-job-button class="btn btn-accent" />

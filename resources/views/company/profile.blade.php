@@ -1,6 +1,6 @@
 @php($c = $company)
 <x-layouts.app title="Profil Perusahaan · Kabelota">
-<div class="wrap" style="max-width:860px">
+<div class="wrap" style="max-width:1000px">
     <div class="page-h">
         <span @class(['badge', 'b-ok' => $c->isVerified(), 'b-contract' => $c->status === 'menunggu', 'b-bad' => $c->status === 'ditolak'])>{{ $c->statusLabel() }}</span>
         <h1 style="margin-top:12px">Profil perusahaan</h1>
