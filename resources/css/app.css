@@ -2138,3 +2138,20 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 }
 :root[data-theme="dark"] .final .co { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .final .co { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); } }
+
+/* ---------- rombak: Untuk Talenta + Untuk Perusahaan */
+.flow-left { text-align: left; }
+.flow-left .flow { margin-top: 36px; }
+.final-one { grid-template-columns: 1fr; }
+.final-one > div { min-height: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 32px; }
+.final-one .lbl, .final-one h3, .final-one p { grid-column: 1; }
+.final-one .btn { grid-column: 2; grid-row: 1 / span 3; align-self: end; justify-self: end; }
+.price { border-color: var(--line-strong); }
+.price .free .big { background: none; -webkit-text-fill-color: currentColor; color: #F5B800; }
+.prow.hl { background: var(--yellow); color: #111113; border-radius: 2px; }
+.prow.hl small, .prow.hl .dur { color: #3D3000; }
+.co-points { border-top: 3px solid var(--yellow); }
+@media (max-width: 860px) {
+  .final-one > div { grid-template-columns: 1fr; }
+  .final-one .btn { grid-column: 1; grid-row: auto; justify-self: start; }
+}

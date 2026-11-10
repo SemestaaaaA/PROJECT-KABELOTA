@@ -35,7 +35,7 @@
     ['ph-hand-heart', 'Tertarik', 'Tanggapi tawaran dengan Tertarik. Kontak Anda terbuka untuk perusahaan itu saja.'],
     ['ph-handshake', 'Ambil tawaran kerja', 'Pilih satu tawaran kerja final. Proses dengan perusahaan lain ditutup otomatis.'],
 ])
-<section class="wrap flow-h" aria-labelledby="talent-flow-h">
+<div class="band"><section class="wrap flow-h flow-left" aria-labelledby="talent-flow-h">
     <x-cms key="talents.flow.title" tag="h2" class="h2" id="talent-flow-h">Cara kerjanya</x-cms>
     <ol class="flow" style="--n: 4">
         @foreach ($talentFlow as $i => [$icon, $title, $text])
@@ -50,5 +50,6 @@
             </li>
         @endforeach
     </ol>
-</section>
+</section></div>
+<x-final-cta only="ta" />
 </x-layouts.app>

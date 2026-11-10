@@ -68,7 +68,7 @@
     ['ph-upload-simple', 'Unggah bukti', 'Foto atau PDF bukti transfer, maksimal 2 MB.'],
     ['ph-megaphone', 'Lowongan tayang', 'Admin mengecek bukti, biasanya di hari kerja yang sama.'],
 ])
-<section class="wrap flow-h" aria-labelledby="pay-h">
+<div class="band"><section class="wrap flow-h flow-left" aria-labelledby="pay-h">
     <x-cms key="companies.flow.title" tag="h2" class="h2" id="pay-h">Cara memasang lowongan</x-cms>
     <ol class="flow" style="--n: 4">
         @foreach ($payFlow as $i => [$icon, $title, $text])
@@ -83,5 +83,6 @@
             </li>
         @endforeach
     </ol>
-</section>
+</section></div>
+<x-final-cta only="co" />
 </x-layouts.app>
