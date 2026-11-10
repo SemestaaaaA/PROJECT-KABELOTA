@@ -86,7 +86,7 @@
         ['ph-handshake', 'Kontak terbuka', 'Kalau talenta menerima, nomor dan emailnya muncul untuk Anda.'],
     ],
     'ta' => [
-        ['ph-user-plus', 'Daftar gratis', 'Pilih Alumni atau Mahasiswa. Tidak ada biaya apa pun.'],
+        ['ph-user-plus', 'Daftar gratis', 'Pilih Alumni atau Mahasiswa. Profil dan melamar tanpa biaya.'],
         ['ph-certificate', 'Lengkapi SKK dan proyek', 'Isi sertifikat, riwayat proyek, dan unggah CV sekali saja.'],
         ['ph-magnifying-glass', 'Ditemukan perusahaan', 'Profil Anda muncul saat HRD mencari sesuai syarat tender.'],
         ['ph-check-circle', 'Tertarik atau lamar', 'Pilih tawaran yang cocok, atau lamar lowongan yang sedang buka.'],
@@ -163,8 +163,8 @@
             <article class="tile big chamfer">
                 <div class="ph" role="img" aria-label="{{ config('kabelota.photos.company.alt') }}" style="background-image:url({{ config('kabelota.photos.company.src') }})"></div>
                 <div class="tx">
-                    <x-cms key="home.why.ta.1.title" tag="h3">Gratis, dan akan tetap gratis</x-cms>
-                    <x-cms key="home.why.ta.1.desc" tag="p">Isi profil sekali: SKK, riwayat proyek, CV. Perusahaan yang mencari Anda, dan merekalah yang membayar.</x-cms>
+                    <x-cms key="home.why.ta.1.title" tag="h3">Profil dan melamar tetap gratis</x-cms>
+                    <x-cms key="home.why.ta.1.desc" tag="p">Isi profil sekali: SKK, riwayat proyek, CV. Perusahaan yang mencari Anda dan membayar lowongannya. Tayang di urutan teratas boleh dipilih, tidak wajib.</x-cms>
                 </div>
             </article>
             <article class="tile">

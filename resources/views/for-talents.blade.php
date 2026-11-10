@@ -17,7 +17,7 @@
     </div>
 
     <div class="co-points">
-        <div><i class="ph ph-gift ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.1.title" tag="b">Gratis selamanya</x-cms><x-cms key="talents.points.1.desc" tag="span">Profil, melamar lowongan, dan menerima tawaran tidak dipungut biaya.</x-cms></span></div>
+        <div><i class="ph ph-gift ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.1.title" tag="b">Profil dan melamar gratis</x-cms><x-cms key="talents.points.1.desc" tag="span">Profil, melamar lowongan, dan menerima tawaran tidak dipungut biaya.</x-cms></span></div>
         <div><i class="ph ph-lock-key ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.2.title" tag="b">Kontak di tangan Anda</x-cms><x-cms key="talents.points.2.desc" tag="span">Nomor HP dan email hanya terbuka untuk perusahaan yang tawarannya Anda tanggapi dengan Tertarik.</x-cms></span></div>
         @feature('profile_completeness')
         <div><i class="ph ph-seal-check ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.3.title" tag="b">Pengingat SKK</x-cms><x-cms key="talents.points.3.desc" tag="span">Kami mengirim email sebelum sertifikat SKK Anda habis masa berlakunya.</x-cms></span></div>
