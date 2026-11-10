@@ -2174,3 +2174,12 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .jobs .job.guest-locked .guest-locked-lines { display: none; }
 .jobs .job.guest-locked .foot { margin: 0; border: 0; padding: 0; background: none; gap: 14px; flex-shrink: 0; }
 @media (max-width: 640px) { .jobs .job.guest-locked .foot > span:first-child { display: none; } }
+
+/* ---------- rombak: detail Tender/Lowongan/Talenta */
+.locked { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--yellow); }
+.locked .ph { color: var(--yellow); }
+.grp-pill { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.grp-pill .ph { color: var(--grp); }
+.grp-pill b { color: var(--ink); }
+.grp-pill.is-zero { color: var(--muted); }
+.crumbs { padding-top: 8px; }
