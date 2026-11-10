@@ -68,17 +68,18 @@
     ['ph-upload-simple', 'Unggah bukti', 'Foto atau PDF bukti transfer, maksimal 2 MB.'],
     ['ph-megaphone', 'Lowongan tayang', 'Admin mengecek bukti, biasanya di hari kerja yang sama.'],
 ])
-<div class="band"><section class="wrap flow-h flow-left" aria-labelledby="pay-h">
+<div class="band"><section class="wrap flow-h flow-left" aria-labelledby="pay-h" x-data x-init="if ('IntersectionObserver' in window) { $el.dataset.draw = ''; new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { $el.classList.add('is-seen'); o.disconnect() } }, { threshold: .2 }).observe($el.querySelector('.flow')) }">
     <x-cms key="companies.flow.title" tag="h2" class="h2" id="pay-h">Cara memasang lowongan</x-cms>
     <ol class="flow" style="--n: 4">
         @foreach ($payFlow as $i => [$icon, $title, $text])
-            <li>
+            <li style="--i: {{ $i }}">
                 <div class="ic"><i class="ph {{ $icon }}" aria-hidden="true"></i></div>
                 <span class="step">Langkah {{ $i + 1 }}</span>
                 <b>{{ $title }}</b>
                 <p>{{ $text }}</p>
                 @unless ($loop->last)
-                    <svg class="wire" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 60 40, 70 8, 100 8 S 150 40, 200 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+                    <svg class="wire wire-h" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 60 40, 70 8, 100 8 S 150 40, 200 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+                    <svg class="wire wire-v" viewBox="0 0 2 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0 V100" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
                 @endunless
             </li>
         @endforeach
