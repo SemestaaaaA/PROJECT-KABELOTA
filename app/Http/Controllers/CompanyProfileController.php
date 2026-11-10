@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Support\AdminAlerts;
+use App\Support\ImageStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Company profile + legal documents. Saving a rejected profile sends it back to the admin queue. */
@@ -41,7 +43,8 @@ class CompanyProfileController extends Controller
 
         if ($request->hasFile('logo')) {
             $company->logo_path && Storage::disk('public')->delete($company->logo_path);
-            $company->logo_path = \App\Support\ImageStore::fit($request->file('logo'), 'logos') ?? $request->file('logo')->store('logos', 'public');
+            $company->logo_path = ImageStore::fit($request->file('logo'), 'logos')
+                ?? throw ValidationException::withMessages(['logo' => 'Logo tidak bisa diproses. Coba file JPG atau PNG lain.']);
         }
         if ($request->hasFile('legal_doc')) {
             $company->legal_doc_path && Storage::disk('local')->delete($company->legal_doc_path);

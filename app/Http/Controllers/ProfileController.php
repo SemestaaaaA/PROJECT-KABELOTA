@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -360,10 +361,10 @@ class ProfileController extends Controller
         ], fn ($v) => $v !== null) + ['skills_custom' => ProfileChoices::parseSkills($request->input('skills_other'))]);
     }
 
-    /** Up to 5 MB in, ~600px WebP out, so cards stay light. Falls back to the original file. */
+    /** Up to 5 MB in, ~600px WebP out, so cards stay light. Never stores the raw upload. */
     private function storePhoto(UploadedFile $file): string
     {
-        // Undecodable images are rejected by validation first; the fallback keeps odd formats working.
-        return ImageStore::square($file, 'photos') ?? $file->store('photos', 'public');
+        return ImageStore::square($file, 'photos')
+            ?? throw ValidationException::withMessages(['photo' => 'Foto tidak bisa diproses. Coba foto JPG atau PNG lain.']);
     }
 }

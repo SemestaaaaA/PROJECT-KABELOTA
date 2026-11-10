@@ -215,7 +215,7 @@ Sama seperti 1.4 (nomor 1–4), ditambah: `https://kabelota.tech` redirect HTTPS
 | Antrean tiap menit, bukan seketika | Email verifikasi telat ≤ 1 menit | Dapat diterima; bila tidak, VPS |
 | Tidak ada worker permanen | Tidak untuk fitur realtime/chat (add-on chat belum dibangun) | VPS bila chat dibangun |
 | Batas proses/memori hosting | PDF besar atau banyak unggahan bersamaan bisa lambat | Pantau; naik ke Business/VPS bila perlu |
-| Versi PHP maks 8.3 | Aman (proyek `^8.3`) | Jangan pakai fungsi khusus 8.4 |
+| Versi PHP maks 8.3 | Aman (proyek `^8.3`) **asal minimal 8.3.36** (patch PHP2Shell, RCE tanpa login). Cek `php -v` di SSH dan `kabelota:preflight` | Pilih PHP 8.3 di hPanel; bila patch belum tersedia, tunda go-live |
 | Docroot dan symlink bergantung kebijakan Hostinger | Perlu pola alternatif di 2.3 | Ada cadangan salin-file |
 
 ## 3. Setelah keduanya hidup
