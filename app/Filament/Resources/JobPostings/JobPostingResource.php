@@ -19,7 +19,9 @@ use App\Support\JobReview;
 use App\Support\Package;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -175,7 +177,7 @@ class JobPostingResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordUrl(fn (JobPosting $record) => static::getUrl('view', ['record' => $record]))
             ->columns([
-                TextColumn::make('title')->label('Judul')->searchable()->wrap()->description(fn (JobPosting $r) => $r->company?->name),
+                TextColumn::make('title')->label('Judul')->searchable()->wrap()->extraHeaderAttributes(['class' => 'kb-col-wide'])->description(fn (JobPosting $r) => $r->company?->name),
                 TextColumn::make('package')->label('Paket')->badge()
                     ->formatStateUsing(fn ($state) => JobPrices::label((string) $state))
                     ->color(fn ($state) => $state === 'tenaga_ahli' ? 'warning' : 'gray'),
@@ -183,9 +185,9 @@ class JobPostingResource extends Resource
                     ->formatStateUsing(fn ($state) => JobPosting::AUDIENCES[$state] ?? $state)
                     ->color(fn ($state) => ['mahasiswa' => 'info', 'alumni' => 'gray'][$state] ?? 'success')->toggleable(),
                 TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => $r->paid_with_credit ? '1 kredit' : JobPrices::rupiah($r->paidPrice()))->sortable(),
-                TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(),
+                TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_featured')->label('Disorot')->boolean()
-                    ->trueIcon(Heroicon::OutlinedStar)->falseIcon(null)->trueColor('warning')
+                    ->trueIcon(Heroicon::OutlinedStar)->falseIcon(null)->trueColor('warning')->toggleable(isToggledHiddenByDefault: true)
                     ->tooltip(fn (JobPosting $r) => $r->is_featured && $r->featured_until ? 'Disorot sampai '.$r->featured_until->translatedFormat('j M Y') : null)
                     ->visible(fn () => Package::has('featured_listing')),
                 TextColumn::make('status')->badge()
@@ -212,8 +214,9 @@ class JobPostingResource extends Resource
                 DateRangeFilter::make('created_at', 'Tanggal dibuat'),
             ])
             ->recordActions([
-                ...self::reviewActions(),
-                EditAction::make(),
+                // Periksa opens the full record; decisions, files and edit sit one click away in the menu.
+                ViewAction::make()->label('Periksa'),
+                ActionGroup::make([...self::reviewActions(), EditAction::make()])->tooltip('Tindakan'),
             ]);
     }
 
