@@ -53,6 +53,12 @@ class AuthController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
+        // The return address was stored from the request URL; drop it if it points anywhere but our own host (K-13).
+        $intended = (string) $request->session()->get('url.intended');
+        if ($intended !== '' && parse_url($intended, PHP_URL_HOST) !== parse_url((string) config('app.url'), PHP_URL_HOST)) {
+            $request->session()->forget('url.intended');
+        }
+
         return redirect()->intended($this->homeFor($request->user()));
     }
 

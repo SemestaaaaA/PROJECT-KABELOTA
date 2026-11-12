@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobPosting;
 use App\Models\Talent;
+use App\Support\SessionRevoker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +36,7 @@ class AccountController extends Controller
         ], [], ['current_password' => 'kata sandi sekarang', 'password' => 'kata sandi baru']);
 
         $request->user()->update(['password' => $data['password']]);
+        SessionRevoker::others($request->user(), $request->session()->getId());
 
         return back()->with('status', 'Kata sandi sudah diganti.');
     }

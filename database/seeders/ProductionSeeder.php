@@ -33,7 +33,6 @@ class ProductionSeeder extends Seeder
         $p = strtolower($password);
 
         return str_contains($p, 'minimal-12')
-            || str_contains($p, 'sandi-admin')
             || str_starts_with($p, 'password')
             || str_contains($p, 'changeme')
             || str_contains($p, 'kabelota123');

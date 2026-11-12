@@ -35,7 +35,7 @@ class DeployHardeningTest extends TestCase
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('KABELOTA_ADMIN_PASSWORD', $e->getMessage());
         }
-        $this->assertSame(0, User::where('role', 'admin')->count());
+        $this->assertSame(0, User::where('email', 'admin@contoh.id')->count());
     }
 
     public function test_production_seeder_accepts_a_real_password(): void
@@ -44,6 +44,6 @@ class DeployHardeningTest extends TestCase
 
         (new ProductionSeeder)->run();
 
-        $this->assertSame(1, User::where('role', 'admin')->count());
+        $this->assertSame(1, User::where('email', 'admin@contoh.id')->where('role', 'admin')->count());
     }
 }

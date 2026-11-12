@@ -28,6 +28,11 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
+        // Every generated link (pages, emails, signed URLs) is built on APP_URL, never on the Host or X-Forwarded-Host
+        // of the request: a forged header must not put another site's address into a password reset link (K-13).
+        if (filled(config('app.url'))) {
+            URL::forceRootUrl(rtrim((string) config('app.url'), '/'));
+        }
 
         // @feature('cms') ... @else ... @endfeature: markup only for features in this client's package.
         Blade::if('feature', fn (string $feature): bool => Package::has($feature));
