@@ -142,7 +142,7 @@ APP_NAME=Kabelota
 APP_ENV=production
 APP_KEY=                      # php artisan key:generate --show (di laptop), tempel hasilnya
 APP_DEBUG=false
-APP_URL=https://kabelota.tech
+APP_URL=https://kabelota.tech   # WAJIB persis domain yang dibuka pengunjung (lihat catatan di bawah)
 APP_LOCALE=id
 LOG_CHANNEL=single
 LOG_LEVEL=warning
@@ -161,11 +161,13 @@ KABELOTA_PACKAGE=pro          # sesuai kontrak
 KABELOTA_DEMO=false
 KABELOTA_QUICK_LOGIN=false
 KABELOTA_ADMIN_EMAIL=kabelotaprojects@gmail.com
-KABELOTA_ADMIN_PASSWORD=...   # min 12 karakter, buat baru
+KABELOTA_ADMIN_PASSWORD=...   # min 12 karakter, acak; nilai contoh dari templat ditolak seeder
 KABELOTA_OPS_EMAIL=kabelotaprojects@gmail.com
 KABELOTA_CONTACT_EMAIL=kabelota.treasure@gmail.com
 BACKUP_DISK=backups
 ```
+
+> **Catatan keamanan `APP_URL` (sejak pentest ronde 2, K-13):** semua link (halaman, email, reset sandi) dibangun dari `APP_URL`, dan di produksi aplikasi hanya melayani host `APP_URL`. Host lain dijawab 400. Jadi kalau situs juga dibuka lewat `www.kabelota.tech`, buat pengalihan 301 dari `www` ke `kabelota.tech` di hPanel (Domains → Redirects). Jangan biarkan dua host melayani aplikasi. Setelah mengganti domain, ubah `APP_URL` lalu jalankan `php artisan config:cache`.
 
 Email, pilih satu:
 - **Brevo API** (aman dari batas SMTP): `MAIL_MAILER=brevo`, `BREVO_API_KEY=...`, `MAIL_FROM_ADDRESS=` sender terverifikasi.
