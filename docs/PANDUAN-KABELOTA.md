@@ -89,7 +89,7 @@ Halaman yang bisa dibuka tanpa akun. Untuk mendorong orang mendaftar, beberapa i
 | Beranda | `/` | Pengantar, angka statistik dari database, alur kerja, tanya jawab | Tidak ada |
 | Cari Talenta | `/talenta` | Kartu profil talenta, filter (konsentrasi, jenjang SKK, pengalaman, lokasi, ketersediaan) | Hanya 12 kartu dengan data terbatas, tanpa pencarian nama. Mengeklik kartu membuka popup masuk. |
 | Profil talenta | `/talenta/...` | Pendidikan, pengalaman kerja, SKK, keahlian | Kontak dan dokumen tidak pernah tampil |
-| Lowongan | `/lowongan` | Daftar lowongan aktif | 3 lowongan teratas terbuka, sisanya terkunci dan mengarah ke popup masuk |
+| Lowongan | `/lowongan` | Daftar lowongan aktif | Kartu 3 lowongan teratas tampil lengkap, sisanya terkunci. Halaman detail lowongan perlu masuk. |
 | Tender | `/tender` | Daftar tender proyek yang tayang | Sama seperti lowongan |
 | Halaman perusahaan | `/mitra/...` | Profil perusahaan dan lowongannya | Sama seperti lowongan |
 | Tentang Kami | `/tentang` | Cerita Kabelota dan HMTS | Terbuka penuh |

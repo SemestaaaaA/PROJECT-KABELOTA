@@ -91,7 +91,11 @@ section { padding-block: 88px 0; }
 .nav nav a, .nav .in { font: 500 15px var(--f-body); text-decoration: none; color: var(--ink); }
 .nav nav a:hover, .nav .in:hover { text-decoration: underline; text-underline-offset: 4px; }
 .nav .right { display: flex; align-items: center; gap: 18px; }
-@media (max-width: 900px) { .nav nav { display: none; } .nav { justify-content: space-between; } }
+/* Six links plus the account chip need ~1040px; below that the burger menu takes over (no wrapped two-line links). */
+.nav nav a { white-space: nowrap; }
+.nav .logo { flex-shrink: 0; }
+@media (max-width: 1180px) { .nav { gap: 16px; } .nav nav { gap: 14px; } .nav nav a { font-size: 14px; } .nav .right { gap: 10px; } }
+@media (max-width: 1040px) { .nav nav { display: none; } .nav { justify-content: space-between; } }
 
 /* ---------- hero */
 .hero { padding-top: 208px; text-align: center; overflow-x: clip; }
@@ -752,14 +756,14 @@ button.doclink { cursor: pointer; font-family: inherit; }
 .mnav-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 4px; }
 .mnav-foot .btn { width: 100%; }
 html.no-scroll { overflow: hidden; }
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
   .burger { display: grid; }
   .desk-only { display: none !important; }
   .nav { gap: 12px; height: 60px; }
   .nav .right { gap: 8px; }
   .logo img { height: 26px; }
 }
-@media (min-width: 901px) { .mnav { display: none !important; } }
+@media (min-width: 1041px) { .mnav { display: none !important; } }
 
 /* ---------- mobile filters */
 .filter-toggle { display: none; }
