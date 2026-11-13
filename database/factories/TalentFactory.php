@@ -3,13 +3,14 @@
 namespace Database\Factories;
 
 use App\Enums\Availability;
+use App\Models\Talent;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
  * Fictional demo talents. Names, phone numbers and emails are invented.
  *
- * @extends Factory<\App\Models\Talent>
+ * @extends Factory<Talent>
  */
 class TalentFactory extends Factory
 {

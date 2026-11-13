@@ -37,7 +37,10 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('recruitment_offers', function (Blueprint $t) { $t->dropConstrainedForeignId('company_id'); $t->dropColumn('responded_at'); });
+        Schema::table('recruitment_offers', function (Blueprint $t) {
+            $t->dropConstrainedForeignId('company_id');
+            $t->dropColumn('responded_at');
+        });
         Schema::table('companies', function (Blueprint $t) {
             $t->dropConstrainedForeignId('user_id');
             $t->dropColumn(['status', 'rejection_reason', 'nib', 'website', 'about', 'contact_name', 'contact_phone', 'logo_path', 'legal_doc_path']);
