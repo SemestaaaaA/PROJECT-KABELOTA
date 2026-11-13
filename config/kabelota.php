@@ -25,10 +25,9 @@ return [
         'admin_profile' => 'standard',        // Profil admin lengkap (foto, notifikasi, sesi) dan Riwayat aktivitas
         'admin_dashboard' => 'pro',           // Dasbor bento dan widget analitik
         'hire_to_experience' => 'standard',   // Tombol "Tambahkan ke pengalaman" di Perusahaan saya (talenta)
-        // War Tender: tender multi-posisi (Opsional, dijual per klien). Paket minimal basic, jadi aktif selama
-        // nilai ini mengizinkan. Klien tanpa fitur ini: menu Tender Saya hilang dan semua rute /perusahaan/tender
-        // menjawab 404 (naikkan nilainya, mis. ke 'pro', untuk mematikannya di paket yang lebih rendah).
-        'war_tender' => 'basic',
+        // War Tender: tender multi-posisi. Disembunyikan dulu untuk hosting pertama: add-on, jadi mati sampai
+        // KABELOTA_ADDONS memuat 'war_tender'. Saat mati, menu dan tombol tender hilang dan semua rute tender 404.
+        'war_tender' => ['tier' => 'basic', 'addon' => true],
         // Tayang profil berbayar: talenta membeli paket kredit tayang. Tetap mati sampai admin menyalakan saklarnya
         // di /admin/harga-lowongan (app_settings 'paid_listing'); saat mati semua profil tampil seperti biasa.
         'paid_listing' => 'basic',

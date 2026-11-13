@@ -36,7 +36,7 @@ class PackageTest extends TestCase
     ];
 
     /** Add-ons => minimum tier (all enabled in testing via KABELOTA_ADDONS=*). */
-    private const ADDONS = ['shortlist' => 'standard', 'compare_talents' => 'pro', 'saved_searches' => 'pro', 'company_members' => 'standard'];
+    private const ADDONS = ['war_tender' => 'basic', 'shortlist' => 'standard', 'compare_talents' => 'pro', 'saved_searches' => 'pro', 'company_members' => 'standard'];
 
     public static function packages(): array
     {
@@ -110,7 +110,7 @@ class PackageTest extends TestCase
             'admin_profile' => 'standard',
             'admin_dashboard' => 'pro',
             'hire_to_experience' => 'standard',
-            'war_tender' => 'basic',
+            'war_tender' => ['tier' => 'basic', 'addon' => true],
             'paid_listing' => 'basic',
             'testimonials' => 'basic',
             'price_settings' => 'standard',
