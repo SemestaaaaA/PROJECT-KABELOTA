@@ -59,7 +59,7 @@ class ProfileListingController extends Controller
         // One transfer slip pays for one package: the same file (by content) is refused the second time.
         $file = $request->file('payment_proof');
         $hash = PaymentProof::hash($file);
-        if (PaymentProof::used($hash)) {
+        if (! PaymentProof::claim($hash)) {
             return back()->withErrors(['payment_proof' => PaymentProof::USED]);
         }
 
@@ -81,8 +81,9 @@ class ProfileListingController extends Controller
                     'proof_hash' => $hash,
                 ]);
             });
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $e) {
             $stored && Storage::disk('local')->delete($stored);
+            throw_unless(PaymentProof::isDuplicate($e), $e);
 
             return back()->withErrors(['payment_proof' => PaymentProof::USED]);
         }

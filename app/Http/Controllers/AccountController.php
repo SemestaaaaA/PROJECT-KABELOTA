@@ -36,7 +36,12 @@ class AccountController extends Controller
         ], [], ['current_password' => 'kata sandi sekarang', 'password' => 'kata sandi baru']);
 
         $request->user()->update(['password' => $data['password']]);
+        $remembered = $request->cookies->has(Auth::guard()->getRecallerName());
         SessionRevoker::others($request->user(), $request->session()->getId());
+        if ($remembered) {
+            // The rotated token voids every "ingat saya" cookie; this device gets a fresh one.
+            Auth::login($request->user(), true);
+        }
 
         return back()->with('status', 'Kata sandi sudah diganti.');
     }

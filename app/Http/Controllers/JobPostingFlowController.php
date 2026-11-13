@@ -14,6 +14,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -96,7 +97,7 @@ class JobPostingFlowController extends Controller
         ];
         $company = $this->company($request);
         $proofHash = $useCredit ? null : PaymentProof::hash($request->file('payment_proof'));
-        if ($proofHash && PaymentProof::used($proofHash)) {
+        if ($proofHash && ! PaymentProof::claim($proofHash)) {
             throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
         }
 
@@ -115,13 +116,16 @@ class JobPostingFlowController extends Controller
             });
         } else {
             // The unique payment_proof_hash index settles two uploads of the same slip at once.
+            $stored = $request->file('payment_proof')->store('payment-proofs', 'local');
             try {
                 $job = $company->jobPostings()->create($fields + [
-                    'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
+                    'payment_proof_path' => $stored,
                     'payment_proof_hash' => $proofHash,
                     'price' => $quote['total'],
                 ]);
-            } catch (UniqueConstraintViolationException) {
+            } catch (UniqueConstraintViolationException $e) {
+                Storage::disk('local')->delete($stored);
+                throw_unless(PaymentProof::isDuplicate($e), $e);
                 throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
             }
         }

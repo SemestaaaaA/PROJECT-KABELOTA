@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use Filament\Facades\Filament;
 use Illuminate\Http\Middleware\TrustHosts;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -120,6 +121,22 @@ class SessionAuthTest extends SecurityTestCase
         $this->assertSame(0, DB::table('sessions')->whereIn('id', ['perangkat-penyerang-1', 'perangkat-penyerang-2'])->count(), 'Sesi perangkat lain masih hidup setelah sandi diganti.');
         $this->assertNotSame('token-ingat-saya-lama', $user->fresh()->remember_token, 'Cookie "ingat saya" lama masih berlaku.');
         $this->assertSame(1, DB::table('sessions')->where('user_id', $this->someoneElse->id)->count(), 'Sesi orang lain ikut terhapus.');
+    }
+
+    public function test_the_device_that_changes_the_password_keeps_its_remember_me(): void
+    {
+        $user = $this->talentUser();
+        $user->forceFill(['password' => 'Sandi-Lama-12345', 'remember_token' => 'token-ingat-saya-lama'])->save();
+        $recaller = Auth::guard()->getRecallerName();
+
+        $response = $this->actingAs($user)->withCookie($recaller, $user->id.'|token-ingat-saya-lama|'.$user->password)
+            ->post('/akun/sandi', ['current_password' => 'Sandi-Lama-12345', 'password' => 'Sandi-Baru-67890', 'password_confirmation' => 'Sandi-Baru-67890']);
+
+        $token = $user->fresh()->remember_token;
+        $this->assertNotSame('token-ingat-saya-lama', $token);
+        $cookie = collect($response->headers->getCookies())->first(fn ($c) => $c->getName() === $recaller);
+        $this->assertNotNull($cookie, 'Perangkat ini kehilangan "ingat saya" setelah mengganti sandi.');
+        $this->assertStringContainsString('|'.$token.'|', decrypt($cookie->getValue(), false));
     }
 
     public function test_resetting_the_password_signs_out_every_device(): void

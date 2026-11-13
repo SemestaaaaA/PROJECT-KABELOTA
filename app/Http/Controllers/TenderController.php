@@ -206,7 +206,7 @@ class TenderController extends Controller
         ], ['payment_proof' => 'bukti transfer', 'document' => 'persyaratan kualifikasi']);
 
         $proofHash = $paid ? null : PaymentProof::hash($request->file('payment_proof'));
-        if ($proofHash && PaymentProof::used($proofHash)) {
+        if ($proofHash && ! PaymentProof::claim($proofHash)) {
             throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
         }
         $proof = $paid ? null : $request->file('payment_proof')->store('tender-proofs', 'local');
@@ -246,7 +246,8 @@ class TenderController extends Controller
 
                 return $row;
             }, 3);
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $e) {
+            throw_unless(PaymentProof::isDuplicate($e), $e);
             $sent = PaymentProof::USED;
         }
 

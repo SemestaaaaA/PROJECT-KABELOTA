@@ -79,4 +79,18 @@ class PaymentProofReuseTest extends SecurityTestCase
         $this->actingAs($talent)->post('/talenta/tayang/beli', ['payment_proof' => $this->slip()])->assertSessionHasErrors('payment_proof');
         $this->assertSame(0, $talent->talent->listingPurchases()->count());
     }
+
+    /** A rejected payment never consumed the money, so its slip may be sent again (e.g. on a corrected posting). */
+    public function test_the_slip_of_a_rejected_payment_can_be_sent_again(): void
+    {
+        $this->actingAs($this->hrd());
+        $this->postJob('Lowongan Ditolak Admin', $this->slip())->assertSessionHasNoErrors();
+        JobPosting::where('title', 'Lowongan Ditolak Admin')->update(['status' => 'ditolak']);
+
+        $this->postJob('Lowongan Diperbaiki', $this->slip())->assertSessionHasNoErrors();
+        $this->assertSame(1, JobPosting::where('title', 'Lowongan Diperbaiki')->count());
+
+        // Once it pays for something again, it is spent.
+        $this->post('/perusahaan/kredit', ['quantity' => 5, 'payment_proof' => $this->slip()])->assertSessionHasErrors('payment_proof');
+    }
 }
