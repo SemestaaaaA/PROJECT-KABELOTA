@@ -41,6 +41,14 @@ class CompanyProfileController extends Controller
             'logo' => 'logo', 'legal_doc' => 'dokumen legalitas',
         ]);
 
+        // K-07: the badge belongs to the identity the admin checked. Replacing the name, NIB or legal document it was
+        // checked against sends the company back to the queue; filling in a value that was empty does not.
+        $identityChanged = $company->isVerified() && (
+            self::normalName($data['name']) !== self::normalName((string) $company->name)
+            || (filled($company->nib) && preg_replace('/\D/', '', $data['nib']) !== preg_replace('/\D/', '', (string) $company->nib))
+            || ($request->hasFile('legal_doc') && filled($company->legal_doc_path))
+        );
+
         if ($request->hasFile('logo')) {
             $company->logo_path && Storage::disk('public')->delete($company->logo_path);
             $company->logo_path = ImageStore::fit($request->file('logo'), 'logos')
@@ -57,14 +65,27 @@ class CompanyProfileController extends Controller
             $company->status = 'menunggu';
             $company->rejection_reason = null;
         }
+        if ($identityChanged) {
+            $company->status = 'menunggu';
+            $company->verified_at = null;
+        }
         $company->save();
 
-        if (! $company->isVerified() && ($request->hasFile('legal_doc') || $resubmitted)) {
+        if ($identityChanged) {
+            AdminAlerts::send('company_verification', 'Perusahaan perlu verifikasi ulang', "{$company->name} mengubah nama, NIB, atau dokumen legalitas.", CompanyResource::getUrl('index'));
+        } elseif (! $company->isVerified() && ($request->hasFile('legal_doc') || $resubmitted)) {
             AdminAlerts::send('company_verification', 'Perusahaan menunggu verifikasi', "{$company->name} mengunggah dokumen legalitas.", CompanyResource::getUrl('index'));
         }
 
-        return redirect()->route('company.profile')->with('status', $company->isVerified()
-            ? 'Profil perusahaan tersimpan.'
-            : 'Profil tersimpan dan masuk antrean verifikasi admin.');
+        return redirect()->route('company.profile')->with('status', match (true) {
+            $identityChanged => 'Profil tersimpan. Karena nama, NIB, atau dokumen berubah, admin akan memverifikasi ulang perusahaan Anda.',
+            $company->isVerified() => 'Profil perusahaan tersimpan.',
+            default => 'Profil tersimpan dan masuk antrean verifikasi admin.',
+        });
+    }
+
+    private static function normalName(string $name): string
+    {
+        return mb_strtolower(preg_replace('/\s+/u', ' ', trim($name)));
     }
 }

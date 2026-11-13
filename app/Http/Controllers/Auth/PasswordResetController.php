@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
@@ -45,6 +46,8 @@ class PasswordResetController extends Controller
         $status = Password::reset($request->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) use (&$isAdmin) {
             $user->forceFill(['password' => $password])->save();
             SessionRevoker::others($user);
+            // The owner proved control of the mailbox: lift the per-account login lock (K-05).
+            RateLimiter::clear(AuthController::accountLockKey($user->email));
             event(new PasswordReset($user));
             $isAdmin = $user->isAdmin();
         });

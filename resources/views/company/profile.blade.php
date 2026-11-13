@@ -12,6 +12,8 @@
         <div class="err-box" role="alert" style="margin-top:20px"><b>Verifikasi ditolak.</b> {{ $c->rejection_reason ?? 'Silakan periksa kembali dokumen Anda.' }} Perbaiki data lalu simpan untuk mengajukan ulang.</div>
     @elseif ($c->status === 'menunggu')
         <div class="locked" style="margin-top:20px"><b>Menunggu verifikasi admin</b>Setelah NIB atau SBU dicek, Anda bisa mengajukan rekrut, membuka CV talenta, dan memasang lowongan.</div>
+    @elseif ($c->isVerified())
+        <div class="locked" style="margin-top:20px"><b>Perusahaan terverifikasi</b>Mengubah nama perusahaan, NIB, atau dokumen legalitas akan membuat admin memverifikasi ulang. Selama menunggu, Anda belum bisa memasang lowongan atau mengajukan rekrut baru.</div>
     @endif
 
     <form class="formcard" method="post" action="{{ route('company.profile.update') }}" enctype="multipart/form-data" style="margin-top:20px" novalidate>

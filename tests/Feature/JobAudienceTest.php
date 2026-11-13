@@ -21,6 +21,9 @@ use Tests\TestCase;
 /** Who may apply: Magang = mahasiswa, Tenaga Ahli = alumni, Reguler = both unless the company turns students off. */
 class JobAudienceTest extends TestCase
 {
+    /** Each fake transfer slip gets its own size, so it is a different file (one slip pays once, K-15). */
+    private static int $slips = 0;
+
     use RefreshDatabase;
 
     protected bool $seed = true;
@@ -37,7 +40,7 @@ class JobAudienceTest extends TestCase
         return $this->actingAs($this->hrd())->post('/lowongan/pasang', $data + [
             'title' => 'Lowongan Audiens Uji', 'location' => 'Palu', 'duration_months' => 6,
             'description' => 'Mengawasi pekerjaan jalan dan menyusun laporan harian untuk paket uji coba.',
-            'package' => 'reguler', 'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
+            'package' => 'reguler', 'payment_proof' => UploadedFile::fake()->image('bukti.jpg', 10 + self::$slips++),
         ]);
     }
 

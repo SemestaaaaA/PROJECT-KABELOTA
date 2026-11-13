@@ -76,6 +76,37 @@ class RequestProtectionTest extends SecurityTestCase
         $this->assertGuest();
     }
 
+    /** K-05: an attacker rotating IPs (proxies, botnet) still gets a fixed number of guesses per account. */
+    public function test_login_locks_an_account_guessed_from_many_ips(): void
+    {
+        $user = User::factory()->create(['email' => 'banyak-ip@uji.test', 'role' => 'talenta']);
+        $other = User::factory()->create(['email' => 'akun-lain@uji.test', 'role' => 'talenta']);
+
+        foreach (range(1, 20) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.$i"])
+                ->post('/masuk', ['email' => $user->email, 'password' => "tebakan-$i"])->assertSessionHasErrorsIn('login', 'email');
+        }
+
+        // A fresh IP with the right password is still refused while the account is locked.
+        $locked = $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->post('/masuk', ['email' => $user->email, 'password' => 'password']);
+        $this->assertGuest();
+        $locked->assertSessionHasErrorsIn('login', 'email');
+        $this->assertStringContainsString('untuk akun ini', session('errors')->getBag('login')->first('email'));
+
+        // Other accounts are not affected.
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.8'])->post('/masuk', ['email' => $other->email, 'password' => 'password']);
+        $this->assertAuthenticatedAs($other);
+        $this->post('/keluar');
+
+        // The owner gets back in by resetting the password (proof of the mailbox lifts the lock).
+        $token = Password::broker()->createToken($user);
+        $this->post('/reset-sandi', ['token' => $token, 'email' => $user->email, 'password' => 'Sandi-Baru-67890', 'password_confirmation' => 'Sandi-Baru-67890']);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.9'])->post('/masuk', ['email' => $user->email, 'password' => 'Sandi-Baru-67890']);
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_throttled_routes_stop_at_their_limit(): void
     {
         Mail::fake();

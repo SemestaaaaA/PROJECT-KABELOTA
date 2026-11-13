@@ -46,4 +46,26 @@ class DeployHardeningTest extends TestCase
 
         $this->assertSame(1, User::where('email', 'admin@contoh.id')->where('role', 'admin')->count());
     }
+
+    /**
+     * K-16: Hostinger runs any .php that lands in public/storage. Apache is not available here, so the rule is read
+     * from public/.htaccess and its pattern tried against the paths an attacker would request.
+     */
+    public function test_htaccess_refuses_scripts_under_storage_and_nothing_else(): void
+    {
+        $htaccess = (string) file_get_contents(public_path('.htaccess'));
+        $this->assertMatchesRegularExpression('/^\s*RewriteRule \^storage\/(\S+) - \[F,L,NC\]$/m', $htaccess, 'Aturan blokir skrip di /storage hilang dari public/.htaccess.');
+        preg_match('/^\s*RewriteRule (\^storage\/\S+) - \[F,L,NC\]$/m', $htaccess, $m);
+        $pattern = '{'.$m[1].'}i';
+
+        // Must sit before the front-controller rule, or Laravel would answer first.
+        $this->assertLessThan(strpos($htaccess, 'RewriteRule ^ index.php'), strpos($htaccess, $m[0]));
+
+        foreach (['storage/x.php', 'storage/photos/a.PHP', 'storage/a.php5', 'storage/a.phtml', 'storage/a.phar', 'storage/a.php.webp', 'storage/sub/dir/s.pht'] as $path) {
+            $this->assertMatchesRegularExpression($pattern, $path, "Skrip lolos: /$path");
+        }
+        foreach (['storage/photos/abc.webp', 'storage/logos/l.png', 'storage/phpinfo-guide.webp', 'build/assets/app.js', 'index.php'] as $path) {
+            $this->assertDoesNotMatchRegularExpression($pattern, $path, "Berkas sah ikut diblokir: /$path");
+        }
+    }
 }

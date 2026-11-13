@@ -9,6 +9,8 @@ use App\Support\AdminAlerts;
 use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
+use App\Support\PaymentProof;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +95,10 @@ class JobPostingFlowController extends Controller
             'closes_at' => today()->addDays($quote['days']),
         ];
         $company = $this->company($request);
+        $proofHash = $useCredit ? null : PaymentProof::hash($request->file('payment_proof'));
+        if ($proofHash && PaymentProof::used($proofHash)) {
+            throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
+        }
 
         if ($useCredit) {
             // A credit covers a plain Reguler or Magang posting: no extra days, no Disorot (those need a transfer).
@@ -108,10 +114,16 @@ class JobPostingFlowController extends Controller
                 return $company->jobPostings()->create($fields + ['price' => 0, 'paid_with_credit' => true]);
             });
         } else {
-            $job = $company->jobPostings()->create($fields + [
-                'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
-                'price' => $quote['total'],
-            ]);
+            // The unique payment_proof_hash index settles two uploads of the same slip at once.
+            try {
+                $job = $company->jobPostings()->create($fields + [
+                    'payment_proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
+                    'payment_proof_hash' => $proofHash,
+                    'price' => $quote['total'],
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
+            }
         }
 
         $package = JobPrices::label($job->package);

@@ -23,6 +23,9 @@ use Tests\TestCase;
 /** War Tender W1, company side: Tender Saya, draft form, Kirim untuk verifikasi, revision, cancel, ownership. */
 class WarTenderCompanyTest extends TestCase
 {
+    /** Each fake transfer slip gets its own size, so it is a different file (one slip pays once, K-15). */
+    private static int $slips = 0;
+
     use RefreshDatabase;
     use WarTenderHelpers;
 
@@ -37,7 +40,7 @@ class WarTenderCompanyTest extends TestCase
     private function files(bool $proof = true, bool $document = true): array
     {
         return array_filter([
-            'payment_proof' => $proof ? UploadedFile::fake()->image('bukti.jpg') : null,
+            'payment_proof' => $proof ? UploadedFile::fake()->image('bukti.jpg', 10 + self::$slips++) : null,
             'document' => $document ? UploadedFile::fake()->create('kak.pdf', 300, 'application/pdf') : null,
         ]);
     }
