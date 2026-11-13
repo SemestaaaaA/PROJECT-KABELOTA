@@ -31,7 +31,13 @@
     @if (app()->isProduction())<meta name="robots" content="noindex, nofollow">@endif
 </x-slot:head>
 <div class="wrap" x-data="{ open: @js($openModal), statusOpen: @js($errors->status->any()), pdf: null, barcode: false }" @keydown.escape.window="open = false; statusOpen = false; pdf = null; barcode = false">
-    <p style="padding-top:24px;font-size:14px"><a class="textlink" href="{{ str_starts_with(url()->previous(), route('talents.index')) ? url()->previous() : route('talents.index') }}">&lsaquo; Kembali ke hasil pencarian</a></p>
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="{{ route('home') }}">Beranda</a></li>
+            <li><a href="{{ str_starts_with(url()->previous(), route('talents.index')) ? url()->previous() : route('talents.index') }}">Cari Talenta</a></li>
+            <li aria-current="page"><span>{{ $talent->name }}</span></li>
+        </ol>
+    </nav>
 
     @if ($isOwner && ! $talent->is_visible)
         <div class="locked" role="status" style="margin-bottom:16px"><b>Profil Anda sedang disembunyikan.</b> Perusahaan tidak bisa menemukannya. <a class="textlink" href="{{ route('account') }}">Tampilkan lagi di Pengaturan akun</a></div>

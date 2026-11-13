@@ -3,7 +3,7 @@
     $company = fn ($r) => $r->typeKey() === 'lamaran' ? $r->jobPosting?->company : $r->company;
     $source = ['rekrut' => 'Ajukan Rekrut', 'lamaran' => 'Lamaran'];
 @endphp
-<div class="wrap" style="max-width:900px">
+<div class="wrap" style="max-width:1000px">
     <div class="page-h">
         <h1>Perusahaan saya</h1>
         <p>Perusahaan yang menerima Anda, dan proses lain yang sudah selesai. Semuanya tersimpan di sini sebagai catatan.</p>

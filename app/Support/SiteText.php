@@ -68,7 +68,6 @@ class SiteText
         'about.why.p2',
         'about.why.quote',
         'about.why.p3',
-        'about.why.note',
         'about.values.title',
         'about.values.1.title',
         'about.values.1.desc',

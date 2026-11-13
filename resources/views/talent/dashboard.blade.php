@@ -1,5 +1,5 @@
 <x-layouts.app title="Dasbor Talenta · Kabelota">
-<div class="wrap" style="max-width:1100px">
+<div class="wrap" style="max-width:1000px">
 @if (! $talent)
     <div class="page-h">
         <h1>Dasbor</h1>

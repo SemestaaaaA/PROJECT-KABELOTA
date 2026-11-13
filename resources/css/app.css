@@ -91,7 +91,11 @@ section { padding-block: 88px 0; }
 .nav nav a, .nav .in { font: 500 15px var(--f-body); text-decoration: none; color: var(--ink); }
 .nav nav a:hover, .nav .in:hover { text-decoration: underline; text-underline-offset: 4px; }
 .nav .right { display: flex; align-items: center; gap: 18px; }
-@media (max-width: 900px) { .nav nav { display: none; } .nav { justify-content: space-between; } }
+/* Six links plus the account chip need ~1040px; below that the burger menu takes over (no wrapped two-line links). */
+.nav nav a { white-space: nowrap; }
+.nav .logo { flex-shrink: 0; }
+@media (max-width: 1180px) { .nav { gap: 16px; } .nav nav { gap: 14px; } .nav nav a { font-size: 14px; } .nav .right { gap: 10px; } }
+@media (max-width: 1040px) { .nav nav { display: none; } .nav { justify-content: space-between; } }
 
 /* ---------- hero */
 .hero { padding-top: 208px; text-align: center; overflow-x: clip; }
@@ -752,14 +756,14 @@ button.doclink { cursor: pointer; font-family: inherit; }
 .mnav-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 4px; }
 .mnav-foot .btn { width: 100%; }
 html.no-scroll { overflow: hidden; }
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
   .burger { display: grid; }
   .desk-only { display: none !important; }
   .nav { gap: 12px; height: 60px; }
   .nav .right { gap: 8px; }
   .logo img { height: 26px; }
 }
-@media (min-width: 901px) { .mnav { display: none !important; } }
+@media (min-width: 1041px) { .mnav { display: none !important; } }
 
 /* ---------- mobile filters */
 .filter-toggle { display: none; }
@@ -2110,3 +2114,102 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
   .board-create-btn { width: auto; }
   .board-create-hint { flex-basis: 100%; }
 }
+
+/* Rombak beranda dan Tentang Kami (Nov 2026): identitas tetap, ritme dan kontras diperbaiki */
+.stats { border-color: var(--line-strong); border-top: 3px solid var(--yellow); }
+.stat { border: 1px solid var(--line); }
+.tile.yellow { background: var(--yellow); border-color: transparent; color: #111113; }
+.tile.yellow h3 { color: #111113; }
+.tile.yellow p { color: #3D3000; }
+.band { background: var(--surface); border-block: 1px solid var(--line); margin-top: 88px; padding-bottom: 72px; }
+.band > section { padding-top: 64px; }
+.jobs-h .lead { font-size: 16px; }
+.split-sticky { position: sticky; top: 104px; }
+.pullquote { border: 0; border-block: 2px solid var(--ink); padding: 20px 0; font: 700 clamp(21px, 2.2vw, 26px)/1.3 var(--f-body); }
+.values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+.values article { background: var(--surface); border: 1px solid var(--line-strong); padding: 26px; display: grid; gap: 10px; align-content: start; min-height: 230px; }
+.values .vn { font: 600 13px var(--f-mono); color: var(--muted); }
+.values h3 { font: 700 22px/1.2 var(--f-body); }
+.values p { color: var(--muted); max-width: 40ch; }
+.values .v-key { background: var(--yellow); border-color: transparent; color: #111113; }
+.values .v-key .vn, .values .v-key p { color: #3D3000; }
+@media (max-width: 860px) {
+  .split-sticky { position: static; }
+  .values { grid-template-columns: 1fr; }
+  .values article { min-height: 0; padding: 22px; }
+  .band { margin-top: 56px; padding-bottom: 48px; }
+  .band > section { padding-top: 44px; }
+}
+:root[data-theme="dark"] .final .co { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .final .co { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); } }
+
+/* ---------- rombak: Untuk Talenta + Untuk Perusahaan */
+.flow-left { text-align: left; }
+.flow-left .flow { margin-top: 36px; }
+.final-one { grid-template-columns: 1fr; }
+.final-one > div { min-height: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 32px; }
+.final-one .lbl, .final-one h3, .final-one p { grid-column: 1; }
+.final-one .btn { grid-column: 2; grid-row: 1 / span 3; align-self: end; justify-self: end; }
+.price { border-color: var(--line-strong); }
+.price .free .big { background: none; -webkit-text-fill-color: currentColor; color: #F5B800; }
+.prow.hl { background: var(--yellow); color: #111113; border-radius: 2px; }
+.prow.hl small, .prow.hl .dur { color: #3D3000; }
+.co-points { border-top: 3px solid var(--yellow); }
+@media (max-width: 860px) {
+  .final-one > div { grid-template-columns: 1fr; }
+  .final-one .btn { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+
+/* ---------- rombak: daftar Cari Talenta + Lowongan (tanpa glow/gradasi, hierarki lebih jelas) */
+.pool { border-top: 3px solid var(--yellow); }
+.tcard.intern { border-style: solid; border-color: var(--line-strong); }
+.tcard-guest.intern { border-style: solid; }
+:root:root .job.is-featured, :root:root .cv.is-featured {
+  --feat-bg: var(--surface); --feat-edge: var(--yellow); --feat-shadow: none; --feat-shadow-hover: 4px 4px 0 var(--line-strong);
+}
+:root:root .job.is-featured::after, :root:root .cv.is-featured .cv-head::after { display: none; }
+.b-featured { background: var(--yellow); box-shadow: none; }
+.guest-more { border-color: var(--line-strong); border-top: 3px solid var(--yellow); box-shadow: none; }
+.guest-locked { background: transparent; border-style: solid; border-color: var(--line); }
+.job .foot { border-top-color: var(--line); }
+.jobs .job.guest-locked { grid-column: 1 / -1; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 4px 16px; min-height: 0; }
+.jobs .job.guest-locked .body { flex: 1; display: flex; align-items: center; gap: 14px; padding: 10px 0; min-width: 0; }
+.jobs .job.guest-locked .body h3 { margin: 0; font-size: 16px; }
+.jobs .job.guest-locked .guest-locked-lines { display: none; }
+.jobs .job.guest-locked .foot { margin: 0; border: 0; padding: 0; background: none; gap: 14px; flex-shrink: 0; }
+@media (max-width: 640px) { .jobs .job.guest-locked .foot > span:first-child { display: none; } }
+
+/* ---------- rombak: detail Tender/Lowongan/Talenta */
+.locked { background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--yellow); }
+.locked .ph { color: var(--yellow); }
+.grp-pill { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.grp-pill .ph { color: var(--grp); }
+.grp-pill b { color: var(--ink); }
+.grp-pill.is-zero { color: var(--muted); }
+.crumbs { padding-top: 8px; }
+
+/* ---------- rombak: dasbor talenta (hierarki tindakan, tanpa bayangan menyamping) */
+.bento-card.alert { border-color: var(--line-strong); border-top: 3px solid var(--orange); box-shadow: none; }
+.tbento .bento-card.wide { grid-column: 1 / -1; grid-row: auto; }
+.tbento .bento-empty { margin: 0; grid-template-columns: auto 1fr; justify-items: start; text-align: left; align-items: center; column-gap: 16px; row-gap: 2px; padding-block: 6px; }
+.tbento .bento-empty .ph { grid-row: span 2; font-size: 34px; }
+.tbento .bento-card.wide { min-height: 0; }
+.progress-steps { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 560px) { .progress-steps { grid-template-columns: repeat(2, 1fr); } }
+.tc-sec { padding: 0; }
+.status-pick label.on { background: var(--surface); border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+.status-pick label.on .ph { color: var(--yellow); }
+.btn-danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+.btn-danger:hover { background: var(--bad); color: var(--on-bad); filter: none; }
+.inbox-card.is-new, .inbox-card.is-offer { border-color: var(--line-strong); border-top: 3px solid var(--yellow); box-shadow: none; }
+.inbox-card.is-offer { border-top-color: var(--orange); }
+.tender-queue { box-shadow: none; border-color: var(--line-strong); border-top: 3px solid var(--yellow); }
+.tbento { grid-auto-rows: auto; }
+
+/* ---------- rombak: dasbor perusahaan */
+.bento > section[aria-labelledby="b-profile"] { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.bento > section[aria-labelledby="b-profile"] .meter-bar { flex: 1 1 200px; margin: 0; }
+.bento > section[aria-labelledby="b-profile"] > p { margin: 0; }
+.tender-hired, .tender-card section { padding: 0; }
+.bento { grid-auto-rows: auto; }
+.tlist-wrap { position: relative; } /* teks sr-only di header tabel tidak lagi melebarkan halaman di HP */

@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Resources\ProfileListingPurchases\ProfileListingPurchaseResource;
-use App\Models\ProfileListingPurchase;
 use App\Models\Talent;
 use App\Support\AdminAlerts;
 use App\Support\JobPrices;
 use App\Support\PaidListing;
+use App\Support\PaymentProof;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,9 +58,9 @@ class ProfileListingController extends Controller
 
         // One transfer slip pays for one package: the same file (by content) is refused the second time.
         $file = $request->file('payment_proof');
-        $hash = hash_file('sha256', $file->getRealPath());
-        if (ProfileListingPurchase::where('proof_hash', $hash)->exists()) {
-            return back()->withErrors(['payment_proof' => 'Bukti transfer ini sudah pernah dipakai. Unggah bukti transfer yang baru.']);
+        $hash = PaymentProof::hash($file);
+        if (! PaymentProof::claim($hash)) {
+            return back()->withErrors(['payment_proof' => PaymentProof::USED]);
         }
 
         // Price and quantity from the current settings, never from the form; both stay on the row afterwards.
@@ -81,10 +81,11 @@ class ProfileListingController extends Controller
                     'proof_hash' => $hash,
                 ]);
             });
-        } catch (UniqueConstraintViolationException) {
+        } catch (UniqueConstraintViolationException $e) {
             $stored && Storage::disk('local')->delete($stored);
+            throw_unless(PaymentProof::isDuplicate($e), $e);
 
-            return back()->withErrors(['payment_proof' => 'Bukti transfer ini sudah pernah dipakai. Unggah bukti transfer yang baru.']);
+            return back()->withErrors(['payment_proof' => PaymentProof::USED]);
         }
 
         AdminAlerts::send('payment_proof', 'Bukti bayar paket tayang', "{$talent->name}: {$purchase->quantity} kredit tayang (".JobPrices::rupiah($purchase->price).').', ProfileListingPurchaseResource::getUrl('index'));

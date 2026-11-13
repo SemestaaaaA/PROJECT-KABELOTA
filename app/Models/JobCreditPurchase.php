@@ -10,7 +10,7 @@ class JobCreditPurchase extends Model
 {
     public const STATUSES = ['menunggu' => 'Menunggu verifikasi', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak'];
 
-    protected $fillable = ['company_id', 'quantity', 'price', 'discount_percent', 'status', 'proof_path'];
+    protected $fillable = ['company_id', 'quantity', 'price', 'discount_percent', 'status', 'proof_path', 'proof_hash'];
 
     protected function casts(): array
     {

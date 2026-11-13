@@ -1,5 +1,5 @@
 <x-layouts.app title="Lamaran Saya · Kabelota">
-<div class="wrap" style="max-width:900px">
+<div class="wrap" style="max-width:1000px">
     <div class="page-h">
         <h1>Lamaran saya</h1>
         <p>Status diperbarui oleh perusahaan. Kalau perusahaan mengirim tawaran kerja, Anda yang memutuskan: ambil atau tolak.</p>

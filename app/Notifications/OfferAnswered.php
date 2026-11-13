@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\RecruitmentOffer;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Str;
 
 class OfferAnswered extends KabelotaMail
 {
@@ -11,7 +12,7 @@ class OfferAnswered extends KabelotaMail
 
     protected function message(object $notifiable): MailMessage
     {
-        $name = \Illuminate\Support\Str::before($this->offer->talent->name, ',');
+        $name = Str::before($this->offer->talent->name, ',');
         $mail = (new MailMessage)->subject($this->offer->status === 'diterima'
             ? "{$name} tertarik dengan tawaran Anda"
             : "{$name} menolak tawaran Anda");

@@ -100,7 +100,7 @@
                                                     <span class="badge b-ok"><i class="ph ph-door-open" aria-hidden="true"></i> Tersedia</span>
                                                 @endif
                                             </div></td>
-                                            <td class="tp-act" data-label=""><a class="btn btn-sm btn-ink" href="{{ route('company.tenders.applicants', [$tender, $p]) }}" aria-label="Lihat pelamar {{ $p->title }}"><i class="ph ph-users" aria-hidden="true"></i> Lihat pelamar</a></td>
+                                            <td class="tp-act" data-label=""><a class="btn btn-sm btn-line" href="{{ route('company.tenders.applicants', [$tender, $p]) }}" aria-label="Lihat pelamar {{ $p->title }}"><i class="ph ph-users" aria-hidden="true"></i> Lihat pelamar</a></td>
                                         </tr>
                                     @endforeach
                                 </tbody>

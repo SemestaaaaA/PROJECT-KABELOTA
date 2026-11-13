@@ -1,5 +1,5 @@
 <x-layouts.app title="Tawaran Masuk · Kabelota">
-<div class="wrap" style="max-width:900px" x-data="{ reject: null }">
+<div class="wrap" style="max-width:1000px" x-data="{ reject: null }">
     <div class="page-h">
         <h1>Tawaran masuk</h1>
         <p>Perusahaan yang ingin merekrut Anda. Tekan Tertarik untuk membuka nomor HP dan email ke perusahaan itu saja. Tawaran kerja final muncul di bagian atas.</p>

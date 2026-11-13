@@ -19,7 +19,9 @@ use App\Support\JobPrices;
 use App\Support\Package;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -174,7 +176,7 @@ class CompanyResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordUrl(fn (Company $record) => static::getUrl('view', ['record' => $record]))
             ->columns([
-                TextColumn::make('name')->label('Nama')->searchable()->description(fn (Company $r) => $r->user?->email),
+                TextColumn::make('name')->label('Nama')->searchable()->extraHeaderAttributes(['class' => 'kb-col-wide'])->description(fn (Company $r) => $r->user?->email),
                 TextColumn::make('type')->label('Jenis')->formatStateUsing(fn ($state) => ucfirst(str_replace('_', ' ', $state))),
                 TextColumn::make('city')->label('Kota'),
                 TextColumn::make('nib')->label('NIB')->fontFamily('mono')->placeholder('-'),
@@ -195,8 +197,9 @@ class CompanyResource extends Resource
                 DateRangeFilter::make('created_at', 'Tanggal daftar'),
             ])
             ->recordActions([
-                ...self::reviewActions(),
-                EditAction::make(),
+                // Periksa opens the full record; decisions, files and edit sit one click away in the menu.
+                ViewAction::make()->label('Periksa'),
+                ActionGroup::make([...self::reviewActions(), EditAction::make()])->tooltip('Tindakan'),
             ]);
     }
 

@@ -13,6 +13,9 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # Uploads are data, never code (K-16): refuse any script under /storage, whatever its case or a second extension.
+    RewriteRule ^storage/.*\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|sh|shtml)(\.|$) - [F,L,NC]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$

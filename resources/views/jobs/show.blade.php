@@ -37,7 +37,13 @@
     <script type="application/ld+json">{!! json_encode($jobLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 </x-slot:head>
 <div class="wrap">
-    <p style="padding-top:24px;font-size:14px"><a class="textlink" href="{{ route('jobs.index') }}">&lsaquo; Semua lowongan</a></p>
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+            <li><a href="{{ route('home') }}">Beranda</a></li>
+            <li><a href="{{ route('jobs.index') }}">Lowongan</a></li>
+            <li aria-current="page"><span>{{ $job->title }}</span></li>
+        </ol>
+    </nav>
     <div class="profile">
         <article @class(['cv', 'is-featured' => $job->isFeatured()])>
             @if ($job->isHighlighted())<div class="hazard" style="height:8px" aria-hidden="true"></div>@endif
@@ -61,6 +67,16 @@
                 <h2>Deskripsi pekerjaan</h2>
                 <p style="white-space:pre-line">{{ $job->description }}</p>
             </section>
+            @unless (auth()->user()?->isCompany())
+            <section class="cv-sec" aria-labelledby="jb-how-h">
+                <h2 id="jb-how-h">Cara melamar</h2>
+                <ol class="tender-how">
+                    <li><span class="mono" aria-hidden="true">1</span><div><b>Cek syarat</b><p>Jenjang SKK, pengalaman, dan konsentrasi ada di bagian atas halaman ini.</p></div></li>
+                    <li><span class="mono" aria-hidden="true">2</span><div><b>Lamar</b><p>Satu klik dari profil Anda. Gratis untuk talenta.</p></div></li>
+                    <li><span class="mono" aria-hidden="true">3</span><div><b>Pantau status</b><p>Perusahaan meninjau lamaran. Statusnya muncul di halaman Lamaran.</p></div></li>
+                </ol>
+            </section>
+            @endunless
             @if ($c->about)
             <section class="cv-sec">
                 <h2>Tentang {{ $c->name }}</h2>

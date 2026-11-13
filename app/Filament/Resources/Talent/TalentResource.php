@@ -17,7 +17,9 @@ use App\Support\Package;
 use App\Support\SkkReview;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -196,10 +198,10 @@ class TalentResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordUrl(fn (Talent $record) => static::getUrl('view', ['record' => $record]))
             ->columns([
-                TextColumn::make('name')->label('Nama')->searchable()->description(fn (Talent $r) => $r->headline),
+                TextColumn::make('name')->label('Nama')->searchable()->extraHeaderAttributes(['class' => 'kb-col-wide'])->description(fn (Talent $r) => $r->headline),
                 TextColumn::make('type')->label('Status')->badge()->formatStateUsing(fn ($state) => $state === 'alumni' ? 'Alumni' : 'Mahasiswa')
                     ->color(fn ($state) => $state === 'alumni' ? 'gray' : 'warning'),
-                TextColumn::make('city')->label('Domisili'),
+                TextColumn::make('city')->label('Domisili')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('availability')->label('Ketersediaan')->badge()->formatStateUsing(fn ($state) => $state->label()),
                 TextColumn::make('skk')->label('SKK')->badge()
                     ->state(fn (Talent $r) => match (true) {
@@ -215,7 +217,7 @@ class TalentResource extends Resource
                 TextColumn::make('endorsed_at')->label('Rekomendasi')->badge()->color('info')
                     ->formatStateUsing(fn () => 'Direkomendasikan')->placeholder('-')
                     ->tooltip(fn (Talent $r) => $r->endorsed_by ? 'Oleh '.$r->endorsed_by : null)
-                    ->toggleable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->visible(fn () => Package::has('endorsement')),
                 TextColumn::make('hmts_status')->label('HMTS')->formatStateUsing(fn ($state) => config("kabelota.hmts_statuses.$state"))->toggleable(),
                 TextColumn::make('created_at')->label('Daftar')->since()->sortable(),
@@ -271,8 +273,9 @@ class TalentResource extends Resource
                     }),
             ])
             ->recordActions([
-                ...self::reviewActions(),
-                EditAction::make(),
+                // Periksa opens the full record; decisions, files and edit sit one click away in the menu.
+                ViewAction::make()->label('Periksa'),
+                ActionGroup::make([...self::reviewActions(), EditAction::make()])->tooltip('Tindakan'),
             ]);
     }
 

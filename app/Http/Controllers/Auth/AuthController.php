@@ -18,6 +18,14 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    /** Failed passwords per account per hour, from any IP, before the account is locked (K-05). */
+    public const ACCOUNT_MAX_FAILURES = 20;
+
+    public static function accountLockKey(string $email): string
+    {
+        return 'login-akun|'.Str::lower($email);
+    }
+
     /** No standalone page: the login popup lives in the layout. */
     public function showLogin(): RedirectResponse
     {
@@ -31,14 +39,22 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ], [], ['password' => 'kata sandi']);
 
+        // Two locks: 5 tries per email+IP, and (K-05) a cap per account for an attacker who keeps changing IP.
         $key = Str::lower($credentials['email']).'|'.$request->ip();
+        $accountKey = self::accountLockKey($credentials['email']);
         if (RateLimiter::tooManyAttempts($key, 5)) {
             Log::warning('Login dikunci karena terlalu banyak percobaan', ['email' => Str::lower($credentials['email']), 'ip' => $request->ip()]);
             throw ValidationException::withMessages(['email' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.'])->errorBag('login');
         }
+        if (RateLimiter::tooManyAttempts($accountKey, self::ACCOUNT_MAX_FAILURES)) {
+            Log::warning('Akun dikunci: percobaan sandi dari banyak alamat', ['email' => Str::lower($credentials['email']), 'ip' => $request->ip()]);
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($accountKey) / 60));
+            throw ValidationException::withMessages(['email' => "Terlalu banyak percobaan untuk akun ini. Coba lagi dalam {$minutes} menit, atau atur ulang kata sandi lewat \"Lupa sandi\"."])->errorBag('login');
+        }
 
         if (! Auth::validate($credentials)) {
             RateLimiter::hit($key);
+            RateLimiter::hit($accountKey, 3600);
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.'])->errorBag('login');
         }
 
@@ -51,7 +67,14 @@ class AuthController extends Controller
 
         Auth::login($user, $request->boolean('remember'));
         RateLimiter::clear($key);
+        RateLimiter::clear($accountKey);
         $request->session()->regenerate();
+
+        // The return address was stored from the request URL; drop it if it points anywhere but our own host (K-13).
+        $intended = (string) $request->session()->get('url.intended');
+        if ($intended !== '' && parse_url($intended, PHP_URL_HOST) !== parse_url((string) config('app.url'), PHP_URL_HOST)) {
+            $request->session()->forget('url.intended');
+        }
 
         return redirect()->intended($this->homeFor($request->user()));
     }

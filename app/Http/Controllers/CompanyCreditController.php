@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Filament\Resources\JobCreditPurchases\JobCreditPurchaseResource;
 use App\Support\AdminAlerts;
 use App\Support\JobPrices;
+use App\Support\PaymentProof;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -44,13 +47,27 @@ class CompanyCreditController extends Controller
         // Price from the current price list, never from the form; it stays on the row afterwards.
         $bundle = JobPrices::bundle((int) $data['quantity']);
         $company = $request->user()->currentCompany();
-        $company->creditPurchases()->create([
-            'quantity' => $bundle['quantity'],
-            'price' => $bundle['price'],
-            'discount_percent' => $bundle['discount'],
-            'status' => 'menunggu',
-            'proof_path' => $request->file('payment_proof')->store('payment-proofs', 'local'),
-        ]);
+        $hash = PaymentProof::hash($request->file('payment_proof'));
+        if (! PaymentProof::claim($hash)) {
+            return back()->withErrors(['payment_proof' => PaymentProof::USED]);
+        }
+        // The unique proof_hash index settles two uploads of the same slip at once.
+        $stored = $request->file('payment_proof')->store('payment-proofs', 'local');
+        try {
+            $company->creditPurchases()->create([
+                'quantity' => $bundle['quantity'],
+                'price' => $bundle['price'],
+                'discount_percent' => $bundle['discount'],
+                'status' => 'menunggu',
+                'proof_path' => $stored,
+                'proof_hash' => $hash,
+            ]);
+        } catch (UniqueConstraintViolationException $e) {
+            Storage::disk('local')->delete($stored);
+            throw_unless(PaymentProof::isDuplicate($e), $e);
+
+            return back()->withErrors(['payment_proof' => PaymentProof::USED]);
+        }
 
         AdminAlerts::send('payment_proof', 'Bukti bayar bundel kredit', "{$company->name}: {$bundle['quantity']} kredit (".JobPrices::rupiah($bundle['price']).').', JobCreditPurchaseResource::getUrl('index'));
 

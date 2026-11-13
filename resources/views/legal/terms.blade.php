@@ -1,5 +1,5 @@
-<x-legal-page title="Syarat Penggunaan" updated="[tanggal berlaku]">
-<p>Dengan membuat akun di Kabelota, Anda menyetujui syarat berikut. Kabelota dikelola oleh [nama badan usaha pengelola] dan diselenggarakan bersama Himpunan Mahasiswa Teknik Sipil Universitas Tadulako.</p>
+<x-legal-page title="Syarat Penggunaan" updated="12 November 2026">
+<p>Dengan membuat akun di Kabelota, Anda menyetujui syarat berikut. Kabelota dikelola oleh PT Ikbatek Kosong Empat dan diselenggarakan bersama Himpunan Mahasiswa Teknik Sipil Universitas Tadulako.</p>
 
 <h2>Akun</h2>
 <ul>
@@ -10,7 +10,7 @@
 
 <h2>Untuk talenta</h2>
 <ul>
-    <li>Layanan gratis untuk talenta.</li>
+    <li>Profil, melamar, dan menerima tawaran gratis untuk talenta. Tayang di urutan teratas bersifat pilihan dan berbayar.</li>
     <li>Data SKK yang Anda isi @feature('skk_verification') (termasuk gambar barcode atau QR) @endfeature dan dokumen yang diunggah harus benar dan masih berlaku. Data atau dokumen palsu menjadi alasan penutupan akun.</li>
     @feature('skk_verification')<li>Admin Kabelota mencocokkan gambar barcode atau QR SKK dengan situs LPJK. SKK yang belum dicek, belum punya barcode, atau tidak cocok tampil dengan label Belum diverifikasi.</li>@endfeature
     <li>Kabelota mempertemukan talenta dan perusahaan, tetapi tidak menjamin Anda mendapat pekerjaan. Perjanjian kerja dibuat langsung antara Anda dan perusahaan.</li>

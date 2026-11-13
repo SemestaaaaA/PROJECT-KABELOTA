@@ -9,10 +9,12 @@ use App\Support\Invoice;
 use App\Support\JobPrices;
 use App\Support\ListQuery;
 use App\Support\Package;
+use App\Support\PaymentProof;
 use App\Support\TenderClosing;
 use App\Support\TenderPositions;
 use App\Support\TenderReport;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -203,6 +205,10 @@ class TenderController extends Controller
             'document.max' => 'Persyaratan Kualifikasi maksimal 5 MB.',
         ], ['payment_proof' => 'bukti transfer', 'document' => 'persyaratan kualifikasi']);
 
+        $proofHash = $paid ? null : PaymentProof::hash($request->file('payment_proof'));
+        if ($proofHash && ! PaymentProof::claim($proofHash)) {
+            throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
+        }
         $proof = $paid ? null : $request->file('payment_proof')->store('tender-proofs', 'local');
         $document = $request->file('document')?->store('tender-documents', 'local');
         $oldDocument = $tender->document_path;
@@ -210,37 +216,46 @@ class TenderController extends Controller
         // Headcount and price come from the positions as they are under the lock: a PUT that lands between
         // reading and sending cannot leave a price for fewer people than the tender asks for. Retried on deadlock
         // (two companies taking the next queue number at once, see Tender::nextQueueNumber).
-        $sent = DB::transaction(function () use ($tender, $paid, $proof, $document) {
-            $row = Tender::whereKey($tender->id)->lockForUpdate()->firstOrFail();
-            if (! $row->isEditable() || $row->isPaid() !== $paid) {
-                return null;
-            }
+        // The unique payment_proof_hash index settles two uploads of the same slip at once.
+        try {
+            $sent = DB::transaction(function () use ($tender, $paid, $proof, $proofHash, $document) {
+                $row = Tender::whereKey($tender->id)->lockForUpdate()->firstOrFail();
+                if (! $row->isEditable() || $row->isPaid() !== $paid) {
+                    return null;
+                }
 
-            $headcount = (int) $row->positions()->reorder()->lockForUpdate()->get(['id', 'quota'])->sum('quota');
-            if ($headcount < 1) {
-                return 'Tambahkan minimal satu posisi sebelum mengirim.';
-            }
-            if ($paid && $row->paid_positions && $headcount > $row->paid_positions) {
-                return "Pembayaran tender ini mencakup {$row->paid_positions} posisi. Kurangi posisi atau hubungi admin.";
-            }
+                $headcount = (int) $row->positions()->reorder()->lockForUpdate()->get(['id', 'quota'])->sum('quota');
+                if ($headcount < 1) {
+                    return 'Tambahkan minimal satu posisi sebelum mengirim.';
+                }
+                if ($paid && $row->paid_positions && $headcount > $row->paid_positions) {
+                    return "Pembayaran tender ini mencakup {$row->paid_positions} posisi. Kurangi posisi atau hubungi admin.";
+                }
 
-            $fields = ['status' => 'menunggu', 'queue_number' => Tender::nextQueueNumber(), 'submitted_at' => now()];
-            if (! $paid) {
-                // The price is computed here from the stored price list, never taken from the form.
-                $quote = JobPrices::tenderQuote($headcount, $row->days);
-                $fields += ['price' => $quote['total'], 'days' => $quote['days'], 'paid_positions' => $quote['covered'], 'payment_proof_path' => $proof];
-                $row->positions()->update(['days' => $quote['days']]);
-            }
-            if ($document) {
-                $fields['document_path'] = $document;
-            }
-            $row->update($fields);
+                $fields = ['status' => 'menunggu', 'queue_number' => Tender::nextQueueNumber(), 'submitted_at' => now()];
+                if (! $paid) {
+                    // The price is computed here from the stored price list, never taken from the form.
+                    $quote = JobPrices::tenderQuote($headcount, $row->days);
+                    $fields += ['price' => $quote['total'], 'days' => $quote['days'], 'paid_positions' => $quote['covered'], 'payment_proof_path' => $proof, 'payment_proof_hash' => $proofHash];
+                    $row->positions()->update(['days' => $quote['days']]);
+                }
+                if ($document) {
+                    $fields['document_path'] = $document;
+                }
+                $row->update($fields);
 
-            return $row;
-        }, 3);
+                return $row;
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            throw_unless(PaymentProof::isDuplicate($e), $e);
+            $sent = PaymentProof::USED;
+        }
 
         if (! $sent instanceof Tender) {
             Storage::disk('local')->delete(array_filter([$proof, $document]));
+            if ($sent === PaymentProof::USED) {
+                throw ValidationException::withMessages(['payment_proof' => $sent]);
+            }
             if (is_string($sent)) {
                 throw ValidationException::withMessages(['positions' => $sent]);
             }

@@ -1,6 +1,6 @@
 @php($c = $company)
 <x-layouts.app title="Profil Perusahaan · Kabelota">
-<div class="wrap" style="max-width:860px">
+<div class="wrap" style="max-width:1000px">
     <div class="page-h">
         <span @class(['badge', 'b-ok' => $c->isVerified(), 'b-contract' => $c->status === 'menunggu', 'b-bad' => $c->status === 'ditolak'])>{{ $c->statusLabel() }}</span>
         <h1 style="margin-top:12px">Profil perusahaan</h1>
@@ -12,6 +12,8 @@
         <div class="err-box" role="alert" style="margin-top:20px"><b>Verifikasi ditolak.</b> {{ $c->rejection_reason ?? 'Silakan periksa kembali dokumen Anda.' }} Perbaiki data lalu simpan untuk mengajukan ulang.</div>
     @elseif ($c->status === 'menunggu')
         <div class="locked" style="margin-top:20px"><b>Menunggu verifikasi admin</b>Setelah NIB atau SBU dicek, Anda bisa mengajukan rekrut, membuka CV talenta, dan memasang lowongan.</div>
+    @elseif ($c->isVerified())
+        <div class="locked" style="margin-top:20px"><b>Perusahaan terverifikasi</b>Mengubah nama perusahaan, NIB, atau dokumen legalitas akan membuat admin memverifikasi ulang. Selama menunggu, Anda belum bisa memasang lowongan atau mengajukan rekrut baru.</div>
     @endif
 
     <form class="formcard" method="post" action="{{ route('company.profile.update') }}" enctype="multipart/form-data" style="margin-top:20px" novalidate>

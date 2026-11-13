@@ -142,7 +142,7 @@ APP_NAME=Kabelota
 APP_ENV=production
 APP_KEY=                      # php artisan key:generate --show (di laptop), tempel hasilnya
 APP_DEBUG=false
-APP_URL=https://kabelota.tech
+APP_URL=https://kabelota.tech   # WAJIB persis domain yang dibuka pengunjung (lihat catatan di bawah)
 APP_LOCALE=id
 LOG_CHANNEL=single
 LOG_LEVEL=warning
@@ -161,11 +161,13 @@ KABELOTA_PACKAGE=pro          # sesuai kontrak
 KABELOTA_DEMO=false
 KABELOTA_QUICK_LOGIN=false
 KABELOTA_ADMIN_EMAIL=kabelotaprojects@gmail.com
-KABELOTA_ADMIN_PASSWORD=...   # min 12 karakter, buat baru
+KABELOTA_ADMIN_PASSWORD=...   # min 12 karakter, acak; nilai contoh dari templat ditolak seeder
 KABELOTA_OPS_EMAIL=kabelotaprojects@gmail.com
 KABELOTA_CONTACT_EMAIL=kabelota.treasure@gmail.com
 BACKUP_DISK=backups
 ```
+
+> **Catatan keamanan `APP_URL` (sejak pentest ronde 2, K-13):** semua link (halaman, email, reset sandi) dibangun dari `APP_URL`, dan di produksi aplikasi hanya melayani host `APP_URL`. Host lain dijawab 400. Jadi kalau situs juga dibuka lewat `www.kabelota.tech`, buat pengalihan 301 dari `www` ke `kabelota.tech` di hPanel (Domains → Redirects). Jangan biarkan dua host melayani aplikasi. Setelah mengganti domain, ubah `APP_URL` lalu jalankan `php artisan config:cache`.
 
 Email, pilih satu:
 - **Brevo API** (aman dari batas SMTP): `MAIL_MAILER=brevo`, `BREVO_API_KEY=...`, `MAIL_FROM_ADDRESS=` sender terverifikasi.
@@ -215,7 +217,7 @@ Sama seperti 1.4 (nomor 1–4), ditambah: `https://kabelota.tech` redirect HTTPS
 | Antrean tiap menit, bukan seketika | Email verifikasi telat ≤ 1 menit | Dapat diterima; bila tidak, VPS |
 | Tidak ada worker permanen | Tidak untuk fitur realtime/chat (add-on chat belum dibangun) | VPS bila chat dibangun |
 | Batas proses/memori hosting | PDF besar atau banyak unggahan bersamaan bisa lambat | Pantau; naik ke Business/VPS bila perlu |
-| Versi PHP maks 8.3 | Aman (proyek `^8.3`) | Jangan pakai fungsi khusus 8.4 |
+| Versi PHP maks 8.3 | Aman (proyek `^8.3`) **asal minimal 8.3.36** (patch PHP2Shell, RCE tanpa login). Cek `php -v` di SSH dan `kabelota:preflight` | Pilih PHP 8.3 di hPanel; bila patch belum tersedia, tunda go-live |
 | Docroot dan symlink bergantung kebijakan Hostinger | Perlu pola alternatif di 2.3 | Ada cadangan salin-file |
 
 ## 3. Setelah keduanya hidup

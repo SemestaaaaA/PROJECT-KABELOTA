@@ -1,5 +1,5 @@
-<x-legal-page title="Kebijakan Privasi" updated="[tanggal berlaku]">
-<p>Kabelota dikelola oleh [nama badan usaha pengelola] ("kami"). Kebijakan ini menjelaskan data apa yang kami kumpulkan, untuk apa, siapa yang bisa melihatnya, dan hak Anda atas data tersebut, sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
+<x-legal-page title="Kebijakan Privasi" updated="12 November 2026">
+<p>Kabelota dikelola oleh PT Ikbatek Kosong Empat ("kami"). Kebijakan ini menjelaskan data apa yang kami kumpulkan, untuk apa, siapa yang bisa melihatnya, dan hak Anda atas data tersebut, sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
 
 <h2>Data yang kami kumpulkan</h2>
 <ul>

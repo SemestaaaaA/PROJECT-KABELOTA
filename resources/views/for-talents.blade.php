@@ -17,7 +17,7 @@
     </div>
 
     <div class="co-points">
-        <div><i class="ph ph-gift ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.1.title" tag="b">Gratis selamanya</x-cms><x-cms key="talents.points.1.desc" tag="span">Profil, melamar lowongan, dan menerima tawaran tidak dipungut biaya.</x-cms></span></div>
+        <div><i class="ph ph-gift ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.1.title" tag="b">Profil dan melamar gratis</x-cms><x-cms key="talents.points.1.desc" tag="span">Profil, melamar lowongan, dan menerima tawaran tidak dipungut biaya.</x-cms></span></div>
         <div><i class="ph ph-lock-key ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.2.title" tag="b">Kontak di tangan Anda</x-cms><x-cms key="talents.points.2.desc" tag="span">Nomor HP dan email hanya terbuka untuk perusahaan yang tawarannya Anda tanggapi dengan Tertarik.</x-cms></span></div>
         @feature('profile_completeness')
         <div><i class="ph ph-seal-check ph-icon" aria-hidden="true"></i><span><x-cms key="talents.points.3.title" tag="b">Pengingat SKK</x-cms><x-cms key="talents.points.3.desc" tag="span">Kami mengirim email sebelum sertifikat SKK Anda habis masa berlakunya.</x-cms></span></div>
@@ -35,20 +35,22 @@
     ['ph-hand-heart', 'Tertarik', 'Tanggapi tawaran dengan Tertarik. Kontak Anda terbuka untuk perusahaan itu saja.'],
     ['ph-handshake', 'Ambil tawaran kerja', 'Pilih satu tawaran kerja final. Proses dengan perusahaan lain ditutup otomatis.'],
 ])
-<section class="wrap flow-h" aria-labelledby="talent-flow-h">
+<div class="band"><section class="wrap flow-h flow-left" aria-labelledby="talent-flow-h" x-data x-init="if ('IntersectionObserver' in window) { $el.dataset.draw = ''; new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { $el.classList.add('is-seen'); o.disconnect() } }, { threshold: .2 }).observe($el.querySelector('.flow')) }">
     <x-cms key="talents.flow.title" tag="h2" class="h2" id="talent-flow-h">Cara kerjanya</x-cms>
     <ol class="flow" style="--n: 4">
         @foreach ($talentFlow as $i => [$icon, $title, $text])
-            <li>
+            <li style="--i: {{ $i }}">
                 <div class="ic"><i class="ph {{ $icon }}" aria-hidden="true"></i></div>
                 <span class="step">Langkah {{ $i + 1 }}</span>
                 <b>{{ $title }}</b>
                 <p>{{ $text }}</p>
                 @unless ($loop->last)
-                    <svg class="wire" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 60 40, 70 8, 100 8 S 150 40, 200 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+                    <svg class="wire wire-h" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 60 40, 70 8, 100 8 S 150 40, 200 8" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+                    <svg class="wire wire-v" viewBox="0 0 2 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0 V100" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
                 @endunless
             </li>
         @endforeach
     </ol>
-</section>
+</section></div>
+<x-final-cta only="ta" />
 </x-layouts.app>

@@ -193,3 +193,7 @@
 @media (max-width: 479px) { .kb-rec-photo { width: 3.5rem; height: 3.5rem; } .kb-rec-title { font-size: 1.125rem; } }
 .fi-ac-action.kb-unsaved { opacity: 1; pointer-events: none; cursor: default; font-weight: 600; color: var(--kb-muted); }
 .fi-ac.fi-sticky { border-top: 1px solid var(--kb-line); }
+
+/* Daftar: the name/title column keeps a readable width instead of wrapping to a sliver; the table scrolls inside its card when it must. */
+.fi-ta-header-cell.kb-col-wide { min-width: 14rem; }
+.fi-ta-content { overflow-x: auto; }
