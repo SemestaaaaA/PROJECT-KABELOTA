@@ -10,7 +10,7 @@
     // LinkedIn and portfolio: signed-in companies only.
     $links = $viewer?->isCompany() ? array_filter(['LinkedIn' => $talent->linkedin_url, 'Portofolio atau situs web' => $talent->website_url]) : [];
     // SKK barcode (proof): the owner, or a company once the admin verified the SKK (SkkBarcode::canView).
-    $barcodeCert = $cert?->hasBarcode() && ($isOwner || ($isCompany && $talent->isSkkVerified())) ? $cert : null;
+    $showBarcodes = $isOwner || ($isCompany && $talent->isSkkVerified());
     $docs = collect(['cv' => ['CV', $talent->cv_path], 'transkrip' => ['Transkrip nilai', $talent->transcript_path]])
         ->filter(fn ($d, $k) => ! $talent->isAlumni() || $k !== 'transkrip');
     $validity = \App\Support\Package::has('profile_completeness');
@@ -126,8 +126,8 @@
                         <div><b>{{ $c->jabatan_kerja }}</b><div style="font-size:13px;color:var(--muted)">Jenjang {{ $c->jenjang }} · {{ $c->jenjangLabel() }}</div></div>
                         @if ($validity)<span @class(['badge', 'b-ok' => $c->isValid(), 'b-off' => ! $c->isValid()])>{{ $c->isValid() ? 'Berlaku s.d. '.$c->expires_at->format('m/Y') : 'Kedaluwarsa' }}</span>@endif
                     </div>
-                    @if ($barcodeCert && $barcodeCert->is($c))
-                        <button type="button" class="btn btn-line btn-sm skk-proof" @click="barcode = true"><i class="ph ph-qr-code" aria-hidden="true"></i> Barcode SKK (bukti)</button>
+                    @if ($showBarcodes && $c->hasBarcode())
+                        <button type="button" class="btn btn-line btn-sm skk-proof" @click="barcode = '{{ route('skk.barcode', $c) }}'"><i class="ph ph-qr-code" aria-hidden="true"></i> Barcode SKK (bukti)</button>
                     @endif
                 @empty
                     <p style="color:var(--muted)">Belum mengisi SKK.</p>
@@ -320,7 +320,7 @@
         </form>
     </div>
     @endif
-    @if ($barcodeCert)
+    @if ($showBarcodes && $talent->certifications->contains(fn ($c) => $c->hasBarcode()))
     <div class="modal-bg" x-show="barcode" x-cloak x-transition.opacity @click.self="barcode = false">
         <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bc-h" x-trap.noscroll="barcode">
             <header style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -328,7 +328,7 @@
                 <button type="button" class="btn btn-ink btn-sm" @click="barcode = false">Tutup</button>
             </header>
             <div class="content">
-                <template x-if="barcode"><img class="skk-proof-img" src="{{ route('skk.barcode', $barcodeCert) }}" alt="Barcode SKK {{ $talent->name }}"></template>
+                <template x-if="barcode"><img class="skk-proof-img" :src="barcode" alt="Barcode SKK {{ $talent->name }}"></template>
                 <p class="demo-note">Pindai untuk mencocokkan dengan data LPJK. Gambar ini bersifat pribadi, jangan disebarkan.</p>
             </div>
         </div>

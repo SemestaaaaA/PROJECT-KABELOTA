@@ -4,13 +4,20 @@
     $t = $talent;
     $OTHER = ProfileChoices::OTHER;
     $val = fn ($key, $default = '') => old($key, $t?->{$key} ?? $default);
-    // One SKK per talent: the highest (or most relevant) one, no scan of the certificate. Its barcode/QR image is
-    // required when the admin checks it on the LPJK site (skk_verification); Basic never asks for the image.
+    // Up to five SKK, no scan of the certificate. Each row's barcode/QR image is required when the admin checks it
+    // on the LPJK site (skk_verification); Basic never asks for the image.
     $skkCheck = \App\Support\Package::has('skk_verification');
-    $cert = $t?->certifications->sortByDesc('jenjang')->first();
-    [$jSel, $jOther] = ProfileChoices::toForm('jabatan_kerja', $cert?->jabatan_kerja);
-    $skk = (array) (old('skk.0') ?? ($cert ? ['jabatan_kerja' => $jSel, 'jabatan_kerja_other' => $jOther, 'jenjang' => $cert->jenjang, 'expires_at' => $cert->expires_at->toDateString()] : []))
-        + ['jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'expires_at' => ''];
+    $certs = $t?->certifications ?? collect();
+    $cert = $certs->first();
+    $skkBlank = ['cert_id' => '', 'jabatan_kerja' => '', 'jabatan_kerja_other' => '', 'jenjang' => '', 'expires_at' => '', 'barcode' => null];
+    $barcodeUrl = fn ($id) => ($c = $certs->firstWhere('id', (int) $id)) && $c->hasBarcode() ? route('skk.barcode', $c) : null;
+    $skkRows = collect(old('skk') ?? $certs->map(function ($c) {
+        [$sel, $other] = ProfileChoices::toForm('jabatan_kerja', $c->jabatan_kerja);
+
+        return ['cert_id' => (string) $c->id, 'jabatan_kerja' => $sel, 'jabatan_kerja_other' => $other, 'jenjang' => (string) $c->jenjang, 'expires_at' => $c->expires_at->toDateString()];
+    })->all())->filter(fn ($r) => is_array($r))->take(\App\Models\Certification::MAX)
+        ->map(fn ($r) => array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_intersect_key($r, $skkBlank)) + $skkBlank)
+        ->map(fn ($r) => ['barcode' => $skkCheck ? $barcodeUrl($r['cert_id']) : null] + $r)->values()->all() ?: [$skkBlank];
     [$concSel, $concOther] = ProfileChoices::toForm('concentration', $t?->concentration);
     [$citySel, $cityOther] = ProfileChoices::toForm('city', $t?->city);
     // Education rows as the form opens them; a typed-in jurusan reopens as Lainnya plus its text.
@@ -21,7 +28,7 @@
         return ['level' => $e->level, 'major' => $sel, 'major_other' => $other, 'institution' => (string) $e->institution, 'graduation_year' => (string) $e->graduation_year];
     })->all() ?? [])->filter(fn ($e) => is_array($e))->take(TalentEducation::MAX)
         ->map(fn ($e) => array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_intersect_key($e, $eduBlank)) + $eduBlank)->values()->all() ?: [$eduBlank];
-    $fieldErrors = collect($errors->getMessages())->filter(fn ($m, $k) => str_starts_with($k, 'educations.') || in_array($k, ['concentration_other', 'skk.0.jabatan_kerja', 'skk.0.jabatan_kerja_other', 'skills_other', 'skills_custom'], true) || str_starts_with($k, 'skills_custom.'))
+    $fieldErrors = collect($errors->getMessages())->filter(fn ($m, $k) => str_starts_with($k, 'educations.') || in_array($k, ['concentration_other', 'skills_other', 'skills_custom'], true) || str_starts_with($k, 'skills_custom.') || preg_match('/^skk(_barcode)?\.\d+/', $k))
         ->map(fn ($m) => $m[0]);
     $projects = old('projects', $t?->projects->map(fn ($p) => [
         'name' => $p->name, 'position' => $p->position, 'location' => $p->location,
@@ -32,7 +39,6 @@
     $prefCustom = collect($storedPrefs)->first(fn ($l) => ! ProfileChoices::isKnown('location', (string) $l));
     $prefs = (array) old('preferred_locations', array_values(array_filter($storedPrefs, fn ($l) => ProfileChoices::isKnown('location', (string) $l))) + ($prefCustom ? [99 => $OTHER] : []));
     $prefOther = old('preferred_location_other', (string) $prefCustom);
-    $barcodeCert = $cert?->hasBarcode() ? $cert : null;
     $skills = old('skills', array_values(array_filter($t?->skills ?? [], fn ($s) => ProfileChoices::isKnown('skills', $s))));
     $skillsOther = old('skills_other', implode(', ', ProfileChoices::customSkills($t?->skills)));
     $errorStep = collect([
@@ -76,7 +82,21 @@
         skills: @js(array_values((array) $skills)),
         skillsOther: @js(is_string($skillsOther) ? $skillsOther : ''),
         skillsOtherOn: @js(filled($skillsOther)),
-        skk: @js($skk),
+        skks: @js($skkRows).map((r, i) => ({ ...r, uid: i + 1, picked: '', remove: false })),
+        skkUid: {{ count($skkRows) }},
+        maxSkk: {{ \App\Models\Certification::MAX }},
+        addSkk() {
+            if (this.skks.length >= this.maxSkk) return;
+            const uid = ++this.skkUid;
+            this.skks.push({ cert_id: '', jabatan_kerja: '', jabatan_kerja_other: '', jenjang: '', expires_at: '', barcode: null, uid, picked: '', remove: false });
+            this.$nextTick(() => document.getElementById('skk-j-' + uid)?.focus());
+        },
+        removeSkk(i) {
+            this.skks.splice(i, 1);
+            Object.keys(this.errs).filter(k => /^skk(_barcode)?\./.test(k)).forEach(k => delete this.errs[k]);
+            this.$nextTick(() => document.getElementById('skk-add')?.focus());
+        },
+        skkFilled() { return this.skks.filter(r => this.pick(r.jabatan_kerja, r.jabatan_kerja_other)) },
         projects: @js(array_values($projects)),
         photo: @js($t?->photoUrl()),
         files: { cv: @js($hasFile('cv_path')), transcript: @js($hasFile('transcript_path')) },
@@ -88,7 +108,7 @@
         ringVariant() { return this.type === 'mahasiswa' ? 'intern' : (this.member && this.hmts ? 'hmts' : 'open') },
         ringWaitsSkk() { return this.type === 'alumni' && !!this.jabatanText() && !this.skkVerified },
         ringOn() { return this.ring && this.avail === 'tersedia' && !this.ringWaitsSkk() },
-        jabatanText() { return this.pick(this.skk.jabatan_kerja, this.skk.jabatan_kerja_other) },
+        jabatanText() { const r = [...this.skkFilled()].sort((a, b) => (+b.jenjang || 0) - (+a.jenjang || 0))[0]; return r ? this.pick(r.jabatan_kerja, r.jabatan_kerja_other) : '' },
         headline() {
             const conc = this.concText();
             if (this.type === 'alumni') return this.jabatanText() || (conc ? 'Tenaga ahli ' + conc.toLowerCase() : 'Jabatan atau keahlian utama');
@@ -112,7 +132,7 @@
             Object.keys(this.errs).filter(k => k.startsWith('educations.')).forEach(k => delete this.errs[k]);
             this.$nextTick(() => document.getElementById('ed-add')?.focus());
         },
-        topJenjang() { return +this.skk.jenjang || null },
+        topJenjang() { return Math.max(0, ...this.skkFilled().map(r => +r.jenjang || 0)) || null },
         years() { return this.since ? Math.max(0, {{ now()->year }} - +this.since) : null },
         checklist() {
             const alumni = this.type === 'alumni';
@@ -348,56 +368,83 @@
             <div x-show="type === 'alumni'" class="stack" style="gap:14px">
                 <span class="fld-legend">SKK Konstruksi <span class="demo-note">(lewati kalau belum punya)</span></span>
                 @if ($skkCheck)
-                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Admin Kabelota mencocokkan gambar barcode atau QR SKK Anda di situs LPJK. Kami tidak meminta scan sertifikat.</p>
+                    <p class="demo-note" style="margin-top:-6px">Isi sampai {{ \App\Models\Certification::MAX }} SKK. Ketik di kotak jabatan untuk mencari dari daftar SKK Konstruksi; jenjangnya terisi otomatis. Admin Kabelota mencocokkan gambar barcode atau QR setiap SKK di situs LPJK. Kami tidak meminta scan sertifikat.</p>
                     @if ($t?->skk_review_note && $cert)
                         <div class="err-box" role="alert"><b>SKK ditolak admin.</b> {{ $t->skk_review_note }} Perbaiki datanya di bawah, lalu simpan profil.</div>
                     @elseif ($t?->isSkkVerified() && $cert)
                         <p class="demo-note"><i class="ph ph-seal-check" aria-hidden="true"></i> SKK Anda sudah terverifikasi. Kalau datanya diubah, admin akan mengecek ulang.</p>
                     @endif
                 @else
-                    <p class="demo-note" style="margin-top:-6px">Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan. Kami tidak meminta scan sertifikat maupun barcode-nya.</p>
+                    <p class="demo-note" style="margin-top:-6px">Isi sampai {{ \App\Models\Certification::MAX }} SKK. Ketik di kotak jabatan untuk mencari dari daftar SKK Konstruksi; jenjangnya terisi otomatis. Kami tidak meminta scan sertifikat maupun barcode-nya.</p>
                 @endif
-                <div class="rep">
+                <template x-for="(r, i) in skks" :key="r.uid">
+                <div class="rep skk-row">
+                    <div class="skk-row-h">
+                        <span class="lbl" x-text="'SKK ' + (i + 1)"></span>
+                        <button type="button" class="btn btn-line btn-sm" x-show="skks.length > 1 || r.jabatan_kerja" @click="skks.length > 1 ? removeSkk(i) : Object.assign(r, { jabatan_kerja: '', jabatan_kerja_other: '', jenjang: '', expires_at: '' })" :aria-label="'Hapus SKK ' + (i + 1)"><i class="ph ph-trash" aria-hidden="true"></i> Hapus</button>
+                    </div>
+                    <input type="hidden" :name="`skk[${i}][cert_id]`" :value="r.cert_id">
+                    <input type="hidden" :name="`skk[${i}][jabatan_kerja]`" :value="r.jabatan_kerja">
+                    <div class="fld skk-pick" x-data="skkPicker({ url: @js(route('skk.catalog', ['v' => \App\Support\SkkCatalog::version()])), row: r, other: OTHER })" @click.outside="close()" @focusout="$el.contains($event.relatedTarget) || close()">
+                        <label :for="'skk-j-' + r.uid">Jabatan kerja</label>
+                        <div class="skk-search">
+                            <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                            <input class="box" type="text" role="combobox" autocomplete="off" :id="'skk-j-' + r.uid" x-model="q" @focus="focusIn()" @input="typed(); clr(`skk.${i}.jabatan_kerja`)" @keydown="key($event)"
+                                placeholder="Ketik, mis. jalan, gedung, K3" :aria-expanded="open ? 'true' : 'false'" :aria-controls="'skk-list-' + r.uid" aria-autocomplete="list"
+                                :class="err(`skk.${i}.jabatan_kerja`) && 'is-err'">
+                        </div>
+                        <div class="skk-list" :id="'skk-list-' + r.uid" role="listbox" x-show="open" x-cloak x-transition.opacity.duration.120ms>
+                            <p class="skk-empty" x-show="loading">Memuat daftar jabatan…</p>
+                            <template x-for="g in groups()" :key="g.k">
+                                <div role="group" :aria-label="g.k">
+                                    <p class="skk-group" x-text="g.k"></p>
+                                    <template x-for="o in g.items" :key="o.j">
+                                        <button type="button" role="option" class="skk-opt" :aria-selected="active === o.i ? 'true' : 'false'" @mousedown.prevent @click="choose(o)" @mouseenter="active = o.i">
+                                            <span class="skk-opt-j" x-text="o.j"></span>
+                                            <span class="skk-opt-m" x-text="o.s + ' · Jenjang ' + o.l"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+                            <p class="skk-empty" x-show="!loading && q.trim() && !results().length">Tidak ada jabatan yang cocok.</p>
+                            <button type="button" class="skk-own" @mousedown.prevent @click="writeOwn()"><i class="ph ph-pencil-simple" aria-hidden="true"></i> <span x-text="q.trim() ? 'Tulis sendiri: ' + q.trim() : 'Jabatan saya tidak ada di daftar'"></span></button>
+                        </div>
+                        <div class="fld-other" x-show="r.jabatan_kerja === OTHER" x-cloak>
+                            <label :for="'skk-jo-' + r.uid">Tulis jabatan kerja</label>
+                            <input class="box" data-other :id="'skk-jo-' + r.uid" :name="`skk[${i}][jabatan_kerja_other]`" x-model="r.jabatan_kerja_other" :disabled="r.jabatan_kerja !== OTHER" maxlength="{{ ProfileChoices::LIMITS['jabatan_kerja'] }}" autocomplete="off" placeholder="mis. Ahli Teknik Lingkungan"
+                                @input="clr(`skk.${i}.jabatan_kerja_other`)" :class="err(`skk.${i}.jabatan_kerja_other`) && 'is-err'">
+                        </div>
+                        <template x-for="k in [`skk.${i}.jabatan_kerja`, `skk.${i}.jabatan_kerja_other`]" :key="k"><span class="err" x-show="err(k)" x-text="err(k)"></span></template>
+                    </div>
                     <div class="two">
-                        <div class="fld"><label for="skk-j">Jabatan kerja</label>
-                            <select class="box" id="skk-j" name="skk[0][jabatan_kerja]" x-model="skk.jabatan_kerja" @change="clr('skk.0.jabatan_kerja')" :class="err('skk.0.jabatan_kerja') && 'is-err'">
-                                <option value="">Pilih jabatan kerja</option>
-                                @foreach (array_keys(config('kabelota.jabatan_kerja')) as $j)<option>{{ $j }}</option>@endforeach
-                                <option value="{{ $OTHER }}">Lainnya (isi sendiri)</option>
-                            </select>
-                            <div class="fld-other" x-show="skk.jabatan_kerja === OTHER" x-cloak>
-                                <label for="skk-jo">Tulis jabatan kerja</label>
-                                <input class="box" id="skk-jo" name="skk[0][jabatan_kerja_other]" x-model="skk.jabatan_kerja_other" :disabled="skk.jabatan_kerja !== OTHER" maxlength="{{ ProfileChoices::LIMITS['jabatan_kerja'] }}" autocomplete="off" placeholder="mis. Ahli Teknik Lingkungan"
-                                    @input="clr('skk.0.jabatan_kerja_other')" :class="err('skk.0.jabatan_kerja_other') && 'is-err'" :aria-invalid="err('skk.0.jabatan_kerja_other') ? 'true' : null">
-                            </div></div>
-                        <div class="fld"><label for="skk-l">Jenjang</label>
-                            <select class="box" id="skk-l" name="skk[0][jenjang]" x-model="skk.jenjang">
+                        <div class="fld"><label :for="'skk-l-' + r.uid">Jenjang</label>
+                            <select class="box" :id="'skk-l-' + r.uid" :name="`skk[${i}][jenjang]`" x-model="r.jenjang">
                                 <option value="">Pilih jenjang</option>
                                 @foreach (config('kabelota.jenjang') as $lvl => $label)<option value="{{ $lvl }}">{{ $lvl }} · {{ $label }}</option>@endforeach
                             </select></div>
+                        <div class="fld"><label :for="'skk-e-' + r.uid">Berlaku sampai</label><input class="box" type="date" :id="'skk-e-' + r.uid" :name="`skk[${i}][expires_at]`" x-model="r.expires_at"></div>
                     </div>
-                    <div class="fld"><label for="skk-e">Berlaku sampai</label><input class="box" type="date" id="skk-e" name="skk[0][expires_at]" x-model="skk.expires_at"></div>
                     @if ($skkCheck)
-                    <div class="fld" x-data="{ picked: '' }">
-                        <label for="skk-b">Gambar barcode atau QR SKK <span class="demo-note">(wajib kalau mengisi SKK)</span></label>
-                        @if ($cert && ! $barcodeCert)
-                            <div class="err-box" role="status"><b>SKK Anda belum punya barcode.</b> Unggah gambar barcode atau QR SKK supaya admin bisa memverifikasinya. Sampai itu, SKK tampil sebagai Belum diverifikasi.</div>
-                        @endif
-                        @if ($barcodeCert)
-                            <div class="barcode-current">
-                                <img src="{{ route('skk.barcode', $barcodeCert) }}" alt="Barcode SKK yang tersimpan" width="72" height="72">
-                                <label class="switch"><input type="checkbox" name="skk_barcode_remove" value="1"><span class="track" aria-hidden="true"></span> Hapus gambar ini</label>
-                            </div>
-                        @endif
-                        <input class="sr-only" id="skk-b" name="skk_barcode" type="file" accept="image/jpeg,image/png,image/webp" data-downscale aria-describedby="skk-b-h" @change="picked = $event.target.files[0]?.name || ''">
-                        <label for="skk-b" class="btn btn-line btn-sm @error('skk_barcode') is-err @enderror" style="justify-self:start"><i class="ph ph-qr-code" aria-hidden="true"></i> {{ $barcodeCert ? 'Ganti gambar' : 'Pilih gambar' }}</label>
-                        <span class="demo-note" x-show="picked" x-text="'Dipilih: ' + picked"></span>
-                        <span class="demo-note" id="skk-b-h">Dipakai admin untuk mengecek SKK Anda di LPJK, dan hanya terlihat oleh admin (serta perusahaan yang sudah diizinkan: setelah SKK diverifikasi atau saat Anda melamar lowongannya). Foto bagian barcode saja, JPG, PNG, atau WebP maksimal 2 MB. Disimpan terenkripsi.</span>
-                        @error('skk_barcode')<span class="err">{{ $message }}</span>@enderror
+                    <div class="fld">
+                        <span class="lbl">Gambar barcode atau QR SKK <span class="demo-note">(wajib kalau mengisi SKK)</span></span>
+                        <div class="barcode-current" x-show="r.barcode" x-cloak>
+                            <img :src="r.barcode" alt="Barcode SKK yang tersimpan" width="72" height="72" loading="lazy">
+                            <label class="switch"><input type="checkbox" :name="`skk[${i}][barcode_remove]`" value="1" x-model="r.remove"><span class="track" aria-hidden="true"></span> Hapus gambar ini</label>
+                        </div>
+                        <div class="err-box" role="status" x-show="r.cert_id && !r.barcode" x-cloak><b>SKK Anda belum punya barcode.</b> Unggah gambarnya supaya admin bisa memverifikasi. Sampai itu, SKK tampil sebagai Belum diverifikasi.</div>
+                        <input class="sr-only" :id="'skk-b-' + r.uid" :name="`skk_barcode[${i}]`" type="file" accept="image/jpeg,image/png,image/webp" data-downscale :aria-describedby="'skk-b-h'" @change="r.picked = $event.target.files[0]?.name || ''; clr(`skk_barcode.${i}`)">
+                        <label :for="'skk-b-' + r.uid" class="btn btn-line btn-sm" :class="err(`skk_barcode.${i}`) && 'is-err'" style="justify-self:start"><i class="ph ph-qr-code" aria-hidden="true"></i> <span x-text="r.barcode ? 'Ganti gambar' : 'Pilih gambar'"></span></label>
+                        <span class="demo-note" x-show="r.picked" x-text="'Dipilih: ' + r.picked"></span>
+                        <span class="err" x-show="err(`skk_barcode.${i}`)" x-text="err(`skk_barcode.${i}`)"></span>
                     </div>
                     @endif
                 </div>
-                @foreach (collect($errors->get('skk'))->merge($errors->get('skk.*'))->flatten()->unique() as $msg)<span class="err">{{ $msg }}</span>@endforeach
+                </template>
+                <button type="button" id="skk-add" class="btn btn-line btn-sm" style="justify-self:start" x-show="skks.length < maxSkk" @click="addSkk()"><i class="ph ph-plus" aria-hidden="true"></i> Tambah SKK <span class="demo-note" x-text="'(' + skks.length + '/' + maxSkk + ')'"></span></button>
+                @if ($skkCheck)
+                    <p class="demo-note" id="skk-b-h">Barcode dipakai admin untuk mengecek SKK Anda di LPJK, dan hanya terlihat oleh admin (serta perusahaan yang sudah diizinkan: setelah SKK diverifikasi atau saat Anda melamar lowongannya). Foto bagian barcode saja, JPG, PNG, atau WebP maksimal 2 MB. Disimpan terenkripsi.</p>
+                @endif
+                @foreach (collect($errors->get('skk'))->merge($errors->get('skk_barcode'))->flatten()->unique() as $msg)<span class="err">{{ $msg }}</span>@endforeach
             </div>
 
             <div style="display:grid;gap:10px">

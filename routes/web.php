@@ -24,6 +24,7 @@ use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ShortlistController;
 use App\Http\Controllers\SkkBarcodeController;
+use App\Http\Controllers\SkkCatalogController;
 use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public. Talent, job and tender details are for signed-in users: guests get the list page with the login popup (members).
 Route::get('/', HomeController::class)->name('home');
+Route::get('/data/skk-jabatan.json', SkkCatalogController::class)->middleware('throttle:60,1')->name('skk.catalog');
 Route::view('/tentang', 'about')->name('about');
 // Testimoni: public, guests included. Writing one needs a talent or company account (checked in the controller).
 Route::get('/testimoni', [TestimonialController::class, 'index'])->middleware('feature:testimonials')->name('testimonials');

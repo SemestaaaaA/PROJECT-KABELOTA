@@ -81,10 +81,10 @@ class SkkVerificationTest extends TestCase
         Storage::fake('local');
         $user = User::factory()->create(['role' => 'talenta']);
         $this->actingAs($user)->get(route('profile.edit'))->assertOk()
-            ->assertDontSee('Nomor registrasi')->assertDontSee('skk[0][registration_number]', false)->assertDontSee('Scan SKK')->assertDontSee('Tambah SKK')
+            ->assertDontSee('Nomor registrasi')->assertDontSee('skk[0][registration_number]', false)->assertDontSee('Scan SKK')->assertSee('Tambah SKK')
             ->assertSee('Gambar barcode atau QR SKK')->assertSee('hanya terlihat oleh admin');
 
-        $this->post('/profil', $this->payload([$this->entry()], false))->assertSessionHasErrors(['skk_barcode' => 'Unggah gambar barcode atau QR SKK Anda']);
+        $this->post('/profil', $this->payload([$this->entry()], false))->assertSessionHasErrors(['skk_barcode.0' => 'Unggah gambar barcode atau QR SKK Anda']);
         $this->assertNull(Talent::where('user_id', $user->id)->first());
 
         // Skipping the whole SKK needs no barcode.
@@ -114,7 +114,7 @@ class SkkVerificationTest extends TestCase
         $this->post('/profil', $this->payload([$this->entry()], false))->assertSessionHasNoErrors();
         $this->assertTrue($talent->certifications()->sole()->hasBarcode());
         // Removing the image while the SKK stays needs a new one.
-        $this->post('/profil', $this->payload([$this->entry()], false) + ['skk_barcode_remove' => '1'])->assertSessionHasErrors('skk_barcode');
+        $this->post('/profil', $this->payload([$this->entry()], false) + ['skk_barcode_remove' => '1'])->assertSessionHasErrors('skk_barcode.0');
     }
 
     public function test_changing_the_skk_resets_verification_and_alerts_admins(): void

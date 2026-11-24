@@ -95,8 +95,8 @@ return [
         'Ahli Manajemen Konstruksi' => 'Manajemen Konstruksi',
     ],
 
-    // KKNI: 4-6 Teknisi/Analis, 7-9 Ahli.
-    'jenjang' => [4 => 'Teknisi/Analis', 5 => 'Teknisi/Analis', 6 => 'Teknisi/Analis', 7 => 'Ahli Muda', 8 => 'Ahli Madya', 9 => 'Ahli Utama'],
+    // KKNI: 1-3 Operator, 4-6 Teknisi/Analis, 7-9 Ahli. Daftar lengkap jabatan SKK: resources/data/skk-jabatan.json.
+    'jenjang' => [1 => 'Operator', 2 => 'Operator', 3 => 'Operator', 4 => 'Teknisi/Analis', 5 => 'Teknisi/Analis', 6 => 'Teknisi/Analis', 7 => 'Ahli Muda', 8 => 'Ahli Madya', 9 => 'Ahli Utama'],
 
     'experience_options' => [1, 2, 3, 4, 5, 10, 15],
 

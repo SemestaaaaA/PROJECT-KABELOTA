@@ -42,7 +42,7 @@ class SkkMinimisationTest extends TestCase
         $user = User::factory()->create(['role' => 'talenta']);
 
         $this->actingAs($user)->get(route('profile.edit'))->assertOk()
-            ->assertDontSee('Tambah SKK')->assertDontSee('Scan SKK')
+            ->assertSee('Tambah SKK')->assertDontSee('Scan SKK')
             ->assertDontSee('Hapus sertifikat ini')->assertSee('Jabatan kerja')->assertSee('Berlaku sampai');
 
         $this->post('/profil', $this->payload([$this->entry()]) + [
@@ -57,11 +57,11 @@ class SkkMinimisationTest extends TestCase
         $this->get(route('talents.show', $talent))->assertOk()->assertDontSee('No. Reg')->assertDontSee('SKK-001')->assertDontSee('Scan SKK');
     }
 
-    public function test_profile_rejects_more_than_one_skk(): void
+    public function test_profile_rejects_more_than_five_skk(): void
     {
         $user = User::factory()->create(['role' => 'talenta']);
 
-        $this->actingAs($user)->post('/profil', $this->payload([$this->entry(7), $this->entry(8)]))->assertSessionHasErrors('skk');
+        $this->actingAs($user)->post('/profil', $this->payload(array_map(fn ($l) => $this->entry($l), [4, 5, 6, 7, 8, 9])))->assertSessionHasErrors(['skk' => 'SKK paling banyak 5.']);
         $this->assertNull(Talent::where('user_id', $user->id)->first());
     }
 
