@@ -865,6 +865,21 @@ html.no-scroll { overflow: hidden; }
 .b-endorsed { background: #1E6FB0; color: #fff; }
 .b-verified { background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); }
 .b-unverified { background: var(--warn-soft); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+/* Statistik lowongan di Lowongan Saya. */
+.job-stat { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink); }
+.job-stat .ph { color: var(--muted); }
+/* Papan Info Tender (/info-tender). */
+.ti-source { margin: 4px 0 16px; display: flex; gap: 6px; align-items: center; }
+.ti-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.ti-card { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+.ti-card h3 { margin: 6px 0 4px; font-size: 17px; line-height: 1.35; }
+.ti-org { margin: 0; color: var(--muted); font-size: 14px; }
+.ti-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ti-year { font: 600 12px var(--f-label); color: var(--muted); letter-spacing: .04em; }
+.ti-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; align-content: start; }
+.ti-facts dd { margin: 2px 0 0; font-size: 14.5px; }
+.ti-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 760px) { .ti-card { grid-template-columns: 1fr; } }
 /* Mode gratis (FreeMode): one quiet line above the menu while the trial runs. */
 .free-banner { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px 16px; background: var(--yellow); color: #141414; font: 600 14px/1.35 var(--f-body); text-align: center; }
 .free-banner .ph { font-size: 18px; flex: none; }

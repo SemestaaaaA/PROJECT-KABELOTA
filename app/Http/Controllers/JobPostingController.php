@@ -44,9 +44,10 @@ class JobPostingController extends Controller
         return view('jobs.index', compact('jobs', 'filters', 'tenderCount'));
     }
 
-    public function show(JobPosting $job): View
+    public function show(Request $request, JobPosting $job): View
     {
         abort_unless($job->status === 'aktif', 404);
+        $this->countView($request, $job);
 
         return view('jobs.show', [
             'job' => $job->load('company')->loadCount('applications'),
@@ -62,5 +63,23 @@ class JobPostingController extends Controller
             'company' => $company,
             'jobs' => $company->jobPostings()->with('company')->withCount('applications')->open()->featuredOrder()->get(),
         ]);
+    }
+
+    /**
+     * Statistik untuk perusahaan: satu tayangan per sesi per lowongan. Tim perusahaan itu sendiri, admin, dan
+     * perayap (bot) tidak dihitung.
+     */
+    private function countView(Request $request, JobPosting $job): void
+    {
+        $user = $request->user();
+        $key = 'viewed_jobs';
+        $seen = (array) $request->session()->get($key, []);
+        if (in_array($job->id, $seen, true) || $user?->isAdmin()
+            || ($user && $job->company_id && $user->currentCompany()?->id === $job->company_id)
+            || preg_match('/bot|crawl|spider|slurp|preview|facebookexternalhit/i', (string) $request->userAgent())) {
+            return;
+        }
+        JobPosting::whereKey($job->id)->increment('views_count');
+        $request->session()->put($key, array_slice([...$seen, $job->id], -200));
     }
 }

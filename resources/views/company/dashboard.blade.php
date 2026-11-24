@@ -40,7 +40,7 @@
         <section class="bento-card" aria-labelledby="b-jobs">
             <div class="bento-head"><i class="ph ph-briefcase bento-ic" aria-hidden="true"></i><h2 id="b-jobs" class="lbl">Lowongan aktif</h2></div>
             <p class="bento-num">{{ $jobs['live'] }}</p>
-            <p class="demo-note">{{ $jobs['applicants'] }} pelamar di lowongan yang tayang</p>
+            <p class="demo-note">{{ $jobs['applicants'] }} pelamar dan {{ number_format($jobs['views'], 0, ',', '.') }} kali dilihat di lowongan yang tayang</p>
             @if ($jobs['closingSoon'])<p class="bento-foot"><i class="ph ph-calendar" aria-hidden="true"></i> {{ \Illuminate\Support\Str::limit($jobs['closingSoon']->title, 32) }} tutup {{ $jobs['closingSoon']->closes_at->translatedFormat('j M') }}</p>@endif
             <a class="textlink" href="{{ route('company.jobs') }}">Lihat lowongan</a>
         </section>

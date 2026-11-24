@@ -95,9 +95,9 @@ class CompanyDashboardController extends Controller
     ];
 
     /** Sorts of Lowongan Saya => default direction. */
-    public const JOB_SORTS = ['dibuat' => 'desc', 'tayang_sampai' => 'asc', 'pelamar' => 'desc', 'pelamar_baru' => 'desc'];
+    public const JOB_SORTS = ['dibuat' => 'desc', 'tayang_sampai' => 'asc', 'pelamar' => 'desc', 'pelamar_baru' => 'desc', 'dilihat' => 'desc'];
 
-    public const JOB_SORT_LABELS = ['dibuat' => 'Tanggal dibuat', 'tayang_sampai' => 'Tayang sampai', 'pelamar' => 'Jumlah pelamar', 'pelamar_baru' => 'Pelamar baru'];
+    public const JOB_SORT_LABELS = ['dibuat' => 'Tanggal dibuat', 'tayang_sampai' => 'Tayang sampai', 'pelamar' => 'Jumlah pelamar', 'pelamar_baru' => 'Pelamar baru', 'dilihat' => 'Paling sering dilihat'];
 
     public function jobs(Request $request): View
     {
@@ -131,6 +131,7 @@ class CompanyDashboardController extends Controller
             'tayang_sampai' => $query->orderBy('closes_at', $dir),
             'pelamar' => $query->orderBy('applications_count', $dir),
             'pelamar_baru' => $query->orderBy('new_applications_count', $dir),
+            'dilihat' => $query->orderBy('views_count', $dir),
         };
 
         $keep = array_filter([
