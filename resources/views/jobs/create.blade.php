@@ -3,6 +3,9 @@
     $customDays = \App\Support\Package::has('custom_duration');
     $featurable = \App\Support\Package::has('featured_listing');
     $bundles = \App\Support\Package::has('job_bundle');
+    // Mode gratis: no transfer and no credit; the payment step only says it is free.
+    $free = \App\Support\FreeMode::active();
+    $bundles = $bundles && ! $free;
     $credits = $bundles ? (int) $company->job_credits : 0;
     $who = ['mahasiswa' => 'Mahasiswa', 'alumni' => 'Alumni', 'semua' => 'Alumni dan mahasiswa'];
     $audienceIcons = ['mahasiswa' => 'ph-student', 'alumni' => 'ph-graduation-cap', 'semua' => 'ph-users-three'];
@@ -12,7 +15,7 @@
 <x-layouts.app title="Pasang Lowongan · Kabelota">
 <div class="wrap" x-data="{
         step: {{ $errorStep ?: 1 }},
-        steps: ['Detail lowongan', 'Pilih paket', 'Pembayaran'],
+        steps: ['Detail lowongan', 'Pilih paket', @js($free ? 'Kirim' : 'Pembayaran')],
         f: { title: @js(old('title', '')), location: @js(old('location', 'Palu')), duration: @js(old('duration_months', '6')), jenjang: @js(old('min_jenjang', '')), exp: @js(old('min_experience', '')) },
         pkg: @js(old('package', 'reguler')),
         pkgs: @js($pkgs),
@@ -40,7 +43,7 @@
     }">
     <div class="page-h">
         <h1>Pasang lowongan</h1>
-        <p>Atas nama <b>{{ $company->name }}</b>. Lowongan tayang setelah admin mengecek bukti transfer.</p>
+        <p>Atas nama <b>{{ $company->name }}</b>. {{ $free ? 'Gratis selama masa coba: lowongan tayang setelah dicek admin.' : 'Lowongan tayang setelah admin mengecek bukti transfer.' }}</p>
     </div>
 
     <nav class="steps-nav" aria-label="Langkah">
@@ -140,10 +143,14 @@
                     @endif
                     @error('use_credit')<span class="err">{{ $message }}</span>@enderror
                 @endif
+                @if ($free)
+                    <div class="skk-notice is-ok" role="status"><i class="ph ph-gift" aria-hidden="true"></i><div><b>Gratis selama masa coba</b><p>Tidak perlu transfer atau bukti bayar{{ ($u = \App\Support\FreeMode::until()) ? ' sampai '.$u->translatedFormat('j F Y') : '' }}. Admin tetap mengecek lowongan sebelum tayang.</p></div></div>
+                @else
                 <x-payment-info x-show="!credit">
                     <span class="lbl" style="margin-top:8px">Jumlah</span>
                     <b class="mono" style="font-size:24px" x-text="rupiah(total())"></b>
                 </x-payment-info>
+                @endif
                 <div class="price-lines" aria-labelledby="j-sum-h">
                     <b id="j-sum-h">Ringkasan harga</b>
                     <dl>
@@ -155,13 +162,13 @@
                             <div x-show="featured"><dt>Lowongan Disorot</dt><dd class="mono" x-text="rupiah(featuredPrice)"></dd></div>
                         @endif
                         <div><dt>Bisa dilamar oleh</dt><dd x-text="who[audience()]">{{ $who['semua'] }}</dd></div>
-                        <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></dd></div>
+                        <div class="total"><dt x-text="'Total, tayang ' + onAir() + ' hari'"></dt><dd class="mono" x-text="@js($free) ? 'Gratis' : (credit ? '1 kredit' : rupiah(total()))"></dd></div>
                     </dl>
                     <p class="demo-note">Harga akhir dihitung ulang oleh sistem saat dikirim.</p>
                 </div>
-                <div x-show="!credit">
-                    <x-file-drop name="payment_proof" id="j-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
-                        placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />
+                <div x-show="!credit" @if ($free) hidden @endif>
+                    @unless ($free)<x-file-drop name="payment_proof" id="j-proof" label="Bukti transfer" accept="image/jpeg,image/png,application/pdf"
+                        placeholder="Pilih foto atau PDF bukti transfer" hint="JPG, PNG, atau PDF, maksimal 2 MB" />@endunless
                 </div>
             </div>
 

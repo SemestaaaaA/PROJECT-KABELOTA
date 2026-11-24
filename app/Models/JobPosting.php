@@ -35,7 +35,7 @@ class JobPosting extends Model
 
     protected function casts(): array
     {
-        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean', 'credit_refunded_at' => 'datetime',
+        return ['closes_at' => 'date', 'approved_at' => 'datetime', 'price' => 'integer', 'days' => 'integer', 'is_featured' => 'boolean', 'free_trial' => 'boolean', 'featured_until' => 'date', 'paid_with_credit' => 'boolean', 'credit_refunded_at' => 'datetime',
             'skk_level' => 'integer', 'experience_years' => 'integer', 'quota' => 'integer', 'filled_count' => 'integer', 'sort_order' => 'integer'];
     }
 
@@ -107,11 +107,11 @@ class JobPosting extends Model
         return $this->hasMany(JobApplication::class);
     }
 
-    /** Waiting for the admin's payment check: a transfer proof, or a prepaid credit. */
+    /** Waiting for the admin's check: a transfer proof, a prepaid credit, or a free posting (mode gratis). */
     public function scopeAwaitingPaymentCheck(Builder $query): Builder
     {
         return $query->where('status', 'menunggu_verifikasi')
-            ->where(fn (Builder $q) => $q->whereNotNull('payment_proof_path')->orWhere('paid_with_credit', true));
+            ->where(fn (Builder $q) => $q->whereNotNull('payment_proof_path')->orWhere('paid_with_credit', true)->orWhere('free_trial', true));
     }
 
     public function scopeOpen(Builder $query): Builder

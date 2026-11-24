@@ -83,6 +83,10 @@
         </div>
     @endif
 
+    @if ($freeBanner = \App\Support\FreeMode::banner())
+        <div class="free-banner" role="status"><i class="ph ph-gift" aria-hidden="true"></i> <span>{{ $freeBanner }}</span></div>
+    @endif
+
     <div class="topbar" x-data="{ scrolled: false, menu: false }" @scroll.window.throttle.100ms="scrolled = window.scrollY > 8"
         :class="{ scrolled, 'menu-open': menu }" @keydown.escape.window="menu = false" x-effect="document.documentElement.classList.toggle('no-scroll', menu)">
     <header class="wrap nav">

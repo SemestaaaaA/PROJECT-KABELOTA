@@ -33,7 +33,7 @@
                 <form method="post" action="{{ route('talent.listing.activate') }}">
                     @csrf
                     <button type="submit" class="btn btn-accent"><i class="ph ph-rocket-launch" aria-hidden="true"></i> Tayangkan sekarang</button>
-                    <p class="demo-note" style="margin-top:6px">Memakai 1 kredit. Profil tayang sampai {{ now()->addDays($days)->translatedFormat('j F Y') }}.</p>
+                    <p class="demo-note" style="margin-top:6px">{{ \App\Support\FreeMode::active() ? 'Gratis selama masa coba, kredit Anda tidak terpakai.' : 'Memakai 1 kredit.' }} Profil tayang sampai {{ now()->addDays($days)->translatedFormat('j F Y') }}.</p>
                 </form>
             @endif
         </section>

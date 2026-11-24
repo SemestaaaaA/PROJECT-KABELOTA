@@ -56,7 +56,10 @@ final class Invoice
         $days = $job->daysOnAir();
         $extraDays = max(0, $days - $base);
 
-        if ($job->paid_with_credit) {
+        if ($job->free_trial) {
+            $lines = [['label' => 'Gratis (masa coba Kabelota)', 'detail' => 'Paket '.$job->packageLabel().', '.$days.' hari tayang', 'amount' => 0]];
+            $itemized = true;
+        } elseif ($job->paid_with_credit) {
             $lines = [['label' => 'Dibayar dengan 1 kredit lowongan', 'detail' => 'Paket '.$job->packageLabel().', '.$days.' hari tayang', 'amount' => 0]];
             $itemized = true;
         } else {
@@ -78,7 +81,7 @@ final class Invoice
 
         $status = match (true) {
             $job->status === 'ditolak' => 'ditolak',
-            $job->paid_with_credit, in_array($job->status, ['aktif', 'ditutup'], true) => 'lunas',
+            $job->paid_with_credit, $job->free_trial, in_array($job->status, ['aktif', 'ditutup'], true) => 'lunas',
             filled($job->payment_proof_path) => 'menunggu_verifikasi',
             default => 'menunggu_pembayaran',
         };

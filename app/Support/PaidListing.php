@@ -186,7 +186,7 @@ class PaidListing
             ! $talent->is_visible => 'Profil Anda sedang disembunyikan. Tampilkan profil dulu di Pengaturan akun.',
             (bool) ($active ?? self::active($talent)) => 'Profil Anda masih tayang. Kredit berikutnya bisa dipakai setelah masa tayang ini selesai.',
             ! $talent->hasVerifiedOrNoSkk() => 'SKK Anda belum diverifikasi admin. Profil dengan SKK bisa ditayangkan setelah SKK terverifikasi.',
-            $talent->listing_credits < 1 => 'Kredit tayang Anda habis. Beli paket untuk menayangkan profil.',
+            $talent->listing_credits < 1 && ! FreeMode::active() => 'Kredit tayang Anda habis. Beli paket untuk menayangkan profil.',
             default => null,
         };
     }
@@ -200,11 +200,13 @@ class PaidListing
             if ($reason = self::blocker($row)) {
                 throw ValidationException::withMessages(['listing' => $reason]);
             }
-            if (Talent::whereKey($row->getKey())->where('listing_credits', '>', 0)->decrement('listing_credits') !== 1) {
+            // Mode gratis: no credit is spent (credits bought earlier stay for later).
+            $free = FreeMode::active();
+            if (! $free && Talent::whereKey($row->getKey())->where('listing_credits', '>', 0)->decrement('listing_credits') !== 1) {
                 throw ValidationException::withMessages(['listing' => 'Kredit tayang Anda habis. Beli paket untuk menayangkan profil.']);
             }
 
-            return $row->listings()->create(['starts_at' => now(), 'ends_at' => now()->addDays(self::days())]);
+            return $row->listings()->create(['starts_at' => now(), 'ends_at' => now()->addDays(self::days()), 'free_trial' => $free]);
         });
         $talent->refresh();
 
