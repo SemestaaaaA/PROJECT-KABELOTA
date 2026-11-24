@@ -35,7 +35,7 @@ class SeoController extends Controller
     public function sitemap(): Response
     {
         $xml = Cache::remember('sitemap:'.request()->getHost(), now()->addHour(), function () {
-            $urls = collect(['home', 'talents.index', 'jobs.index', 'for-talents', 'companies', 'about', 'contact', 'privacy', 'terms'])
+            $urls = collect(['home', 'talents.index', 'jobs.index', 'info-tender.index', 'for-talents', 'companies', 'about', 'contact', 'privacy', 'terms'])
                 ->map(fn ($name) => ['loc' => route($name), 'lastmod' => null]);
 
             // Job, tender and talent details need an account (members middleware), so only the public pages are listed.

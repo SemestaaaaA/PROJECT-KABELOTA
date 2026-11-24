@@ -97,6 +97,7 @@
         <nav aria-label="Menu utama">
             <a href="{{ route('talents.index') }}" @if (request()->routeIs('talents.*')) aria-current="page" @endif>Cari Talenta</a>
             <a href="{{ route('jobs.index') }}" @if (request()->routeIs('jobs.*')) aria-current="page" @endif>Lowongan</a>
+            <a href="{{ route('info-tender.index') }}" @if (request()->routeIs('info-tender.*')) aria-current="page" @endif>Info Tender</a>
             <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>Tentang Kami</a>
             <a href="{{ route('testimonials') }}" @if (request()->routeIs('testimonials*')) aria-current="page" @endif>Testimoni</a>
             @if ($me?->isTalent())
@@ -169,6 +170,7 @@
                 <a href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif><i class="ph ph-house" aria-hidden="true"></i> Beranda</a>
                 <a href="{{ route('talents.index') }}" @if (request()->routeIs('talents.*')) aria-current="page" @endif><i class="ph ph-users-three" aria-hidden="true"></i> Cari Talenta</a>
                 <a href="{{ route('jobs.index') }}" @if (request()->routeIs('jobs.index', 'jobs.show')) aria-current="page" @endif><i class="ph ph-briefcase" aria-hidden="true"></i> Lowongan</a>
+                <a href="{{ route('info-tender.index') }}" @if (request()->routeIs('info-tender.*')) aria-current="page" @endif><i class="ph ph-megaphone" aria-hidden="true"></i> Info Tender</a>
                 @if ($me?->isTalent())
                     <a href="{{ route('for-talents') }}" @if (request()->routeIs('for-talents')) aria-current="page" @endif><i class="ph ph-user-circle" aria-hidden="true"></i> Untuk Talenta</a>
                 @else
@@ -255,6 +257,7 @@
             <div><h4>Jelajahi</h4><ul>
                 <li><a href="{{ route('talents.index') }}">Cari Talenta</a></li>
                 <li><a href="{{ route('jobs.index') }}">Lowongan</a></li>
+                <li><a href="{{ route('info-tender.index') }}">Info Tender</a></li>
                 @feature('war_tender')<li><a href="{{ route('tenders.index') }}">Tender Proyek</a></li>@endfeature
             </ul></div>
             <div><h4>Untuk Anda</h4><ul>
