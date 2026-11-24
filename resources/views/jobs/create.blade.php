@@ -201,7 +201,7 @@
                     </dl>
                 </div>
             </article>
-            <div class="sum"><span>Total</span><b class="mono" x-text="credit ? '1 kredit' : rupiah(total())"></b></div>
+            <div class="sum"><span>Total</span><b class="mono" x-text="@js($free) ? 'Gratis' : (credit ? '1 kredit' : rupiah(total()))"></b></div>
         </aside>
     </div>
 </div>
