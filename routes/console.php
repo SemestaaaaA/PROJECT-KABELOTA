@@ -190,6 +190,11 @@ Artisan::command('kabelota:preflight', function () {
     config('app.debug') ? $add('fail', 'APP_DEBUG menyala', 'Set APP_DEBUG=false') : $add('ok', 'APP_DEBUG=false');
     filled(config('app.key')) ? $add('ok', 'APP_KEY terisi') : $add('fail', 'APP_KEY kosong', 'php artisan key:generate --show');
     str_starts_with((string) config('app.url'), 'https://') ? $add('ok', 'APP_URL memakai https') : $add('fail', 'APP_URL bukan https: '.config('app.url'), 'Isi domain asli, mis. https://kabelota.id');
+    // Filament's JS/CSS is gitignored and published by a Composer script, which cannot run where proc_open is disabled
+    // (Hostinger). Without it the admin panel loads but its modals do nothing, e.g. "Aktifkan" on the 2FA set-up page.
+    $missingAssets = array_filter(['js/filament/filament/app.js', 'js/filament/actions/actions.js', 'js/filament/schemas/schemas.js', 'css/filament/filament/app.css'], fn (string $p) => ! is_file(public_path($p)));
+    $missingAssets ? $add('fail', 'Aset panel admin (Filament) belum dipasang: '.implode(', ', $missingAssets), 'php artisan filament:assets') : $add('ok', 'Aset panel admin terpasang');
+    is_file(public_path('build/manifest.json')) ? $add('ok', 'Aset situs (public/build) ada') : $add('fail', 'public/build/manifest.json tidak ada', 'npm run build di laptop, lalu unggah public/build');
     $package = trim((string) config('kabelota.package'));
     match (true) {
         ! Package::valid() && $package === '' => $add('fail', 'KABELOTA_PACKAGE kosong, semua fitur paket mati (dianggap basic)', 'Isi basic, standard, atau pro sesuai kontrak'),
