@@ -88,10 +88,12 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-sandi/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
     Route::post('/reset-sandi', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 });
+// Works signed in or not: the email is often opened on another device than the one used to sign up.
+Route::get('/email/verifikasi/{id}/{hash}', [VerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->whereNumber('id')->name('verification.verify');
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
     Route::get('/email/verifikasi', [VerificationController::class, 'notice'])->name('verification.notice');
-    Route::get('/email/verifikasi/{id}/{hash}', [VerificationController::class, 'verify'])->middleware('signed')->name('verification.verify');
+    Route::get('/email/verifikasi/status', [VerificationController::class, 'status'])->middleware('throttle:30,1')->name('verification.status');
     Route::post('/email/verifikasi/kirim-ulang', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');
     Route::get('/akun', [AccountController::class, 'show'])->name('account');
     Route::post('/akun/sandi', [AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
