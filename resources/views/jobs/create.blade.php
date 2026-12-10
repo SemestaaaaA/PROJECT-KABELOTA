@@ -71,11 +71,16 @@
                     <div class="fld"><label for="j-dur">Durasi kontrak (bulan)</label>
                         <input class="box @error('duration_months') is-err @enderror" id="j-dur" name="duration_months" inputmode="numeric" x-model="f.duration">
                         @error('duration_months')<span class="err">{{ $message }}</span>@enderror</div>
-                    <div class="fld"><label for="j-conc">Konsentrasi</label>
-                        <select class="box" id="j-conc" name="concentration">
-                            <option value="">Semua</option>
+                    <div class="fld" x-data="{ conc: @js((string) old('concentration', '')) }"><label for="j-conc">Konsentrasi</label>
+                        <select class="box @error('concentration') is-err @enderror" id="j-conc" name="concentration" x-model="conc">
+                            <option value="">Semua konsentrasi</option>
                             @foreach (config('kabelota.concentrations') as $k)<option @selected(old('concentration') === $k)>{{ $k }}</option>@endforeach
-                        </select></div>
+                            <option value="{{ \App\Support\ProfileChoices::OTHER }}" @selected(old('concentration') === \App\Support\ProfileChoices::OTHER)>Lainnya (isi sendiri)</option>
+                        </select>
+                        <span class="demo-note">Dipakai talenta untuk menyaring lowongan. Pilih Semua bila terbuka untuk konsentrasi apa saja.</span>
+                        @error('concentration')<span class="err">{{ $message }}</span>@enderror
+                        <input class="box @error('concentration_other') is-err @enderror" style="margin-top:8px" name="concentration_other" value="{{ old('concentration_other') }}" maxlength="60" placeholder="mis. Teknik Pantai" aria-label="Konsentrasi lain" x-show="conc === @js(\App\Support\ProfileChoices::OTHER)" x-cloak :disabled="conc !== @js(\App\Support\ProfileChoices::OTHER)">
+                        @error('concentration_other')<span class="err">{{ $message }}</span>@enderror</div>
                 </div>
                 <div class="two">
                     <div class="fld"><label for="j-jen">Jenjang SKK minimal</label>

@@ -23,6 +23,7 @@ class JobPostingController extends Controller
             'q' => ['nullable', 'string', 'max:80'],
             'lokasi' => ['nullable', Rule::in(config('kabelota.locations'))],
             'paket' => ['nullable', Rule::in(array_keys(JobPrices::packages()))],
+            'konsentrasi' => ['nullable', Rule::in(config('kabelota.concentrations'))],
             // Who may apply: postings for this talent type plus those open to both.
             'untuk' => ['nullable', Rule::in(['mahasiswa', 'alumni'])],
         ]);
@@ -32,6 +33,8 @@ class JobPostingController extends Controller
             ->when($filters['q'] ?? null, fn ($q, $t) => ListQuery::whereContains($q, 'title', $t))
             ->when($filters['lokasi'] ?? null, fn ($q, $l) => $q->where('location', $l))
             ->when($filters['paket'] ?? null, fn ($q, $p) => $q->where('package', $p))
+            // A posting without a concentration ("Semua") is open to every concentration, so it matches too.
+            ->when($filters['konsentrasi'] ?? null, fn ($q, $k) => $q->where(fn ($w) => $w->where('concentration', $k)->orWhereNull('concentration')))
             ->when($filters['untuk'] ?? null, fn ($q, $type) => $q->openTo($type))
             ->featuredOrder()
             // Guests: page 1 only; the view shows the top GUEST_FULL in full and locks the rest.

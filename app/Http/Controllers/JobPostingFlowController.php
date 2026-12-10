@@ -11,6 +11,7 @@ use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
 use App\Support\PaymentProof;
+use App\Support\ProfileChoices;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,8 @@ class JobPostingFlowController extends Controller
         $free = ! $useCredit && FreeMode::active();
         $data = $request->validate([
             'title' => ['required', 'string', 'max:140'],
-            'concentration' => ['nullable', Rule::in(config('kabelota.concentrations'))],
+            'concentration' => ['nullable', Rule::in([...config('kabelota.concentrations'), ProfileChoices::OTHER])],
+            'concentration_other' => ['exclude_unless:concentration,'.ProfileChoices::OTHER, 'required', 'string', 'max:60'],
             'min_jenjang' => ['nullable', Rule::in(array_keys(config('kabelota.jenjang')))],
             'min_experience' => ['nullable', 'integer', 'between:0,40'],
             'duration_months' => ['required', 'integer', 'between:1,36'],
@@ -82,14 +84,16 @@ class JobPostingFlowController extends Controller
             'accept_students.boolean' => 'Pilihan pelamar mahasiswa tidak valid.',
         ] + ($custom ? ['days.between' => 'Lama tayang paket '.JobPrices::label($package).' antara '.JobPrices::days($package).' dan '.JobPrices::maxDays().' hari.'] : []), [
             'days' => 'lama tayang',
-            'title' => 'judul posisi', 'duration_months' => 'durasi', 'location' => 'lokasi',
+            'title' => 'judul posisi', 'concentration_other' => 'konsentrasi lain', 'duration_months' => 'durasi', 'location' => 'lokasi',
             'description' => 'deskripsi', 'package' => 'paket', 'payment_proof' => 'bukti transfer',
         ]);
 
         // The price is computed here from the stored price list, never taken from the form.
         $featured = (bool) ($data['featured'] ?? false);
         $quote = JobPrices::quote($data['package'], isset($data['days']) ? (int) $data['days'] : null, $featured);
-        $fields = collect($data)->except(['payment_proof', 'days', 'featured', 'accept_students'])->all() + [
+        // "Lainnya": the typed concentration is stored as the concentration itself.
+        $data['concentration'] = ProfileChoices::resolve($data['concentration'] ?? null, isset($data['concentration_other']) ? trim($data['concentration_other']) : null);
+        $fields = collect($data)->except(['payment_proof', 'days', 'featured', 'accept_students', 'concentration_other'])->all() + [
             // The checkbox decides, not the fee: a Disorot price of Rp0 still features the posting.
             'is_featured' => $featured && $featurable,
             // Decided here from the package; the switch is on unless Reguler sends it off.
