@@ -61,6 +61,16 @@ class Profile2RingPdfTest extends TestCase
         $this->actingAs($viewer)->get('/talenta?q='.urlencode($open->name))->assertOk()->assertSee('data-ring="open"', false);
     }
 
+    public function test_student_ring_ignores_leftover_skk_rows(): void
+    {
+        // Students do not file SKK; rows left from an earlier alumni draft must not hide #INTERNREADY (the form preview shows it).
+        [, $talent] = $this->talent(['type' => 'mahasiswa']);
+        $this->addSkk($talent, verified: false);
+
+        $this->assertTrue($talent->fresh()->showsRing());
+        $this->assertSame('intern', $talent->fresh()->ringVariant());
+    }
+
     public function test_ring_svg_is_tilted_and_fades_for_every_variant(): void
     {
         foreach (array_keys(AvatarRing::VARIANTS) as $variant) {
