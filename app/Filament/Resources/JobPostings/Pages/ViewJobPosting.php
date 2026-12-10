@@ -36,7 +36,7 @@ class ViewJobPosting extends ViewRecord
 
         return [
             ...$primary->all(),
-            EditAction::make()->label('Ubah data')->icon(Heroicon::OutlinedPencilSquare),
+            EditAction::make()->label('Edit data')->icon(Heroicon::OutlinedPencilSquare),
             ActionGroup::make($more->all())->label('Lainnya')->icon(Heroicon::EllipsisVertical)->color('gray')->button(),
         ];
     }

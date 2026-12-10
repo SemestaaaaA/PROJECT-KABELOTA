@@ -320,7 +320,7 @@ class WarTenderCompanyTest extends TestCase
         $this->post(route('company.tenders.submit', $first), $this->files())->assertRedirect(route('company.tenders.show', $first));
         $first->refresh();
         $this->assertSame(['Konsultan MK Gedung Rawat Inap RSUD Undata', 1], [$first->title, $first->queue_number]);
-        $this->get(route('company.tenders.show', $first))->assertOk()->assertSee('Nomor antrean')->assertDontSee('Ubah tender');
+        $this->get(route('company.tenders.show', $first))->assertOk()->assertSee('Nomor antrean')->assertDontSee('Edit tender');
     }
 
     public function test_price_is_fixed_when_sent_not_when_drafted(): void

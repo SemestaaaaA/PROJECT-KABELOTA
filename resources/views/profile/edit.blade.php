@@ -150,7 +150,7 @@
         async pickPhoto(e) { const f = await window.kbStabilizeFile(e.target); if (f) this.photo = URL.createObjectURL(f) },
     }">
     <div class="page-h">
-        <h1>{{ $t ? 'Ubah profil' : 'Buat profil' }}</h1>
+        <h1>{{ $t ? 'Edit profil' : 'Buat profil' }}</h1>
         <p>Profil ini yang dilihat perusahaan saat mencari talenta. Nomor HP, email, dan dokumen tetap tersembunyi sampai Anda menerima tawaran.</p>
     </div>
 

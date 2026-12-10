@@ -10,7 +10,7 @@
         @if ($mine->status === 'menunggu')
             <div class="skk-notice is-wait" role="status"><i class="ph ph-hourglass-medium" aria-hidden="true"></i><div><b>Menunggu persetujuan admin</b><p>Anda masih bisa menyunting testimoni ini sampai admin memutuskan.</p></div></div>
         @elseif ($mine->status === 'ditolak')
-            <div class="skk-notice is-bad" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i><div><b>Belum bisa tayang</b><p>Alasan admin: {{ $mine->reject_reason }}</p><p>Sunting lalu kirim ulang.</p></div></div>
+            <div class="skk-notice is-bad" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i><div><b>Belum bisa tayang</b><p>Alasan admin: {{ $mine->reject_reason }}</p><p>Edit lalu kirim ulang.</p></div></div>
         @else
             <div class="skk-notice is-ok" role="status"><i class="ph ph-seal-check" aria-hidden="true"></i><div><b>Sudah tayang</b><p>Testimoni Anda tampil di <a class="textlink" href="{{ route('testimonials') }}">halaman Testimoni</a>. Untuk perubahan, hubungi admin lewat halaman Kontak.</p></div></div>
         @endif

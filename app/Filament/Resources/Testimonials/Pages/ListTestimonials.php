@@ -20,7 +20,7 @@ class ListTestimonials extends ListRecords
     public function getSubheading(): string|Htmlable|null
     {
         return Testimonial::where('is_sample', true)->exists()
-            ? 'Contoh - ganti dengan testimoni asli. Kartu berlabel contoh ikut tampil di halaman Testimoni sampai disunting atau dihapus.'
+            ? 'Contoh - ganti dengan testimoni asli. Kartu berlabel contoh ikut tampil di halaman Testimoni sampai diedit atau dihapus.'
             : null;
     }
 

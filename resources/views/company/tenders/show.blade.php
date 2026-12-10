@@ -182,7 +182,7 @@
             </div>
             <div class="tender-side-actions">
                 @if ($tender->isEditable())
-                    <a class="btn btn-ink" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Ubah tender</a>
+                    <a class="btn btn-ink" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Edit tender</a>
                 @endif
                 <a class="btn btn-line" href="{{ route('company.tenders.invoice', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> {{ $paid ? 'Unduh invoice' : 'Unduh invoice (perkiraan)' }}</a>
                 @if (in_array($tender->status, \App\Support\TenderReport::CLOSED, true))

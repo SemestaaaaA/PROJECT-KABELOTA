@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Support\InitialsAvatarProvider;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
@@ -51,6 +52,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => auth()->user()?->isAdmin() && ! request()->routeIs('filament.admin.pages.dashboard')
                 ? Blade::render('<div class="kb-topbar-quick">@livewire(\\App\\Filament\\Widgets\\InboxWidget::class)</div>')
                 : '')
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->profile(EditProfile::class, isSimple: false)
             // The bell: AdminAlerts writes Filament database notifications; poll so new ones show up.
             ->databaseNotifications()
