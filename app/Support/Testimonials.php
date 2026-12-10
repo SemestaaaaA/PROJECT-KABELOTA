@@ -46,7 +46,7 @@ class Testimonials
             'name' => Str::before($talent?->name ?? $user->name, ','),
             'role' => $alumni
                 ? trim('Alumni Teknik Sipil '.($talent?->graduation_year ?? ''))
-                : 'Mahasiswa Teknik Sipil',
+                : 'Mahasiswa',
             'kind' => $alumni ? 'alumni' : 'mahasiswa',
         ];
     }

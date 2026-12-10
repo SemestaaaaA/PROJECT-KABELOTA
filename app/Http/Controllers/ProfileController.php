@@ -204,7 +204,8 @@ class ProfileController extends Controller
                     'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
                 ]);
                 $none = ['barcode_path' => null, 'barcode_mime' => null];
-                $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
+                // Students carry no SKK (rows are dropped below), so they never feed the headline either.
+                $skk = collect($alumni ? ($data['skk'] ?? []) : [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
                     ->map(fn ($c, $i) => [
                         'jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at'],
                     ] + ($newBarcodes[$i] ?? $keptBarcodes[$i] ?? $none))
@@ -243,7 +244,7 @@ class ProfileController extends Controller
                     'hmts_position' => ($data['hmts_member'] ?? false) ? ($data['hmts_position'] ?? null) : null,
                     // Optional and separate from the main consent: only alumni, and unchecked never blocks saving.
                     'hmts_share_consent' => $alumni && (bool) ($data['hmts_share_consent'] ?? false),
-                    'headline' => $skk->sortByDesc('jenjang')->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($concentration)),
+                    'headline' => $skk->sortByDesc('jenjang')->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa, konsentrasi '.Str::lower($concentration)),
                 ])->save();
 
                 // Photo is public (shown on cards); documents stay on the private disk.
@@ -262,7 +263,7 @@ class ProfileController extends Controller
                 // Rows are only replaced when the SKK changed, so an unchanged SKK keeps its verification and its
                 // place in the admin queue (oldest first). Any change needs a fresh LPJK check.
                 // Each barcode belongs to its row: a new upload replaces it, "hapus" or a removed row drops it.
-                $wanted = $alumni ? $skk->values() : collect();
+                $wanted = $skk->values();
                 if (SkkReview::signature($talent) !== SkkReview::signatureOf($wanted)) {
                     $kept = $wanted->pluck('barcode_path')->filter()->all();
                     $obsolete = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->reject(fn ($p) => in_array($p, $kept, true))->all();
@@ -327,7 +328,7 @@ class ProfileController extends Controller
             'semester' => $alumni ? null : $data['semester'],
             'headline' => $alumni
                 ? ($talent->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.Str::lower($talent->concentration))
-                : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($talent->concentration),
+                : 'Mahasiswa, konsentrasi '.Str::lower($talent->concentration),
         ]);
         // Just graduated: the study still "sedang menempuh" gets the graduation year.
         if ($alumni) {

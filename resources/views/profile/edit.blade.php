@@ -112,7 +112,7 @@
         headline() {
             const conc = this.concText();
             if (this.type === 'alumni') return this.jabatanText() || (conc ? 'Tenaga ahli ' + conc.toLowerCase() : 'Jabatan atau keahlian utama');
-            return conc ? 'Mahasiswa Teknik Sipil, konsentrasi ' + conc.toLowerCase() : 'Mahasiswa Teknik Sipil';
+            return conc ? 'Mahasiswa, konsentrasi ' + conc.toLowerCase() : 'Mahasiswa';
         },
         eduFilled() { return this.educations.filter(e => e.level && this.pick(e.major, e.major_other)) },
         highestEdu() {
