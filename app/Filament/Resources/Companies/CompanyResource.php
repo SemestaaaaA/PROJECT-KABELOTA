@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Companies;
 
-use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\Companies\Widgets\CompanyStats;
 use App\Filament\Resources\JobPostings\JobPostingResource;
 use App\Filament\Resources\Tenders\TenderResource;
 use App\Filament\Support\DateRangeFilter;
+use App\Filament\Support\DeleteAccountAction;
 use App\Filament\Support\RecordView;
 use App\Models\AdminActivity;
 use App\Models\Company;
@@ -20,11 +20,8 @@ use App\Support\Package;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -67,29 +64,6 @@ class CompanyResource extends Resource
     public static function getNavigationBadgeColor(): ?string
     {
         return 'warning';
-    }
-
-    public static function form(Schema $schema): Schema
-    {
-        return $schema->columns(1)->components([
-            Section::make('Identitas perusahaan')->description('Tampil di halaman perusahaan dan di setiap lowongannya.')->columns(2)->schema([
-                TextInput::make('name')->label('Nama')->required()->maxLength(160),
-                Select::make('type')->label('Jenis')->options(self::TYPES)->required(),
-                TextInput::make('nib')->label('NIB')->maxLength(40)->helperText('Cocokkan dengan dokumen NIB/SBU yang diunggah perusahaan.'),
-                Select::make('city')->label('Kota')->options(array_combine(config('kabelota.locations'), config('kabelota.locations'))),
-                TextInput::make('website')->label('Situs web')->url()->placeholder('https://')->columnSpanFull(),
-                Textarea::make('about')->label('Profil singkat')->rows(4)->columnSpanFull(),
-            ]),
-            Section::make('Kontak')->description('Penanggung jawab akun. Hanya admin yang melihat ini.')->columns(2)->schema([
-                TextInput::make('contact_name')->label('Penanggung jawab')->maxLength(120),
-                TextInput::make('contact_phone')->label('Nomor HP')->tel()->maxLength(30),
-            ]),
-            Section::make('Verifikasi')->description('Ubah di sini hanya untuk koreksi. Untuk memverifikasi atau menolak, pakai tombol di halaman ringkasan agar perusahaan menerima pemberitahuan.')->columns(2)->schema([
-                Select::make('status')->options(self::STATUSES)->required()->native(false),
-                TextInput::make('rejection_reason')->label('Alasan penolakan')->maxLength(300)
-                    ->helperText('Dilihat perusahaan bila statusnya Ditolak.'),
-            ]),
-        ]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -199,7 +173,7 @@ class CompanyResource extends Resource
             ->recordActions([
                 // Periksa opens the full record; decisions, files and edit sit one click away in the menu.
                 ViewAction::make()->label('Periksa'),
-                ActionGroup::make([...self::reviewActions(), EditAction::make()])->tooltip('Tindakan'),
+                ActionGroup::make([...self::reviewActions(), DeleteAccountAction::make()])->tooltip('Tindakan'),
             ]);
     }
 
@@ -241,7 +215,6 @@ class CompanyResource extends Resource
         return [
             'index' => ListCompanies::route('/'),
             'view' => ViewCompany::route('/{record}'),
-            'edit' => EditCompany::route('/{record}/edit'),
         ];
     }
 }

@@ -36,6 +36,7 @@ class AdminActivity extends Model
         'testimonial_approved' => 'Testimoni disetujui',
         'testimonial_rejected' => 'Testimoni ditolak',
         'hmts_exported' => 'Ekspor alumni HMTS',
+        'account_deleted' => 'Akun dihapus',
     ];
 
     protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'description'];

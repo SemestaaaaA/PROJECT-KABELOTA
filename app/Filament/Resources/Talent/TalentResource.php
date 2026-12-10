@@ -4,10 +4,10 @@ namespace App\Filament\Resources\Talent;
 
 use App\Enums\Availability;
 use App\Filament\Resources\JobPostings\JobPostingResource;
-use App\Filament\Resources\Talent\Pages\EditTalent;
 use App\Filament\Resources\Talent\Pages\ListTalent;
 use App\Filament\Resources\Talent\Pages\ViewTalent;
 use App\Filament\Resources\Talent\Widgets\TalentStats;
+use App\Filament\Support\DeleteAccountAction;
 use App\Filament\Support\RecordView;
 use App\Models\AdminActivity;
 use App\Models\JobApplication;
@@ -18,10 +18,8 @@ use App\Support\SkkReview;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -69,31 +67,6 @@ class TalentResource extends Resource
     public static function getNavigationBadgeColor(): ?string
     {
         return 'warning';
-    }
-
-    public static function form(Schema $schema): Schema
-    {
-        return $schema->columns(1)->components([
-            Section::make('Identitas')->description('Tampil di kartu pencarian dan di profil publik talenta.')->columns(2)->schema([
-                TextInput::make('name')->label('Nama')->required()->maxLength(120),
-                Select::make('type')->label('Status')->options(['alumni' => 'Alumni', 'mahasiswa' => 'Mahasiswa'])->required()
-                    ->helperText('Alumni mengisi SKK, mahasiswa mengisi transkrip.'),
-                TextInput::make('headline')->label('Jabatan utama')->required()->maxLength(160)->columnSpanFull()
-                    ->helperText('Satu baris di bawah nama, misalnya jabatan atau bidang keahlian.'),
-                // A value the talent typed in ("Lainnya") stays selectable so saving never blanks it.
-                Select::make('concentration')->label('Konsentrasi')->options(fn (?Talent $record) => collect(config('kabelota.concentrations'))
-                    ->push($record?->concentration)->filter()->unique()->mapWithKeys(fn ($c) => [$c => $c])->all()),
-                Select::make('availability')->label('Ketersediaan')->options(collect(Availability::cases())->mapWithKeys(fn ($a) => [$a->value => $a->label()]))
-                    ->helperText('Menentukan lencana ketersediaan di kartu talenta.'),
-            ]),
-            Section::make('Ringkasan')->description('Perkenalan singkat dari talenta. Ubah hanya bila ada isi yang tidak pantas.')->schema([
-                Textarea::make('bio')->label('Ringkasan')->rows(5)->maxLength(2000),
-            ]),
-            Section::make('Keanggotaan HMTS')->description('Dipakai untuk ekspor alumni HMTS dan lencana anggota.')->columns(2)->schema([
-                Select::make('hmts_status')->label('Status keanggotaan')->options(config('kabelota.hmts_statuses')),
-                TextInput::make('hmts_position')->label('Jabatan HMTS')->maxLength(120)->helperText('Kosongkan bila bukan pengurus.'),
-            ]),
-        ]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -275,7 +248,7 @@ class TalentResource extends Resource
             ->recordActions([
                 // Periksa opens the full record; decisions, files and edit sit one click away in the menu.
                 ViewAction::make()->label('Periksa'),
-                ActionGroup::make([...self::reviewActions(), EditAction::make()])->tooltip('Tindakan'),
+                ActionGroup::make([...self::reviewActions(), DeleteAccountAction::make()])->tooltip('Tindakan'),
             ]);
     }
 
@@ -348,7 +321,6 @@ class TalentResource extends Resource
         return [
             'index' => ListTalent::route('/'),
             'view' => ViewTalent::route('/{record}'),
-            'edit' => EditTalent::route('/{record}/edit'),
         ];
     }
 }
