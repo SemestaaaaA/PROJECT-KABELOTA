@@ -16,6 +16,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\JobPostingFlowController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProfileListingController;
 use App\Http\Controllers\QuickLoginController;
@@ -92,6 +93,9 @@ Route::middleware('guest')->group(function () {
 Route::get('/email/verifikasi/{id}/{hash}', [VerificationController::class, 'verify'])->middleware(['signed', 'throttle:6,1'])->whereNumber('id')->name('verification.verify');
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/notifikasi/baru', [NotificationController::class, 'feed'])->middleware('throttle:20,1')->name('notifications.feed');
+    Route::get('/notifikasi/{id}', [NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read');
     Route::get('/email/verifikasi', [VerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verifikasi/status', [VerificationController::class, 'status'])->middleware('throttle:30,1')->name('verification.status');
     Route::post('/email/verifikasi/kirim-ulang', [VerificationController::class, 'resend'])->middleware('throttle:6,1')->name('verification.send');

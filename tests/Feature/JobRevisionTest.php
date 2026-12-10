@@ -88,10 +88,8 @@ class JobRevisionTest extends TestCase
     {
         $job = $this->waitingJob();
         JobReview::requestRevision($job, 'Perjelas tugas utama.');
-        $other = Company::whereNotNull('verified_at')->whereNotNull('user_id')->where('id', '!=', $job->company_id)->first();
-        if (! $other) {
-            $this->markTestSkipped('Seed has a single verified company.');
-        }
+        $other = Company::create(['name' => 'PT Lain Uji', 'type' => 'konsultan', 'city' => 'Palu', 'status' => 'terverifikasi', 'verified_at' => now()]);
+        $other->forceFill(['user_id' => User::factory()->create(['role' => 'perusahaan'])->id])->save();
 
         $this->actingAs($other->user)->get(route('jobs.posting.revise', $job))->assertForbidden();
     }

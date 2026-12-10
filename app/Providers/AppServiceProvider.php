@@ -7,6 +7,7 @@ use App\Notifications\JobFailedAlert;
 use App\Observers\TenderObserver;
 use App\Support\AdminAlerts;
 use App\Support\Package;
+use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Blade;
@@ -33,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         if (filled(config('app.url'))) {
             URL::forceRootUrl(rtrim((string) config('app.url'), '/'));
         }
+
+        // Admin lists refresh themselves: new registrations, payments and messages appear without reloading the page.
+        Table::configureUsing(fn (Table $table) => $table->poll('30s'));
 
         // @feature('cms') ... @else ... @endfeature: markup only for features in this client's package.
         Blade::if('feature', fn (string $feature): bool => Package::has($feature));

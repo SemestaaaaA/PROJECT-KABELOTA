@@ -4,6 +4,7 @@ import collapse from '@alpinejs/collapse';
 import focus from '@alpinejs/focus';
 import './motion';
 import './toast';
+import './notif-feed';
 import './file-stabilize';
 import './hero-dots';
 import skkPicker from './skk-picker';
