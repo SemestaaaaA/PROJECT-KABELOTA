@@ -57,7 +57,7 @@ class TalentInboxController extends Controller
         $offer->company?->user?->notify(new OfferAnswered($offer));
 
         return redirect()->route('talent.offers')->with('status', $data['decision'] === 'diterima'
-            ? "Anda tertarik dengan tawaran {$offer->company_name}. Nomor HP dan email Anda sekarang terlihat oleh perusahaan ini."
+            ? "Anda tertarik dengan tawaran {$offer->company_name}. Tunggu tawaran kerja finalnya. Nomor HP dan email Anda baru terbuka kalau Anda mengambil tawaran itu."
             : "Tawaran dari {$offer->company_name} ditolak. Kontak Anda tetap tersembunyi.");
     }
 

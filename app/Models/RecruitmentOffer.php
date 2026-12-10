@@ -27,7 +27,8 @@ class RecruitmentOffer extends Model
 
     public const OFFERABLE_FROM = ['diterima', 'kedaluwarsa'];
 
-    public const CONTACT_STATUSES = ['diterima', 'tawaran_kerja', 'diambil', 'kedaluwarsa'];
+    // Same rule as a job application: the talent's phone and email open only once they take the job offer.
+    public const CONTACT_STATUSES = ['diambil'];
 
     public const ANSWERED_AT = 'responded_at';
 

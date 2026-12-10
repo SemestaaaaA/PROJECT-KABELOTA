@@ -237,7 +237,7 @@
                 </div>
                 <div class="locked">
                     <b><i class="ph ph-lock-simple" aria-hidden="true"></i> Kontak terkunci</b>
-                    Nomor HP dan email terbuka untuk perusahaan setelah talenta menyatakan tertarik pada tawaran rekrut.
+                    Nomor HP dan email terbuka untuk perusahaan setelah talenta mengambil tawaran kerja.
                 </div>
             @endif
         </aside>
@@ -278,7 +278,7 @@
                 <div class="fld"><label for="message">Pesan untuk talenta</label>
                     <textarea class="box @error('message', 'offer') is-err @enderror" id="message" name="message" rows="4" placeholder="Jelaskan proyek, lokasi, dan fasilitas.">{{ old('message') }}</textarea>
                     @error('message', 'offer')<span class="err">{{ $message }}</span>@enderror</div>
-                <p class="privacy">{{ \Illuminate\Support\Str::before($talent->name, ',') }} menerima email dan memilih Tertarik atau Tolak. Nomor HP dan email baru terlihat setelah ia menyatakan tertarik.</p>
+                <p class="privacy">{{ \Illuminate\Support\Str::before($talent->name, ',') }} menerima email dan memilih Tertarik atau Tolak. Nomor HP dan email baru terlihat setelah ia mengambil tawaran kerja dari Anda.</p>
             </div>
             <footer>
                 <button type="button" class="btn btn-line" @click="open = false">Batal</button>

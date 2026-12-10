@@ -30,7 +30,7 @@ Prinsipnya:
 
 - **Talenta tidak membayar** untuk mendaftar, membuat profil, melamar, atau menerima tawaran. Satu-satunya fitur berbayar untuk talenta adalah *tayang profil* (opsional).
 - **Perusahaan membayar** saat memasang lowongan atau tender. Mencari talenta dan mengajukan rekrut tidak dipungut biaya.
-- **Kontak talenta tidak pernah ditampilkan ke publik.** Nomor HP dan email baru terbuka untuk perusahaan setelah talenta menyatakan tertarik pada tawaran mereka.
+- **Kontak talenta tidak pernah ditampilkan ke publik.** Nomor HP dan email baru terbuka untuk perusahaan setelah talenta mengambil tawaran kerja dari perusahaan itu.
 - **Pembayaran masih manual**: transfer ke rekening resmi, unggah bukti, lalu admin memeriksa. Belum ada QRIS atau virtual account otomatis.
 
 ---
@@ -57,7 +57,7 @@ Satu akun hanya punya satu peran. Akun admin tidak bisa masuk lewat halaman depa
 2. Admin memeriksa dokumen, lalu menekan **Verifikasi**.
 3. Perusahaan mencari talenta di **Cari Talenta**, lalu menekan **Ajukan Rekrut** pada profil yang cocok.
 4. Talenta menerima pemberitahuan dan menjawab **Tertarik** atau **Tolak**.
-5. Jika tertarik, kontak talenta terbuka untuk perusahaan itu saja.
+5. Jika tertarik, perusahaan mengirim tawaran kerja final. Kontak talenta terbuka setelah talenta mengambil tawaran itu.
 6. Perusahaan mengirim **Tawaran kerja** (posisi dan tanggal mulai). Tawaran berlaku 7 hari.
 7. Talenta menekan **Ambil**. Semua proses lain milik talenta itu otomatis ditutup, karena ia sudah mendapat pekerjaan.
 
@@ -145,7 +145,7 @@ Beberapa hal yang perlu diketahui talenta:
 | Status | Artinya |
 |---|---|
 | Menunggu jawaban | Perusahaan mengajukan rekrut, talenta belum menjawab |
-| Tertarik | Talenta mau dihubungi. Kontaknya kini terbuka untuk perusahaan ini. |
+| Tertarik | Talenta berminat. Perusahaan lanjut mengirim tawaran kerja final; kontak terbuka setelah talenta mengambilnya. |
 | Baru / Ditinjau | Lamaran masuk / sedang dipelajari perusahaan |
 | Tawaran kerja | Perusahaan menawarkan posisi dan tanggal mulai. Berlaku 7 hari. |
 | Diambil | Talenta menerima pekerjaan. Proses lain miliknya ditutup otomatis. |
@@ -293,7 +293,7 @@ Talenta yang ingin profilnya tampil paling atas di Cari Talenta bisa membeli pak
 
 Kabelota sudah melewati dua putaran uji keamanan internal (laporan teknis ada di folder `docs/keamanan`). Hal-hal yang dijaga sistem:
 
-- **Kontak tersembunyi.** Email dan nomor HP talenta tidak muncul di halaman publik, hasil pencarian, maupun peta situs. Kontak baru terbuka setelah talenta menyatakan tertarik.
+- **Kontak tersembunyi.** Email dan nomor HP talenta tidak muncul di halaman publik, hasil pencarian, maupun peta situs. Kontak baru terbuka setelah talenta mengambil tawaran kerja.
 - **Dokumen tertutup.** CV, transkrip, barcode SKK, NIB, dan bukti transfer tidak bisa diakses lewat link langsung.
 - **Batas percobaan masuk.** Setelah 5 kali salah sandi dari satu perangkat, login dikunci sementara. Setelah 20 kali salah dalam satu jam dari mana pun, akun itu dikunci selama satu jam. Pemilik akun bisa langsung masuk lagi dengan *Lupa sandi*.
 - **Ganti sandi mengeluarkan perangkat lain.** Bila akun dibobol, mengganti sandi langsung mengeluarkan penyusup.
