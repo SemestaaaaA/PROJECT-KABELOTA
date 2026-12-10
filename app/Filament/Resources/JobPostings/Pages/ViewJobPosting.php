@@ -32,7 +32,7 @@ class ViewJobPosting extends ViewRecord
     protected function getHeaderActions(): array
     {
         [$primary, $more] = collect(JobPostingResource::reviewActions())
-            ->partition(fn ($action) => in_array($action->getName(), ['setujui', 'tolak'], true));
+            ->partition(fn ($action) => in_array($action->getName(), ['setujui', 'revisi', 'tolak'], true));
 
         return [
             ...$primary->all(),

@@ -67,10 +67,18 @@
                     <p class="demo-note">{{ $job->packageLabel() }} · {{ $job->location }} · {{ $live ? 'tayang sampai '.$job->closes_at->translatedFormat('j M Y') : ($job->status === 'aktif' ? 'masa tayang habis' : '') }}</p>
                     <x-audience-badge :job="$job" style="margin-top:6px" />
                 </div>
-                <span @class(['badge', 'b-ok' => $derived === 'tayang', 'b-contract' => $derived === 'menunggu_verifikasi', 'b-bad' => $derived === 'ditolak', 'b-off' => in_array($derived, ['kedaluwarsa', 'ditutup'], true)])>{{ $statusLabels[$derived] ?? $job->status }}</span>
+                <span @class(['badge', 'b-ok' => $derived === 'tayang', 'b-contract' => in_array($derived, ['menunggu_verifikasi', 'perlu_revisi'], true), 'b-bad' => $derived === 'ditolak', 'b-off' => in_array($derived, ['kedaluwarsa', 'ditutup'], true)])>{{ $statusLabels[$derived] ?? $job->status }}</span>
             </div>
+            @if ($job->status === 'perlu_revisi')
+                <div class="job-review-note is-warn" role="note"><i class="ph ph-note-pencil" aria-hidden="true"></i><div><b>Admin meminta revisi</b><p>{{ $job->revision_note ?: 'Periksa lagi isian lowongan Anda.' }}</p></div></div>
+            @elseif ($job->status === 'ditolak' && filled($job->reject_reason))
+                <div class="job-review-note is-bad" role="note"><i class="ph ph-x-circle" aria-hidden="true"></i><div><b>Alasan ditolak</b><p>{{ $job->reject_reason }}</p></div></div>
+            @endif
             <div class="inbox-actions">
-                @if ($job->status === 'menunggu_verifikasi')
+                @if ($job->status === 'perlu_revisi')
+                    <a class="btn btn-ink btn-sm" href="{{ route('jobs.posting.revise', $job) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> Perbaiki lowongan</a>
+                    <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
+                @elseif ($job->status === 'menunggu_verifikasi')
                     <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.status', $job) }}">Lihat status</a>
                     <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
                 @else

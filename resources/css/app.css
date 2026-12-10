@@ -2251,3 +2251,13 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
 .pref-anywhere:has(input:checked) { border-style: solid; border-color: var(--mark); background: var(--yellow-soft); }
 .pref-anywhere input { width: 18px; height: 18px; accent-color: var(--mark); }
 .pref-anywhere .demo-note { display: block; }
+
+/* Lowongan Saya: the admin's revision note or rejection reason on a posting card. */
+.job-review-note { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r); border: 1px solid; }
+.job-review-note > .ph { font-size: 22px; line-height: 1; }
+.job-review-note b { display: block; font: 600 13px/1.3 var(--f-label); letter-spacing: .04em; text-transform: uppercase; }
+.job-review-note p { margin-top: 2px; font-size: 14.5px; color: var(--ink); overflow-wrap: anywhere; }
+.job-review-note.is-warn { border-color: var(--warn); background: var(--warn-soft); }
+.job-review-note.is-warn > .ph, .job-review-note.is-warn b { color: var(--warn); }
+.job-review-note.is-bad { border-color: var(--bad); background: var(--bad-soft); }
+.job-review-note.is-bad > .ph, .job-review-note.is-bad b { color: var(--bad); }

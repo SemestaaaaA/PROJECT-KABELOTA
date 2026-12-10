@@ -109,7 +109,7 @@ class TestimonialResource extends Resource
                         Notification::make()->title('Testimoni disetujui')->success()->send();
                     }),
                 Action::make('tolak')->label('Tolak')->icon(Heroicon::OutlinedXCircle)->color('danger')
-                    ->modalDescription('Penulis menerima alasan ini lewat email dan bisa menyunting lalu mengirim ulang.')
+                    ->modalDescription('Penulis menerima alasan ini lewat email dan bisa mengedit lalu mengirim ulang.')
                     ->schema([Textarea::make('reason')->label('Alasan')->required()->maxLength(300)])
                     ->visible(fn (Testimonial $r) => $r->status === 'menunggu')
                     ->action(function (Testimonial $r, array $data) {

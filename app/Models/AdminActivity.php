@@ -17,6 +17,7 @@ class AdminActivity extends Model
         'company_rejected' => 'Perusahaan ditolak',
         'job_approved' => 'Lowongan disetujui',
         'job_rejected' => 'Lowongan ditolak',
+        'job_revision' => 'Lowongan diminta revisi',
         'skk_verified' => 'SKK diverifikasi',
         'skk_rejected' => 'SKK ditolak',
         'text_edited' => 'Teks situs diubah',

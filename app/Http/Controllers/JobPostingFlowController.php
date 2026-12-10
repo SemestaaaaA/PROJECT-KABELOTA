@@ -156,4 +156,50 @@ class JobPostingFlowController extends Controller
 
         return view('jobs.status', ['job' => $job->load('company')]);
     }
+
+    /** "Perbaiki lowongan": the form for a posting the admin sent back with a revision note. */
+    public function revise(Request $request, JobPosting $job): View|RedirectResponse
+    {
+        if ($redirect = $this->ensureCompany($request)) {
+            return $redirect;
+        }
+        abort_unless($job->company_id === $this->company($request)->id, 403);
+        if ($job->status !== 'perlu_revisi') {
+            return redirect()->route('jobs.posting.status', $job);
+        }
+
+        return view('jobs.revise', ['job' => $job]);
+    }
+
+    /** Sends the fixed posting back to the admin queue. The package and payment stay as they were. */
+    public function resubmit(Request $request, JobPosting $job): RedirectResponse
+    {
+        if ($redirect = $this->ensureCompany($request)) {
+            return $redirect;
+        }
+        $company = $this->company($request);
+        abort_unless($job->company_id === $company->id, 403);
+        abort_unless($job->status === 'perlu_revisi', 409, 'Lowongan ini tidak sedang menunggu revisi.');
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:140'],
+            'concentration' => ['nullable', Rule::in([...config('kabelota.concentrations'), ProfileChoices::OTHER])],
+            'concentration_other' => ['exclude_unless:concentration,'.ProfileChoices::OTHER, 'required', 'string', 'max:60'],
+            'min_jenjang' => ['nullable', Rule::in(array_keys(config('kabelota.jenjang')))],
+            'min_experience' => ['nullable', 'integer', 'between:0,40'],
+            'duration_months' => ['required', 'integer', 'between:1,36'],
+            'location' => ['required', Rule::in(config('kabelota.locations'))],
+            'description' => ['required', 'string', 'min:30', 'max:3000'],
+        ], [], [
+            'title' => 'judul posisi', 'concentration_other' => 'konsentrasi lain', 'duration_months' => 'durasi',
+            'location' => 'lokasi', 'description' => 'deskripsi',
+        ]);
+        $data['concentration'] = ProfileChoices::resolve($data['concentration'] ?? null, isset($data['concentration_other']) ? trim($data['concentration_other']) : null);
+        unset($data['concentration_other']);
+
+        $job->update($data + ['status' => 'menunggu_verifikasi']);
+        AdminAlerts::send('payment_proof', 'Lowongan selesai direvisi', "{$company->name}: {$job->title}. Cek lagi perbaikannya.", JobPostingResource::getUrl('view', ['record' => $job]));
+
+        return redirect()->route('jobs.posting.status', $job)->with('status', 'Perbaikan terkirim. Admin mengecek lagi lowongan Anda.');
+    }
 }

@@ -87,11 +87,11 @@ class CompanyDashboardController extends Controller
      * Lowongan Saya tabs => the statuses shown in each, derived from status + closes_at.
      * Aktif: still on air or still being processed (tayang, menunggu verifikasi pembayaran).
      * Riwayat: finished for good: ditutup early by the company, kedaluwarsa (status aktif but closes_at passed),
-     * and ditolak (payment rejected by the admin; final, there is no re-upload path, the company posts again).
+     * and ditolak (final admin decision with a reason; the company posts again). Perlu revisi stays in Aktif until resent.
      */
     public const JOB_TABS = [
-        'aktif' => ['tayang' => 'Tayang', 'menunggu_verifikasi' => 'Menunggu verifikasi'],
-        'riwayat' => ['ditutup' => 'Ditutup', 'kedaluwarsa' => 'Masa tayang habis', 'ditolak' => 'Pembayaran ditolak'],
+        'aktif' => ['tayang' => 'Tayang', 'menunggu_verifikasi' => 'Menunggu verifikasi', 'perlu_revisi' => 'Perlu revisi'],
+        'riwayat' => ['ditutup' => 'Ditutup', 'kedaluwarsa' => 'Masa tayang habis', 'ditolak' => 'Ditolak admin'],
     ];
 
     /** Sorts of Lowongan Saya => default direction. */

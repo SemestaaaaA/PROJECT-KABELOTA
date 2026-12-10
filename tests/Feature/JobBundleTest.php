@@ -258,7 +258,7 @@ class JobBundleTest extends TestCase
         $this->assertSame(0, $this->company()->job_credits);
 
         $this->actingAs($this->admin());
-        Livewire::test(ListJobPostings::class)->callTableAction('tolak', $job);
+        Livewire::test(ListJobPostings::class)->callTableAction('tolak', $job, data: ['note' => 'Dana belum masuk.']);
         $this->assertSame('ditolak', $job->fresh()->status);
         $this->assertSame(1, $this->company()->job_credits);
     }
@@ -278,7 +278,7 @@ class JobBundleTest extends TestCase
         // 1. Tolak action, then a second edit to the same status and a delete: still one credit back.
         $job = $this->creditPosting('Kredit Tolak');
         $this->actingAs($this->admin());
-        Livewire::test(ListJobPostings::class)->callTableAction('tolak', $job);
+        Livewire::test(ListJobPostings::class)->callTableAction('tolak', $job, data: ['note' => 'Dana belum masuk.']);
         $this->assertSame(1, $this->company()->job_credits);
         $job->refresh()->update(['status' => 'ditolak', 'title' => 'Kredit Tolak lagi']);
         $job->delete();

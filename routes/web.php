@@ -153,6 +153,8 @@ Route::middleware(['auth', 'verified', 'role:perusahaan', 'company'])->group(fun
     Route::get('/lowongan/pasang', [JobPostingFlowController::class, 'create'])->name('jobs.posting.create');
     Route::post('/lowongan/pasang', [JobPostingFlowController::class, 'store'])->middleware('throttle:10,1')->name('jobs.posting.store');
     Route::get('/lowongan/pasang/{job}', [JobPostingFlowController::class, 'status'])->name('jobs.posting.status');
+    Route::get('/lowongan/pasang/{job}/perbaiki', [JobPostingFlowController::class, 'revise'])->name('jobs.posting.revise');
+    Route::post('/lowongan/pasang/{job}/perbaiki', [JobPostingFlowController::class, 'resubmit'])->middleware('throttle:10,1')->name('jobs.posting.resubmit');
     Route::get('/lowongan/pasang/{job}/invoice', [InvoiceController::class, 'job'])->middleware('throttle:30,1')->name('jobs.posting.invoice');
     // Ungated like other invoices: a company keeps access to the invoices of bundles it bought.
     Route::get('/perusahaan/kredit/{purchase}/invoice', [InvoiceController::class, 'purchase'])->middleware('throttle:30,1')->name('company.credits.invoice');
