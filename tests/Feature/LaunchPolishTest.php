@@ -63,4 +63,9 @@ class LaunchPolishTest extends TestCase
     {
         $this->get(route('home'))->assertHeaderMissing('X-Powered-By');
     }
+
+    public function test_two_factor_code_boxes_have_indonesian_labels(): void
+    {
+        $this->assertSame('Karakter ke-2 dari 6', __('filament::components/input/one-time-code.aria_label', ['position' => 2, 'count' => 6]));
+    }
 }

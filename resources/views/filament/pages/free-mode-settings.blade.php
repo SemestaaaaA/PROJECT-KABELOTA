@@ -7,14 +7,14 @@
     <x-filament::section :heading="$active ? 'Status: gratis (masa coba)' : 'Status: berbayar'" :description="$active && \App\Support\FreeMode::until() ? 'Berakhir otomatis setelah '.\App\Support\FreeMode::until()->translatedFormat('j F Y').'.' : ($active ? 'Menyala sampai Anda mematikannya.' : 'Pembayaran berjalan seperti biasa.')">
         <div class="grid gap-5 max-w-xl">
             <label class="flex items-start gap-3">
-                <x-filament::input.checkbox wire:model.live="on" />
+                <x-filament::input.checkbox wire:model.live="enabled" />
                 <span>
                     <span class="text-sm font-semibold">Semua fitur berbayar gratis</span>
                     <span class="block text-xs text-gray-500 dark:text-gray-400">Matikan untuk kembali ke mode berbayar kapan saja.</span>
                 </span>
             </label>
 
-            @if ($on)
+            @if ($enabled)
                 <div class="grid gap-1">
                     <label for="fm-until" class="text-sm font-semibold">Berakhir otomatis pada (opsional)</label>
                     <x-filament::input.wrapper :valid="! $errors->has('until')" class="max-w-xs">
