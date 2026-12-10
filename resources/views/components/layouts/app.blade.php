@@ -84,7 +84,23 @@
     @endif
 
     @if ($freeBanner = \App\Support\FreeMode::banner())
-        <div class="free-banner" role="status"><i class="ph ph-gift" aria-hidden="true"></i> <span>{{ $freeBanner }}</span></div>
+        {{-- Mode gratis: an announcement strip with a hazard edge, a countdown and the action that matters to this visitor.
+             Closing it hides it for this browser until the setting changes (key = end date). --}}
+        @php($freeDays = \App\Support\FreeMode::daysLeft())
+        @php($freeKey = 'kb-free-'.(\App\Support\FreeMode::until()?->toDateString() ?? 'open'))
+        @php($freeCta = match (true) { (bool) $me?->isCompany() => [route('jobs.posting.create'), 'Pasang lowongan'], (bool) $me?->isTalent() && \App\Support\Package::has('paid_listing') => [route('talent.listing'), 'Tayangkan profil'], $me === null => [null, 'Daftar gratis'], default => [null, null] })
+        <div class="free-banner" role="region" aria-label="Pengumuman" x-data="{ hidden: localStorage.getItem(@js($freeKey)) === '1' }" x-show="!hidden" x-transition.opacity.duration.200ms>
+            <div class="free-banner-in">
+                <span class="free-tag"><i class="ph ph-gift" aria-hidden="true"></i> Masa coba</span>
+                <span class="free-text">{{ $freeBanner }}</span>
+                @if ($freeDays !== null)<span class="free-count mono">{{ $freeDays === 0 ? 'Hari terakhir' : 'Sisa '.$freeDays.' hari' }}</span>@endif
+                @if ($freeCta[1])
+                    @if ($freeCta[0])<a class="free-cta" href="{{ $freeCta[0] }}">{{ $freeCta[1] }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                    @else<button type="button" class="free-cta" @click="$store.auth.show({ tab: 'daftar' })">{{ $freeCta[1] }} <i class="ph ph-arrow-right" aria-hidden="true"></i></button>@endif
+                @endif
+            </div>
+            <button type="button" class="free-x" aria-label="Tutup pengumuman" @click="hidden = true; localStorage.setItem(@js($freeKey), '1')"><i class="ph ph-x" aria-hidden="true"></i></button>
+        </div>
     @endif
 
     <div class="topbar" x-data="{ scrolled: false, menu: false }" @scroll.window.throttle.100ms="scrolled = window.scrollY > 8"
