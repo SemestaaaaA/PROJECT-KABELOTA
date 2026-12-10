@@ -111,10 +111,11 @@ class JobPostingResource extends Resource
                     [JobPosting::AUDIENCES[$j->audience] ?? $j->audience, 'info'],
                     $j->isFeatured() ? ['Disorot', 'warning'] : null,
                     $j->paid_with_credit ? ['Dibayar kredit', 'gray'] : null,
+                    $j->free_trial ? ['Gratis (masa coba)', 'success'] : null,
                 ])),
                 'facts' => [
                     ['Lokasi', $j->location],
-                    ['Bayar', $j->paid_with_credit ? '1 kredit' : JobPrices::rupiah($j->paidPrice())],
+                    ['Bayar', $j->free_trial ? 'Gratis (masa coba)' : ($j->paid_with_credit ? '1 kredit' : JobPrices::rupiah($j->paidPrice()))],
                     ['Lama tayang', $j->daysOnAir().' hari'],
                     ['Tutup', RecordView::date($j->closes_at)],
                     ['Pelamar', $j->applications()->count()],
@@ -130,14 +131,14 @@ class JobPostingResource extends Resource
             ]),
             Section::make('Paket, harga, dan tayang')->description('Harga yang tersimpan saat lowongan dibuat, bukan harga hari ini.')->columnSpan(1)->columns(2)->schema([
                 TextEntry::make('package')->label('Paket')->formatStateUsing(fn (JobPosting $j) => $j->packageLabel()),
-                TextEntry::make('price')->label('Dibayar')->state(fn (JobPosting $j) => $j->paid_with_credit ? '1 kredit lowongan' : JobPrices::rupiah($j->paidPrice())),
+                TextEntry::make('price')->label('Dibayar')->state(fn (JobPosting $j) => $j->free_trial ? 'Gratis (masa coba)' : ($j->paid_with_credit ? '1 kredit lowongan' : JobPrices::rupiah($j->paidPrice()))),
                 TextEntry::make('days')->label('Lama tayang')->state(fn (JobPosting $j) => $j->daysOnAir().' hari'),
                 $filled(TextEntry::make('approved_at')->label('Disetujui')->formatStateUsing($date)),
                 $filled(TextEntry::make('closes_at')->label('Tutup')->formatStateUsing($date)),
                 $filled(TextEntry::make('featured_until')->label('Disorot sampai')->formatStateUsing($date)->visible(fn () => Package::has('featured_listing'))),
                 $filled(TextEntry::make('credit_refunded_at')->label('Kredit dikembalikan')->formatStateUsing($date)),
                 TextEntry::make('payment_proof_path')->label('Bukti transfer')->columnSpanFull()
-                    ->visible(fn (JobPosting $j) => ! $j->paid_with_credit)->placeholder('Belum ada bukti transfer')
+                    ->visible(fn (JobPosting $j) => ! $j->paid_with_credit && ! $j->free_trial)->placeholder('Belum ada bukti transfer')
                     ->formatStateUsing(fn () => 'Buka bukti transfer')->icon(Heroicon::OutlinedBanknotes)->color('primary')
                     ->url(fn (JobPosting $j) => $j->payment_proof_path ? route('admin.file', ['bukti-transfer', $j->id]) : null, shouldOpenInNewTab: true),
             ]),
@@ -184,7 +185,7 @@ class JobPostingResource extends Resource
                 TextColumn::make('audience')->label('Pelamar')->badge()
                     ->formatStateUsing(fn ($state) => JobPosting::AUDIENCES[$state] ?? $state)
                     ->color(fn ($state) => ['mahasiswa' => 'info', 'alumni' => 'gray'][$state] ?? 'success')->toggleable(),
-                TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => $r->paid_with_credit ? '1 kredit' : JobPrices::rupiah($r->paidPrice()))->sortable(),
+                TextColumn::make('price')->label('Bayar')->state(fn (JobPosting $r) => $r->free_trial ? 'Gratis' : ($r->paid_with_credit ? '1 kredit' : JobPrices::rupiah($r->paidPrice())))->sortable(),
                 TextColumn::make('days')->label('Tayang')->suffix(' hari')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 IconColumn::make('is_featured')->label('Disorot')->boolean()
                     ->trueIcon(Heroicon::OutlinedStar)->falseIcon(null)->trueColor('warning')->toggleable(isToggledHiddenByDefault: true)
@@ -228,7 +229,7 @@ class JobPostingResource extends Resource
                 ->url(fn (JobPosting $r) => route('admin.file', ['bukti-transfer', $r->id]), shouldOpenInNewTab: true)
                 ->visible(fn (JobPosting $r) => (bool) $r->payment_proof_path),
             Action::make('setujui')->label('Setujui')->icon(Heroicon::OutlinedCheckCircle)->color('success')
-                ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => ($r->paid_with_credit ? 'Dibayar dengan 1 kredit lowongan, cek isi lowongannya.' : 'Pastikan dana '.JobPrices::rupiah($r->paidPrice()).' sudah masuk ke rekening.').' Lowongan langsung tayang '.$r->daysOnAir().' hari.')
+                ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => ($r->free_trial ? 'Gratis (masa coba), tidak ada pembayaran. Cek isi lowongannya.' : ($r->paid_with_credit ? 'Dibayar dengan 1 kredit lowongan, cek isi lowongannya.' : 'Pastikan dana '.JobPrices::rupiah($r->paidPrice()).' sudah masuk ke rekening.')).' Lowongan langsung tayang '.$r->daysOnAir().' hari.')
                 ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                 ->action(fn (JobPosting $r) => JobReview::approve($r)
                     ? Notification::make()->title('Lowongan tayang')->success()->send()
@@ -236,7 +237,7 @@ class JobPostingResource extends Resource
             Action::make('tolak')->label('Tolak')->icon(Heroicon::OutlinedXCircle)->color('danger')
                 ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => $r->paid_with_credit
                     ? 'Lowongan ini dibayar dengan kredit. Kreditnya dikembalikan ke perusahaan.'
-                    : 'Gunakan kalau dana tidak masuk atau bukti tidak valid.')
+                    : ($r->free_trial ? 'Gunakan kalau isi lowongan tidak layak tayang.' : 'Gunakan kalau dana tidak masuk atau bukti tidak valid.'))
                 ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                 // The credit of a credit-paid posting comes back through JobPosting's model events.
                 ->action(fn (JobPosting $r) => JobReview::reject($r)

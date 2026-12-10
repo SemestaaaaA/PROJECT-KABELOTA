@@ -19,7 +19,7 @@
 <h2>Untuk perusahaan</h2>
 <ul>
     <li>Kontak dan dokumen talenta hanya boleh dipakai untuk keperluan rekrutmen, tidak boleh dijual atau dibagikan ke pihak lain.</li>
-    <li>Biaya lowongan dibayar di muka sesuai paket. Lowongan tayang setelah pembayaran diverifikasi. Kebijakan pengembalian dana: [ketentuan refund].</li>
+    <li>Biaya lowongan dibayar di muka sesuai paket. Lowongan tayang setelah pembayaran diverifikasi. Pertanyaan tentang pengembalian dana bisa diajukan lewat <a class="textlink" href="{{ route('contact') }}">halaman Kontak</a>.</li>
     <li>Isi lowongan harus jujur, tidak diskriminatif, dan tidak meminta biaya apa pun dari pelamar.</li>
 </ul>
 
@@ -37,5 +37,5 @@
 <p>Kabelota tidak bertanggung jawab atas keputusan rekrutmen, isi perjanjian kerja, atau sengketa antara talenta dan perusahaan. Kami berupaya menjaga layanan tetap berjalan, tetapi tidak menjamin layanan bebas gangguan.</p>
 
 <h2>Hukum yang berlaku</h2>
-<p>Syarat ini tunduk pada hukum Republik Indonesia. Sengketa diselesaikan secara musyawarah terlebih dahulu, dan bila tidak tercapai, melalui [pengadilan yang dipilih].</p>
+<p>Syarat ini tunduk pada hukum Republik Indonesia. Sengketa diselesaikan secara musyawarah terlebih dahulu, dan bila tidak tercapai, melalui pengadilan yang berwenang.</p>
 </x-legal-page>

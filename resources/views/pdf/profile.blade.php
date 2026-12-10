@@ -2,7 +2,6 @@
     /** @var \App\Models\Talent $talent */
     $logo = public_path('images/brand/kabelota-mail-putih.png');
     $stripe = public_path('images/brand/mail-stripe.png');
-    $cert = $talent->certifications->first();
     $skkCheck = \App\Support\Package::has('skk_verification');
     $alumni = $talent->isAlumni();
     $avail = $talent->availability;
@@ -96,12 +95,12 @@
 
         @if ($alumni)
             <h2>SKK Konstruksi</h2>
-            @if ($cert)
+            @forelse ($talent->certifications as $cert)
                 <div class="row"><b>{{ $cert->jabatan_kerja }}</b>
-                    <div class="meta">Jenjang {{ $cert->jenjang }} · {{ $cert->jenjangLabel() }}@if ($skkCheck) · {{ $talent->isSkkVerified() ? 'SKK Terverifikasi' : 'Belum diverifikasi' }}@endif</div></div>
-            @else
+                    <div class="meta">Jenjang {{ $cert->jenjang }} · {{ $cert->jenjangLabel() }} · Berlaku s.d. {{ $cert->expires_at->format('m/Y') }}@if ($skkCheck) · {{ $talent->isSkkVerified() ? 'SKK Terverifikasi' : 'Belum diverifikasi' }}@endif</div></div>
+            @empty
                 <p class="muted">Belum mengisi SKK.</p>
-            @endif
+            @endforelse
         @endif
 
         <h2>{{ $alumni ? 'Riwayat pekerjaan' : 'Riwayat organisasi dan kerja praktik' }}</h2>

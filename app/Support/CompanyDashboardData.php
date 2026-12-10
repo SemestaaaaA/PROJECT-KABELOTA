@@ -65,6 +65,7 @@ class CompanyDashboardData
         return [
             'live' => $this->company->jobPostings()->open()->count(),
             'applicants' => $this->applications()->whereHas('jobPosting', fn (Builder $q) => $q->open())->count(),
+            'views' => (int) $this->company->jobPostings()->open()->sum('views_count'),
             'closingSoon' => $this->company->jobPostings()->open()->orderBy('closes_at')->first(),
         ];
     }

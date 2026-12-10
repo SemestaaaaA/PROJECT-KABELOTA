@@ -5,6 +5,15 @@
 
     RewriteEngine On
 
+    <IfModule mod_headers.c>
+        Header always unset X-Powered-By
+        Header unset X-Powered-By
+    </IfModule>
+
+    # www is not an app host (TrustHosts refuses it with a 400): send it to the bare domain.
+    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

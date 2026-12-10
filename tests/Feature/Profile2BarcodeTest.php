@@ -181,6 +181,7 @@ class Profile2BarcodeTest extends TestCase
         $this->actingAs($user)->post('/profil', $this->payload(['type' => 'mahasiswa', 'semester' => 7, 'skk_barcode' => UploadedFile::fake()->image('qr.png')]))
             ->assertSessionHasNoErrors();
         $this->assertFalse($talent->certifications()->exists());
+        $this->assertStringStartsWith('Mahasiswa, konsentrasi ', $talent->fresh()->headline, 'not every student is from civil engineering');
         Storage::disk('local')->assertMissing($path);
         $this->assertSame([], Storage::disk('local')->allFiles(SkkBarcode::DIR));
         $this->actingAs($user)->get(route('profile.edit'))->assertOk()->assertSee('Riwayat organisasi dan kerja praktik');

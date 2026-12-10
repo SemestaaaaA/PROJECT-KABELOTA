@@ -6,6 +6,7 @@ import './motion';
 import './toast';
 import './file-stabilize';
 import './hero-dots';
+import skkPicker from './skk-picker';
 import tenderForm from './tender-form';
 import testimonialCarousel from './testimonials';
 
@@ -42,6 +43,7 @@ document.addEventListener('alpine:init', () => {
         },
     });
     Alpine.store('apply', { job: null, show(job) { this.job = job; } });
+    Alpine.data('skkPicker', skkPicker);
     Alpine.data('tenderForm', tenderForm);
     Alpine.data('testimonialCarousel', testimonialCarousel);
 });

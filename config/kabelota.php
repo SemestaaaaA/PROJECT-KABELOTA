@@ -5,6 +5,9 @@ $whatsapp = env('KABELOTA_CONTACT_WHATSAPP') ?: '0895-4024-50029';
 $whatsappDigits = preg_replace('/\D+/', '', $whatsapp);
 
 return [
+
+    // Public counters (home page, Cari Talenta) stay hidden until this many talents are listed: a row of zeros undersells a new site.
+    'stats_min_talents' => (int) env('KABELOTA_STATS_MIN_TALENTS', 10),
     'tagline' => 'Kebaikan untuk bersama',
 
     // Tombol "coba tanpa akun sebagai HRD / Talenta" di popup Masuk. Nyalakan untuk demo dan QA, matikan saat launch.
@@ -95,8 +98,8 @@ return [
         'Ahli Manajemen Konstruksi' => 'Manajemen Konstruksi',
     ],
 
-    // KKNI: 4-6 Teknisi/Analis, 7-9 Ahli.
-    'jenjang' => [4 => 'Teknisi/Analis', 5 => 'Teknisi/Analis', 6 => 'Teknisi/Analis', 7 => 'Ahli Muda', 8 => 'Ahli Madya', 9 => 'Ahli Utama'],
+    // KKNI: 1-3 Operator, 4-6 Teknisi/Analis, 7-9 Ahli. Daftar lengkap jabatan SKK: resources/data/skk-jabatan.json.
+    'jenjang' => [1 => 'Operator', 2 => 'Operator', 3 => 'Operator', 4 => 'Teknisi/Analis', 5 => 'Teknisi/Analis', 6 => 'Teknisi/Analis', 7 => 'Ahli Muda', 8 => 'Ahli Madya', 9 => 'Ahli Utama'],
 
     'experience_options' => [1, 2, 3, 4, 5, 10, 15],
 

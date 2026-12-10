@@ -25,11 +25,13 @@
             <h1>Cari talenta</h1>
             <p>Saring alumni dan mahasiswa Teknik Sipil UNTAD sesuai syarat tender. Nomor HP dan email tidak ditampilkan.</p>
         </div>
+        @if ($pool['total'] >= config('kabelota.stats_min_talents'))
         <dl class="pool">
             <div><dt>Talenta</dt><dd class="mono">{{ $pool['total'] }}</dd></div>
             <div><dt>Tersedia</dt><dd class="mono">{{ $pool['tersedia'] }}</dd></div>
             @if ($skkCheck)<div><dt>SKK terverifikasi</dt><dd class="mono">{{ $pool['verified'] ?? 0 }}</dd></div>@endif
         </dl>
+        @endif
     </div>
 
     <div class="explorer">
@@ -186,12 +188,18 @@
             @if ($talents->isEmpty())
                 <div class="empty empty-rich">
                     <i class="ph ph-magnifying-glass-minus" aria-hidden="true"></i>
+                    @if ($active->isEmpty() && ! $levels && ! $statuses)
+                    <b>Belum ada talenta yang tampil</b>
+                    <p>Profil alumni dan mahasiswa muncul di sini setelah mereka mendaftar dan melengkapi profil.</p>
+                    @guest<div class="empty-actions"><button type="button" class="btn btn-ink btn-sm" @click="$store.auth.show({ tab: 'daftar' })">Daftar gratis sebagai talenta</button></div>@endguest
+                    @else
                     <b>Belum ada talenta yang cocok</b>
                     <p>Filter yang dipilih terlalu ketat. Coba lepaskan jenjang atau pengalaman minimal, atau cari di lokasi lain.</p>
                     <div class="empty-actions">
                         <a class="btn btn-ink btn-sm" href="{{ route('talents.index', ['view' => $view]) }}"><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i> Hapus semua filter</a>
                         @if ($levels || isset($filters['pengalaman']))<a class="btn btn-line btn-sm" href="{{ request()->fullUrlWithQuery(['jenjang' => null, 'pengalaman' => null, 'page' => null]) }}">Lepas jenjang dan pengalaman</a>@endif
                     </div>
+                    @endif
                 </div>
             @elseif ($view === 'list')
                 <div class="tlist-wrap" data-skeleton="row:8">

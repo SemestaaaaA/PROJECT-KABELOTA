@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Certification extends Model
 {
+    /** Most SKK a talent may list (each with its own barcode and expiry). */
+    public const MAX = 5;
+
     protected $guarded = [];
 
     /** The barcode image is read only through the authorised route: never in JSON, company views or search. */

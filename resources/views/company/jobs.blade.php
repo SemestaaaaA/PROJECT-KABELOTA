@@ -77,6 +77,10 @@
                     <a class="btn btn-line btn-sm" href="{{ route('jobs.posting.invoice', $job) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh invoice</a>
                     <a class="btn btn-ink btn-sm" href="{{ route('company.applicants', $job) }}"><i class="ph ph-users" aria-hidden="true"></i> {{ $job->applications_count }} pelamar</a>
                     @if ($job->new_applications_count)<span class="badge b-new">{{ $job->new_applications_count }} baru</span>@endif
+                    <span class="job-stat" title="Dilihat: orang yang membuka halaman lowongan, sekali per kunjungan. Tim Anda dan admin tidak dihitung.">
+                        <i class="ph ph-eye" aria-hidden="true"></i> <b class="mono">{{ number_format($job->views_count, 0, ',', '.') }}</b> dilihat
+                        @if ($job->views_count > 0)<span class="demo-note">· {{ round(min(100, $job->applications_count / $job->views_count * 100)) }}% melamar</span>@endif
+                    </span>
                     @if ($live)
                         @php($daysLeft = (int) today()->diffInDays($job->closes_at))
                         <div x-data="{ confirmClose: false }" style="margin-left:auto">
@@ -95,6 +99,7 @@
                                             <p class="close-stats">
                                                 <span><b class="mono">{{ $job->applications_count }}</b> pelamar</span>
                                                 <span><b class="mono">{{ $job->new_applications_count }}</b> belum ditinjau</span>
+                                                <span><b class="mono">{{ $job->views_count }}</b> dilihat</span>
                                             </p>
                                         </div>
                                         <ul class="close-effects" id="cjd-{{ $job->id }}">

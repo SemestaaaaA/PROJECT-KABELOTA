@@ -24,17 +24,22 @@ use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ShortlistController;
 use App\Http\Controllers\SkkBarcodeController;
+use App\Http\Controllers\SkkCatalogController;
 use App\Http\Controllers\TalentController;
 use App\Http\Controllers\TalentDashboardController;
 use App\Http\Controllers\TalentInboxController;
 use App\Http\Controllers\TeamInvitationController;
 use App\Http\Controllers\TenderBoardController;
 use App\Http\Controllers\TenderController;
+use App\Http\Controllers\TenderInfoController;
 use App\Http\Controllers\TestimonialController;
 use Illuminate\Support\Facades\Route;
 
 // Public. Talent, job and tender details are for signed-in users: guests get the list page with the login popup (members).
 Route::get('/', HomeController::class)->name('home');
+Route::get('/data/skk-jabatan.json', SkkCatalogController::class)->middleware('throttle:60,1')->name('skk.catalog');
+// Papan Info Tender: public information from SIRUP LKPP (Sulawesi Tengah), no applying or paying.
+Route::get('/info-tender', [TenderInfoController::class, 'index'])->name('info-tender.index');
 Route::view('/tentang', 'about')->name('about');
 // Testimoni: public, guests included. Writing one needs a talent or company account (checked in the controller).
 Route::get('/testimoni', [TestimonialController::class, 'index'])->middleware('feature:testimonials')->name('testimonials');
@@ -75,6 +80,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/masuk', [AuthController::class, 'login'])->name('login.store');
     Route::post('/masuk-cepat', [QuickLoginController::class, 'store'])->middleware('throttle:20,1')->name('quick.login');
+    // A shared or typed /daftar link opens the sign-up tab instead of a bare 405 page.
+    Route::get('/daftar', fn () => redirect()->route('home')->with('open_auth', 'daftar'))->name('register.show');
     Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:6,1')->name('register');
     Route::get('/lupa-sandi', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/lupa-sandi', [PasswordResetController::class, 'email'])->middleware('throttle:5,1')->name('password.email');

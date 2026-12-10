@@ -18,8 +18,10 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -51,10 +53,12 @@ class ProfileController extends Controller
         // The barcode/QR image is only collected for the admin LPJK check (skk_verification); Basic has no check,
         // so there the SKK stays optional-barcode (none is asked for or stored).
         $skkCheck = Package::has('skk_verification');
-        $hasSkk = $alumni && filled(data_get($request->input('skk'), '0.jabatan_kerja'));
-        // The barcode already saved with the SKK counts unless the talent ticked "hapus gambar ini".
-        $keepsBarcode = $skkCheck && ! $request->boolean('skk_barcode_remove')
-            && Certification::where('talent_id', Talent::where('user_id', $request->user()->id)->value('id'))->whereNotNull('barcode_path')->exists();
+        // Up to Certification::MAX SKK rows, each with its own barcode: skk_barcode[i] (one file posted as
+        // skk_barcode counts as row 0). A saved barcode stays with its row (skk[i][cert_id]) unless "hapus" is ticked.
+        $barcodeFiles = $this->barcodeFiles($request);
+        $existing = Certification::where('talent_id', Talent::where('user_id', $request->user()->id)->value('id'))
+            ->orderByDesc('jenjang')->get(['id', 'barcode_path', 'barcode_mime']);
+        $keptBarcodes = $alumni && $skkCheck ? $this->keptBarcodes($request, $existing) : [];
         // "Lainnya (isi sendiri)" among the placements: the typed text comes in preferred_location_other.
         $prefOther = in_array($other, (array) $request->input('preferred_locations'), true);
         $linkedinHost = function (string $attribute, mixed $value, \Closure $fail) {
@@ -64,7 +68,8 @@ class ProfileController extends Controller
             }
         };
 
-        $data = $request->validate([
+        $barcodeRule = ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:'.implode(',', SkkBarcode::MIMES), 'max:'.SkkBarcode::MAX_KB];
+        $validator = Validator::make($request->all(), [
             'type' => ['required', Rule::in(['alumni', 'mahasiswa'])],
             'name' => ['required', 'string', 'max:80'],
             'phone' => ['required', 'string', 'max:20'],
@@ -90,16 +95,20 @@ class ProfileController extends Controller
             'experience_since' => [Rule::requiredIf($alumni), 'nullable', 'integer', 'between:1990,'.$year],
             'semester' => [Rule::requiredIf(! $alumni), 'nullable', 'integer', 'between:1,14'],
             'thesis_topic' => ['nullable', 'string', 'max:160'],
-            // One SKK per talent (the highest or most relevant). No scan of the certificate (UU PDP) and no number:
-            // the barcode/QR image below is the proof, required with an SKK when the admin checks it on LPJK.
-            'skk' => ['array', 'max:1'],
+            // Up to five SKK. No scan of the certificate (UU PDP) and no number: the barcode/QR image of each row
+            // is the proof, required with an SKK when the admin checks it on LPJK.
+            'skk' => ['array', 'max:'.Certification::MAX],
+            'skk.*.cert_id' => ['nullable', 'integer'],
+            'skk.*.barcode_remove' => ['nullable', 'boolean'],
             'skk.*.jabatan_kerja' => ['nullable', 'string', ProfileChoices::rule('jabatan_kerja')],
             'skk.*.jabatan_kerja_other' => ["exclude_unless:skk.*.jabatan_kerja,{$other}", 'required', 'string', 'max:'.ProfileChoices::LIMITS['jabatan_kerja']],
             'skk.*.jenjang' => ['nullable', 'required_with:skk.*.jabatan_kerja', Rule::in(array_keys(config('kabelota.jenjang')))],
             'skk.*.expires_at' => ['nullable', 'required_with:skk.*.jabatan_kerja', 'date'],
             // Barcode/QR image of the SKK: required with an SKK (when checked by admin) unless one is already saved.
             // Encrypted on the private disk, see SkkBarcode.
-            'skk_barcode' => [Rule::requiredIf($hasSkk && $skkCheck && ! $keepsBarcode), 'nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:'.implode(',', SkkBarcode::MIMES), 'max:'.SkkBarcode::MAX_KB],
+            ...(is_array($request->file('skk_barcode'))
+                ? ['skk_barcode' => ['array', 'max:'.Certification::MAX], 'skk_barcode.*' => $barcodeRule]
+                : ['skk_barcode' => $barcodeRule]),
             'skk_barcode_remove' => ['boolean'],
             'projects' => ['array'],
             'projects.*.name' => ['nullable', 'string', 'max:160'],
@@ -127,7 +136,7 @@ class ProfileController extends Controller
         ], [
             'consent.accepted' => 'Centang persetujuan data untuk melanjutkan.',
             'preferred_locations.min' => 'Pilih minimal satu lokasi kerja.',
-            'skk.max' => 'Isi satu SKK saja, yang jenjangnya tertinggi atau paling relevan.',
+            'skk.max' => 'SKK paling banyak '.Certification::MAX.'.',
             'concentration.in' => 'Pilih konsentrasi dari daftar, atau pilih Lainnya lalu tulis sendiri.',
             'concentration_other.required' => 'Tulis konsentrasi Anda.',
             'skk.*.jabatan_kerja.in' => 'Pilih jabatan kerja dari daftar, atau pilih Lainnya lalu tulis sendiri.',
@@ -146,9 +155,13 @@ class ProfileController extends Controller
             'linkedin_url.url' => 'Tautan LinkedIn harus diawali https://.',
             'website_url.url' => 'Tautan portofolio harus alamat lengkap yang diawali https://.',
             'skk_barcode.image' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
+            'skk_barcode.*.image' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
             'skk_barcode.mimes' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
+            'skk_barcode.*.mimes' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
             'skk_barcode.mimetypes' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
+            'skk_barcode.*.mimetypes' => 'Barcode SKK harus berupa gambar JPG, PNG, atau WebP.',
             'skk_barcode.max' => 'Gambar barcode SKK paling besar 2 MB.',
+            'skk_barcode.*.max' => 'Gambar barcode SKK paling besar 2 MB.',
             'educations.*.major.in' => 'Pilih jurusan dari daftar, atau pilih Lainnya lalu tulis sendiri.',
             'educations.*.major_other.required' => 'Tulis nama jurusan.',
             'educations.*.graduation_year.required_with' => 'Isi tahun lulus. Kosongkan hanya kalau masih kuliah (status Mahasiswa).',
@@ -165,21 +178,38 @@ class ProfileController extends Controller
             'hmts_status' => 'status keanggotaan', 'hmts_position' => 'jabatan',
             'photo' => 'foto', 'cv' => 'CV', 'transcript' => 'transkrip',
         ]);
+        // Each SKK row needs its barcode (admin check): a new file or the one already saved with that row.
+        $validator->after(function ($v) use ($request, $alumni, $skkCheck, $barcodeFiles, $keptBarcodes) {
+            foreach ($alumni && $skkCheck ? (array) $request->input('skk') : [] as $i => $row) {
+                if (is_array($row) && filled($row['jabatan_kerja'] ?? null) && ! isset($barcodeFiles[$i]) && ! isset($keptBarcodes[$i])) {
+                    $v->errors()->add("skk_barcode.$i", 'Unggah gambar barcode atau QR SKK Anda');
+                }
+            }
+        });
+        $data = $validator->validate();
 
         $skkChanged = false;
         $obsolete = [];
-        // Stored before the transaction (file I/O); dropped again if the save fails or the SKK is left empty.
-        $newBarcode = $alumni && $skkCheck && $request->hasFile('skk_barcode') ? SkkBarcode::store($request->file('skk_barcode')) : null;
+        // Stored before the transaction (file I/O); dropped again if the save fails or a row is left empty.
+        $newBarcodes = [];
+        foreach ($alumni && $skkCheck ? $barcodeFiles : [] as $i => $file) {
+            if (filled($data['skk'][$i]['jabatan_kerja'] ?? null)) {
+                $newBarcodes[$i] = SkkBarcode::store($file);
+            }
+        }
         try {
-            $talent = DB::transaction(function () use ($data, $alumni, $request, $newBarcode, &$skkChanged, &$obsolete) {
+            $talent = DB::transaction(function () use ($data, $alumni, $request, $newBarcodes, $keptBarcodes, &$skkChanged, &$obsolete) {
                 $talent = Talent::where('user_id', $request->user()->id)->first() ?? new Talent([
                     'user_id' => $request->user()->id,
                     'slug' => Str::slug(Str::before($data['name'], ',')).'-'.Str::lower(Str::random(4)),
                 ]);
-                $skk = collect($data['skk'] ?? [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
-                    ->map(fn ($c) => [
+                $none = ['barcode_path' => null, 'barcode_mime' => null];
+                // Students carry no SKK (rows are dropped below), so they never feed the headline either.
+                $skk = collect($alumni ? ($data['skk'] ?? []) : [])->filter(fn ($c) => ! empty($c['jabatan_kerja']))
+                    ->map(fn ($c, $i) => [
                         'jabatan_kerja' => ProfileChoices::resolve($c['jabatan_kerja'], $c['jabatan_kerja_other'] ?? null), 'jenjang' => $c['jenjang'], 'expires_at' => $c['expires_at'],
-                    ]);
+                    ] + ($newBarcodes[$i] ?? $keptBarcodes[$i] ?? $none))
+                    ->unique(fn ($c) => mb_strtolower($c['jabatan_kerja']).'|'.$c['jenjang']);
                 $concentration = ProfileChoices::resolve($data['concentration'], $data['concentration_other'] ?? null);
                 $educations = collect($data['educations'] ?? [])->filter(fn ($e) => filled($e['major'] ?? null))->values()
                     ->map(fn ($e, $i) => [
@@ -214,7 +244,7 @@ class ProfileController extends Controller
                     'hmts_position' => ($data['hmts_member'] ?? false) ? ($data['hmts_position'] ?? null) : null,
                     // Optional and separate from the main consent: only alumni, and unchecked never blocks saving.
                     'hmts_share_consent' => $alumni && (bool) ($data['hmts_share_consent'] ?? false),
-                    'headline' => $skk->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($concentration)),
+                    'headline' => $skk->sortByDesc('jenjang')->first()['jabatan_kerja'] ?? ($alumni ? 'Tenaga ahli '.Str::lower($concentration) : 'Mahasiswa, konsentrasi '.Str::lower($concentration)),
                 ])->save();
 
                 // Photo is public (shown on cards); documents stay on the private disk.
@@ -232,12 +262,8 @@ class ProfileController extends Controller
 
                 // Rows are only replaced when the SKK changed, so an unchanged SKK keeps its verification and its
                 // place in the admin queue (oldest first). Any change needs a fresh LPJK check.
-                // The barcode belongs to the one SKK: a new upload replaces it, "hapus" or no SKK drops it, otherwise it stays.
-                $current = $talent->certifications()->first(['id', 'barcode_path', 'barcode_mime']);
-                $barcode = $newBarcode ?? ($current?->hasBarcode() && ! ($data['skk_barcode_remove'] ?? false)
-                    ? ['barcode_path' => $current->barcode_path, 'barcode_mime' => $current->barcode_mime]
-                    : ['barcode_path' => null, 'barcode_mime' => null]);
-                $wanted = $alumni ? $skk->values()->map(fn ($c) => $c + $barcode) : collect();
+                // Each barcode belongs to its row: a new upload replaces it, "hapus" or a removed row drops it.
+                $wanted = $skk->values();
                 if (SkkReview::signature($talent) !== SkkReview::signatureOf($wanted)) {
                     $kept = $wanted->pluck('barcode_path')->filter()->all();
                     $obsolete = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->reject(fn ($p) => in_array($p, $kept, true))->all();
@@ -267,12 +293,12 @@ class ProfileController extends Controller
                 return $talent;
             });
         } catch (\Throwable $e) {
-            SkkBarcode::delete($newBarcode['barcode_path'] ?? null);
+            SkkBarcode::delete(...array_column($newBarcodes, 'barcode_path'));
             throw $e;
         }
         // Old images replaced or removed, and a new one that has no SKK to belong to.
         $used = $talent->certifications()->whereNotNull('barcode_path')->pluck('barcode_path')->all();
-        SkkBarcode::delete(...array_diff([...$obsolete, $newBarcode['barcode_path'] ?? null], $used, [null]));
+        SkkBarcode::delete(...array_diff([...$obsolete, ...array_column($newBarcodes, 'barcode_path')], $used, [null]));
 
         if ($skkChanged) {
             AdminAlerts::send('skk_review', 'SKK perlu dicek', "{$talent->name} memperbarui data SKK.", TalentResource::getUrl('index'));
@@ -302,7 +328,7 @@ class ProfileController extends Controller
             'semester' => $alumni ? null : $data['semester'],
             'headline' => $alumni
                 ? ($talent->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.Str::lower($talent->concentration))
-                : 'Mahasiswa Teknik Sipil, konsentrasi '.Str::lower($talent->concentration),
+                : 'Mahasiswa, konsentrasi '.Str::lower($talent->concentration),
         ]);
         // Just graduated: the study still "sedang menempuh" gets the graduation year.
         if ($alumni) {
@@ -366,5 +392,43 @@ class ProfileController extends Controller
     {
         return ImageStore::square($file, 'photos')
             ?? throw ValidationException::withMessages(['photo' => 'Foto tidak bisa diproses. Coba foto JPG atau PNG lain.']);
+    }
+
+    /** @return array<int|string, UploadedFile> skk_barcode[i], or a single skk_barcode file as row 0. */
+    private function barcodeFiles(Request $request): array
+    {
+        $files = $request->file('skk_barcode');
+        $files = is_array($files) ? $files : [0 => $files];
+
+        return array_filter($files, fn ($f) => $f instanceof UploadedFile);
+    }
+
+    /**
+     * Saved barcodes that stay with their row: matched by skk[i][cert_id] (only this talent's rows), or by position
+     * when a post has no cert_id at all. "Hapus gambar ini" (skk[i][barcode_remove], or skk_barcode_remove for the
+     * first row) drops it.
+     *
+     * @param  Collection<int, Certification>  $existing
+     * @return array<int|string, array{barcode_path: string, barcode_mime: ?string}>
+     */
+    private function keptBarcodes(Request $request, Collection $existing): array
+    {
+        $kept = [];
+        $pos = 0;
+        foreach ((array) $request->input('skk') as $i => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $cert = array_key_exists('cert_id', $row)
+                ? $existing->firstWhere('id', (int) $row['cert_id'])
+                : $existing->values()->get($pos);
+            $remove = ! empty($row['barcode_remove']) || ($pos === 0 && $request->boolean('skk_barcode_remove'));
+            if ($cert?->hasBarcode() && ! $remove) {
+                $kept[$i] = ['barcode_path' => $cert->barcode_path, 'barcode_mime' => $cert->barcode_mime];
+            }
+            $pos++;
+        }
+
+        return $kept;
     }
 }

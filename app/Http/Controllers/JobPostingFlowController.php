@@ -6,6 +6,7 @@ use App\Filament\Resources\JobPostings\JobPostingResource;
 use App\Models\Company;
 use App\Models\JobPosting;
 use App\Support\AdminAlerts;
+use App\Support\FreeMode;
 use App\Support\JobCredits;
 use App\Support\JobPrices;
 use App\Support\Package;
@@ -55,6 +56,8 @@ class JobPostingFlowController extends Controller
         $featurable = Package::has('featured_listing');
         // job_bundle: one prepaid credit replaces the transfer proof. Outside the package the request is ignored.
         $useCredit = Package::has('job_bundle') && $request->boolean('use_credit');
+        // Mode gratis: no transfer and no credit spent; the admin still checks the posting.
+        $free = ! $useCredit && FreeMode::active();
         $data = $request->validate([
             'title' => ['required', 'string', 'max:140'],
             'concentration' => ['nullable', Rule::in(config('kabelota.concentrations'))],
@@ -64,7 +67,7 @@ class JobPostingFlowController extends Controller
             'location' => ['required', Rule::in(config('kabelota.locations'))],
             'description' => ['required', 'string', 'min:30', 'max:3000'],
             'package' => ['required', Rule::in(array_keys(JobPrices::packages()))],
-            'payment_proof' => $useCredit ? ['exclude'] : ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'payment_proof' => $useCredit || $free ? ['exclude'] : ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
             'use_credit' => ['exclude'],
             // custom_duration: from the base days of the package up to max_days. Outside the package it is ignored.
             'days' => $custom ? ['nullable', 'integer', 'between:'.JobPrices::days($package).','.JobPrices::maxDays()] : ['exclude'],
@@ -96,12 +99,14 @@ class JobPostingFlowController extends Controller
             'closes_at' => today()->addDays($quote['days']),
         ];
         $company = $this->company($request);
-        $proofHash = $useCredit ? null : PaymentProof::hash($request->file('payment_proof'));
+        $proofHash = $useCredit || $free ? null : PaymentProof::hash($request->file('payment_proof'));
         if ($proofHash && ! PaymentProof::claim($proofHash)) {
             throw ValidationException::withMessages(['payment_proof' => PaymentProof::USED]);
         }
 
-        if ($useCredit) {
+        if ($free) {
+            $job = $company->jobPostings()->create($fields + ['price' => 0, 'free_trial' => true]);
+        } elseif ($useCredit) {
             // A credit covers a plain Reguler or Magang posting: no extra days, no Disorot (those need a transfer).
             if (! in_array($data['package'], JobCredits::PACKAGES, true) || $quote['total'] !== $quote['package']) {
                 throw ValidationException::withMessages(['use_credit' => 'Kredit hanya untuk paket Reguler atau Magang dengan masa tayang dasar dan tanpa Disorot.']);
@@ -131,7 +136,9 @@ class JobPostingFlowController extends Controller
         }
 
         $package = JobPrices::label($job->package);
-        AdminAlerts::send('payment_proof', $useCredit ? 'Lowongan baru dibayar dengan kredit' : 'Bukti bayar lowongan masuk', "{$company->name}: {$job->title} ({$package}).", JobPostingResource::getUrl('index'));
+        AdminAlerts::send('payment_proof', match (true) {
+            $free => 'Lowongan baru (gratis, masa coba)', $useCredit => 'Lowongan baru dibayar dengan kredit', default => 'Bukti bayar lowongan masuk'
+        }, "{$company->name}: {$job->title} ({$package}).", JobPostingResource::getUrl('index'));
 
         return redirect()->route('jobs.posting.status', $job);
     }
