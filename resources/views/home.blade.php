@@ -188,6 +188,7 @@
     </button>
 </section>
 
+@if ($jobs->isNotEmpty())
 <div class="band">
 <section class="wrap" id="lowongan" aria-labelledby="job-h">
     <div class="jobs-h">
@@ -202,6 +203,7 @@
     </div>
 </section>
 </div>
+@endif
 
 <section class="wrap" id="tentang" aria-labelledby="story-h">
     <div class="story">

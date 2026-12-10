@@ -80,6 +80,8 @@ Route::middleware('guest')->group(function () {
     Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/masuk', [AuthController::class, 'login'])->name('login.store');
     Route::post('/masuk-cepat', [QuickLoginController::class, 'store'])->middleware('throttle:20,1')->name('quick.login');
+    // A shared or typed /daftar link opens the sign-up tab instead of a bare 405 page.
+    Route::get('/daftar', fn () => redirect()->route('home')->with('open_auth', 'daftar'))->name('register.show');
     Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:6,1')->name('register');
     Route::get('/lupa-sandi', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/lupa-sandi', [PasswordResetController::class, 'email'])->middleware('throttle:5,1')->name('password.email');
