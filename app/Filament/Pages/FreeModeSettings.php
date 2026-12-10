@@ -31,14 +31,14 @@ class FreeModeSettings extends Page
 
     protected string $view = 'filament.pages.free-mode-settings';
 
-    public bool $on = false;
+    public bool $enabled = false;
 
     public string $until = '';
 
     public function mount(): void
     {
         $s = FreeMode::settings();
-        $this->on = $s['on'];
+        $this->enabled = $s['on'];
         $this->until = (string) $s['until'];
     }
 
@@ -56,7 +56,7 @@ class FreeModeSettings extends Page
     {
         $s = FreeMode::settings();
 
-        return $this->on !== $s['on'] || ($this->on && $this->until !== (string) $s['until']);
+        return $this->enabled !== $s['on'] || ($this->enabled && $this->until !== (string) $s['until']);
     }
 
     public function saveAction(): Action
@@ -64,10 +64,10 @@ class FreeModeSettings extends Page
         return Action::make('save')
             ->label('Simpan')
             ->icon(Heroicon::OutlinedCheck)
-            ->color($this->on ? 'success' : 'warning')
+            ->color($this->enabled ? 'success' : 'warning')
             ->requiresConfirmation()
-            ->modalHeading(fn () => $this->on ? 'Nyalakan mode gratis?' : 'Kembali ke mode berbayar?')
-            ->modalDescription(fn () => $this->on
+            ->modalHeading(fn () => $this->enabled ? 'Nyalakan mode gratis?' : 'Kembali ke mode berbayar?')
+            ->modalDescription(fn () => $this->enabled
                 ? 'Lowongan baru dan tayang profil tidak perlu bayar'.($this->until ? ' sampai '.Carbon::parse($this->until)->translatedFormat('j F Y') : ' sampai Anda mematikannya').'. Semua halaman menampilkan banner masa coba. Verifikasi admin tetap berjalan.'
                 : 'Lowongan dan tayang profil berikutnya kembali berbayar. Yang sudah tayang gratis tetap berjalan sampai masa tayangnya habis.')
             ->modalSubmitActionLabel('Ya, simpan')
@@ -76,14 +76,14 @@ class FreeModeSettings extends Page
 
     public function persist(): void
     {
-        $this->validate(['on' => ['boolean'], 'until' => ['nullable', 'date', 'after_or_equal:today']], [
+        $this->validate(['enabled' => ['boolean'], 'until' => ['nullable', 'date', 'after_or_equal:today']], [
             'until.after_or_equal' => 'Tanggal berakhir tidak boleh sebelum hari ini.',
             'until.date' => 'Tanggal berakhir tidak valid.',
         ]);
-        $changed = FreeMode::save($this->on, $this->until ?: null, auth()->user());
+        $changed = FreeMode::save($this->enabled, $this->until ?: null, auth()->user());
         $this->mount();
         $changed
-            ? Notification::make()->success()->title($this->on ? 'Mode gratis menyala' : 'Kembali ke mode berbayar')->send()
+            ? Notification::make()->success()->title($this->enabled ? 'Mode gratis menyala' : 'Kembali ke mode berbayar')->send()
             : Notification::make()->info()->title('Tidak ada perubahan')->send();
     }
 }

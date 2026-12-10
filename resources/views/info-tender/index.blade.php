@@ -24,7 +24,7 @@
         <button class="btn btn-ink" type="submit" style="align-self:end">Cari</button>
     </form>
 
-    <p class="demo-note ti-source"><i class="ph ph-info" aria-hidden="true"></i> Data: SIRUP LKPP, diperbarui admin Kabelota @if ($updatedAt) terakhir {{ \Illuminate\Support\Carbon::parse($updatedAt)->translatedFormat('j F Y') }}@endif. Cek selalu ke sumber aslinya sebelum mengambil keputusan.</p>
+    <p class="demo-note ti-source"><i class="ph ph-info" aria-hidden="true"></i> Data: SIRUP LKPP, diperbarui admin Kabelota{{ $updatedAt ? ', terakhir '.\Illuminate\Support\Carbon::parse($updatedAt)->translatedFormat('j F Y') : '' }}. Cek selalu ke sumber aslinya sebelum mengambil keputusan.</p>
 
     @if ($infos->isEmpty())
         <div class="empty" style="margin-top:12px"><b style="display:block;color:var(--ink);font-size:17px;margin-bottom:6px">Belum ada paket yang cocok</b>Coba lokasi lain atau kosongkan kata kunci.</div>

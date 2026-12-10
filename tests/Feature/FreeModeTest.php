@@ -44,7 +44,7 @@ class FreeModeTest extends TestCase
         $this->actingAs($this->admin());
         $this->get(FreeModeSettings::getUrl())->assertOk()->assertSee('Semua fitur berbayar gratis');
 
-        Livewire::test(FreeModeSettings::class)->set('on', true)->set('until', now()->addWeek()->toDateString())->call('persist')->assertHasNoErrors();
+        Livewire::test(FreeModeSettings::class)->set('enabled', true)->set('until', now()->addWeek()->toDateString())->call('persist')->assertHasNoErrors();
         $this->assertTrue(FreeMode::active());
         $this->assertSame(1, AdminActivity::where('action', 'free_mode_changed')->count());
         $this->get('/')->assertSee('Gratis selama masa coba');
@@ -55,9 +55,9 @@ class FreeModeTest extends TestCase
         $this->get('/')->assertDontSee('Gratis selama masa coba');
         $this->travelBack();
 
-        Livewire::test(FreeModeSettings::class)->set('on', false)->call('persist');
+        Livewire::test(FreeModeSettings::class)->set('enabled', false)->call('persist');
         $this->assertFalse(FreeMode::active());
-        Livewire::test(FreeModeSettings::class)->set('on', true)->set('until', now()->subDay()->toDateString())->call('persist')->assertHasErrors('until');
+        Livewire::test(FreeModeSettings::class)->set('enabled', true)->set('until', now()->subDay()->toDateString())->call('persist')->assertHasErrors('until');
     }
 
     public function test_free_posting_needs_no_proof_and_still_waits_for_the_admin(): void
