@@ -63,6 +63,7 @@
     </div>
 </section>
 
+@if ($stats[0]['value'] >= config('kabelota.stats_min_talents'))
 <div class="wrap">
     <div class="stats" aria-label="Kabelota dalam angka">
         @foreach ($stats as $stat)
@@ -75,6 +76,7 @@
     </div>
     <p class="stats-note">Angka dihitung langsung dari database.</p>
 </div>
+@endif
 
 <x-partner-logos />
 

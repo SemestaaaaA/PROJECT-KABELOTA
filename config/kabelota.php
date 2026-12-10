@@ -5,6 +5,9 @@ $whatsapp = env('KABELOTA_CONTACT_WHATSAPP') ?: '0895-4024-50029';
 $whatsappDigits = preg_replace('/\D+/', '', $whatsapp);
 
 return [
+
+    // Public counters (home page, Cari Talenta) stay hidden until this many talents are listed: a row of zeros undersells a new site.
+    'stats_min_talents' => (int) env('KABELOTA_STATS_MIN_TALENTS', 10),
     'tagline' => 'Kebaikan untuk bersama',
 
     // Tombol "coba tanpa akun sebagai HRD / Talenta" di popup Masuk. Nyalakan untuk demo dan QA, matikan saat launch.

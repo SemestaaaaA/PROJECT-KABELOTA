@@ -25,11 +25,13 @@
             <h1>Cari talenta</h1>
             <p>Saring alumni dan mahasiswa Teknik Sipil UNTAD sesuai syarat tender. Nomor HP dan email tidak ditampilkan.</p>
         </div>
+        @if ($pool['total'] >= config('kabelota.stats_min_talents'))
         <dl class="pool">
             <div><dt>Talenta</dt><dd class="mono">{{ $pool['total'] }}</dd></div>
             <div><dt>Tersedia</dt><dd class="mono">{{ $pool['tersedia'] }}</dd></div>
             @if ($skkCheck)<div><dt>SKK terverifikasi</dt><dd class="mono">{{ $pool['verified'] ?? 0 }}</dd></div>@endif
         </dl>
+        @endif
     </div>
 
     <div class="explorer">
