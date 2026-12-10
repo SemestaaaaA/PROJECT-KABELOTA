@@ -131,6 +131,8 @@ class AdminPanelProvider extends PanelProvider
             <script>
             (() => {
                 let since = {$since}, busy = false;
+                // Filament renders title/body as HTML: escape the plain text from the feed.
+                const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
                 const poll = async () => {
                     if (busy || document.hidden || !window.FilamentNotification) return;
                     busy = true;
@@ -140,9 +142,9 @@ class AdminPanelProvider extends PanelProvider
                         const data = await res.json();
                         since = data.now;
                         data.items.slice().reverse().forEach((n) => {
-                            const note = new FilamentNotification().title(n.title).icon('heroicon-o-bell-alert').iconColor('warning').duration(8000)
+                            const note = new FilamentNotification().title(esc(n.title)).icon('heroicon-o-bell-alert').iconColor('warning').duration(8000)
                                 .actions([new FilamentNotificationAction('buka').label('Buka').url(n.open).button()]);
-                            if (n.body) note.body(n.body);
+                            if (n.body) note.body(esc(n.body));
                             note.send();
                         });
                         if (data.items.length) window.Livewire?.dispatch('databaseNotificationsSent');

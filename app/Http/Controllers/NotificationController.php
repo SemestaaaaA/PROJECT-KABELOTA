@@ -67,8 +67,9 @@ class NotificationController extends Controller
 
         return [
             'id' => $n->id,
-            'title' => strip_tags((string) $d['title']),
-            'body' => strip_tags((string) ($d['body'] ?? '')),
+            // Plain text: the browser puts it in with textContent (site) or escapes it again (admin toast).
+            'title' => html_entity_decode(strip_tags((string) $d['title']), ENT_QUOTES | ENT_HTML5),
+            'body' => html_entity_decode(strip_tags((string) ($d['body'] ?? '')), ENT_QUOTES | ENT_HTML5),
             'url' => $url,
             'open' => route('notifications.open', $n->id),
             'at' => $n->created_at->diffForHumans(),
