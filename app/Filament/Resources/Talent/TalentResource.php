@@ -86,7 +86,7 @@ class TalentResource extends Resource
                 ])),
                 'facts' => [
                     ['Domisili', $t->city], ['Konsentrasi', $t->concentration],
-                    ['Pengalaman', $t->experienceYears() !== null ? $t->experienceYears().' tahun' : null],
+                    ['Pengalaman', $t->isAlumni() ? $t->experienceLabel() : null],
                     ['Kelengkapan profil', $t->completeness()['percent'].'%'],
                     ['Lamaran', $t->applications()->count() ?: null],
                     ['Terdaftar', RecordView::date($t->created_at)],

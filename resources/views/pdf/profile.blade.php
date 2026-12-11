@@ -73,7 +73,7 @@
             <td><span class="lbl">Domisili</span><b>{{ $talent->city }}</b></td>
             <td><span class="lbl">Konsentrasi</span><b>{{ $talent->concentration }}</b></td>
             @if ($alumni)
-                <td><span class="lbl">Pengalaman</span><b>{{ $talent->experienceYears() ?? 0 }} tahun</b></td>
+                <td><span class="lbl">Pengalaman</span><b>{{ $talent->experienceLabel() }}</b></td>
             @else
                 <td><span class="lbl">Semester</span><b>{{ $talent->semester }}</b></td>
             @endif

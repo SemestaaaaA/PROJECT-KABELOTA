@@ -32,7 +32,7 @@
                     $win = fn (string $key) => in_array($t->id, $best[$key] ?? [], true);
                     $value = [
                         'pendidikan' => $edu ? $edu->label() : '-',
-                        'pengalaman' => $t->isAlumni() ? ($t->experienceYears() ?? 0).' tahun' : 'Mahasiswa, semester '.$t->semester,
+                        'pengalaman' => $t->isAlumni() ? $t->experienceLabel() : 'Mahasiswa, semester '.$t->semester,
                         'keahlian' => $t->skills ? implode(', ', $t->skills) : '-',
                     ];
                 @endphp

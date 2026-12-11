@@ -228,6 +228,14 @@ class Talent extends Model
         return $this->experience_since ? max(0, now()->year - $this->experience_since) : null;
     }
 
+    /** "3 tahun" / "3 thn"; alumni who have not worked yet (no start year) read "Belum bekerja". */
+    public function experienceLabel(bool $short = false): string
+    {
+        $years = $this->experienceYears();
+
+        return $years === null ? 'Belum bekerja' : $years.($short ? ' thn' : ' tahun');
+    }
+
     public function hmtsLabel(): string
     {
         return config('kabelota.hmts_statuses')[$this->hmts_status] ?? 'Pasif';

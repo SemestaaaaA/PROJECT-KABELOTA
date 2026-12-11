@@ -319,4 +319,19 @@ class ProfileEducationTest extends TestCase
         $none = Talent::factory()->create()->load(['certifications', 'educations']);
         $this->assertSame([false], array_column(TenderFit::checks(new JobPosting(['education' => 'S1 Teknik Sipil']), $none), 'ok'));
     }
+
+    public function test_alumni_without_work_yet_can_leave_start_year_empty(): void
+    {
+        $user = $this->user();
+        $this->save($user, ['experience_since' => null])->assertSessionHasNoErrors();
+        $talent = $this->talentOf($user);
+        $this->assertNull($talent->experience_since);
+        $this->assertSame('Belum bekerja', $talent->experienceLabel());
+
+        $this->post(route('profile.status'), ['type' => 'alumni', 'graduation_year' => now()->year])->assertSessionHasNoErrors();
+        $this->assertNull($talent->fresh()->experience_since);
+
+        $this->save($user, ['experience_since' => now()->year - 2])->assertSessionHasNoErrors();
+        $this->assertSame('2 tahun', $this->talentOf($user)->experienceLabel());
+    }
 }

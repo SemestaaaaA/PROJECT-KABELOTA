@@ -275,9 +275,10 @@
                     @error('gpa')<span class="err">{{ $message }}</span>@enderror</div>
             </div>
             <div class="two" x-show="type === 'alumni'">
-                <div class="fld"><label for="p-since">Mulai bekerja di konstruksi</label>
+                <div class="fld"><label for="p-since">Mulai bekerja di konstruksi <span class="demo-note">(opsional)</span></label>
                     <input class="box @error('experience_since') is-err @enderror" id="p-since" name="experience_since" inputmode="numeric" x-model="since" placeholder="mis. 2020">
                     <span class="demo-note" x-show="years() !== null" x-text="'Terhitung ' + years() + ' tahun pengalaman.'"></span>
+                    <span class="demo-note" x-show="years() === null">Kosongkan kalau belum bekerja. Bisa diisi nanti.</span>
                     @error('experience_since')<span class="err">{{ $message }}</span>@enderror</div>
             </div>
             <div class="two" x-show="type === 'mahasiswa'" x-cloak>

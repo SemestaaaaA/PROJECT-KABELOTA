@@ -41,7 +41,7 @@
                         @if ($t->primaryCertification)
                             <li><i class="ph ph-certificate" aria-hidden="true"></i> Jenjang {{ $t->primaryCertification->jenjang }} <x-skk-badge :talent="$t" />@if (! $t->primaryCertification->isValid() && \App\Support\Package::has('profile_completeness')) <span class="tag tag-warn">SKK kedaluwarsa</span>@endif</li>
                         @endif
-                        <li><i class="ph ph-hard-hat" aria-hidden="true"></i> {{ $t->isAlumni() ? ($t->experienceYears() ?? 0).' thn pengalaman' : 'Semester '.$t->semester }}</li>
+                        <li><i class="ph ph-hard-hat" aria-hidden="true"></i> {{ $t->isAlumni() ? ($t->experienceYears() === null ? 'Belum bekerja' : $t->experienceYears().' thn pengalaman') : 'Semester '.$t->semester }}</li>
                         <li><i class="ph ph-map-pin" aria-hidden="true"></i> {{ $t->city }}</li>
                         <li><i class="ph ph-clock" aria-hidden="true"></i> melamar {{ $app->created_at->diffForHumans() }}</li>
                     </ul>

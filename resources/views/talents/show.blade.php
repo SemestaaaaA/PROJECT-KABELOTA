@@ -75,7 +75,7 @@
             <div class="cv-block">
                 @if ($talent->isAlumni())
                     <div><span class="lbl">Jenjang tertinggi</span><span class="v">{{ $cert ? $cert->jenjang.' · '.$cert->jenjangLabel() : 'Belum ada SKK' }}</span></div>
-                    <div><span class="lbl">Pengalaman</span><span class="v">{{ $talent->experienceYears() }} tahun</span></div>
+                    <div><span class="lbl">Pengalaman</span><span class="v">{{ $talent->experienceLabel() }}</span></div>
                     <div><span class="lbl">Lulus</span><span class="v">{{ $talent->graduation_year }}</span></div>
                 @else
                     <div><span class="lbl">Semester</span><span class="v">{{ $talent->semester }}</span></div>
@@ -307,8 +307,8 @@
                         <div class="fld"><label for="st-grad">Tahun lulus</label>
                             <input class="box @error('graduation_year', 'status') is-err @enderror" id="st-grad" name="graduation_year" inputmode="numeric" value="{{ old('graduation_year', now()->year) }}">
                             @error('graduation_year', 'status')<span class="err">{{ $message }}</span>@enderror</div>
-                        <div class="fld"><label for="st-since">Mulai bekerja di konstruksi</label>
-                            <input class="box @error('experience_since', 'status') is-err @enderror" id="st-since" name="experience_since" inputmode="numeric" value="{{ old('experience_since', now()->year) }}">
+                        <div class="fld"><label for="st-since">Mulai bekerja di konstruksi <span class="demo-note">(opsional)</span></label>
+                            <input class="box @error('experience_since', 'status') is-err @enderror" id="st-since" name="experience_since" inputmode="numeric" value="{{ old('experience_since') }}" placeholder="Kosongkan kalau belum bekerja">
                             @error('experience_since', 'status')<span class="err">{{ $message }}</span>@enderror</div>
                     </div>
                 @endif

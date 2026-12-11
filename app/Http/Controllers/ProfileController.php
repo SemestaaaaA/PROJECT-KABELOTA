@@ -92,7 +92,8 @@ class ProfileController extends Controller
             'educations.*.institution' => ['nullable', 'string', 'max:'.ProfileChoices::LIMITS['institution']],
             // "Sedang menempuh" (no year) is for students only.
             'educations.*.graduation_year' => [$alumni ? 'required_with:educations.*.major' : 'nullable', 'nullable', 'integer', 'between:1990,'.$year],
-            'experience_since' => [Rule::requiredIf($alumni), 'nullable', 'integer', 'between:1990,'.$year],
+            // Optional: fresh alumni may not have worked yet.
+            'experience_since' => ['nullable', 'integer', 'between:1990,'.$year],
             'semester' => [Rule::requiredIf(! $alumni), 'nullable', 'integer', 'between:1,14'],
             'thesis_topic' => ['nullable', 'string', 'max:160'],
             // Up to five SKK. No scan of the certificate (UU PDP) and no number: the barcode/QR image of each row
@@ -230,7 +231,7 @@ class ProfileController extends Controller
                     'gpa' => $data['gpa'] ?? null,
                     // The latest graduation in riwayat pendidikan (the search list shows it as "Lulus").
                     'graduation_year' => $alumni ? ($educations->max('graduation_year') ?? $data['graduation_year']) : null,
-                    'experience_since' => $alumni ? $data['experience_since'] : null,
+                    'experience_since' => $alumni ? ($data['experience_since'] ?? null) : null,
                     'semester' => $alumni ? null : $data['semester'],
                     'thesis_topic' => $alumni ? null : ($data['thesis_topic'] ?? null),
                     'availability' => $data['availability'],
@@ -316,7 +317,7 @@ class ProfileController extends Controller
         $data = $request->validateWithBag('status', [
             'type' => ['required', Rule::in(['alumni', 'mahasiswa'])],
             'graduation_year' => ['required_if:type,alumni', 'nullable', 'integer', 'between:1990,'.$year],
-            'experience_since' => ['required_if:type,alumni', 'nullable', 'integer', 'between:1990,'.$year],
+            'experience_since' => ['nullable', 'integer', 'between:1990,'.$year],
             'semester' => ['required_if:type,mahasiswa', 'nullable', 'integer', 'between:1,14'],
         ], [], ['graduation_year' => 'tahun lulus', 'experience_since' => 'mulai bekerja', 'semester' => 'semester']);
 
@@ -324,7 +325,7 @@ class ProfileController extends Controller
         $talent->update([
             'type' => $data['type'],
             'graduation_year' => $alumni ? $data['graduation_year'] : null,
-            'experience_since' => $alumni ? $data['experience_since'] : null,
+            'experience_since' => $alumni ? ($data['experience_since'] ?? null) : null,
             'semester' => $alumni ? null : $data['semester'],
             'headline' => $alumni
                 ? ($talent->certifications()->value('jabatan_kerja') ?? 'Tenaga ahli '.Str::lower($talent->concentration))

@@ -29,7 +29,7 @@
     <div class="tblock">
         @if ($talent->isAlumni())
             <div><span class="lbl">Jenjang</span><span class="v">{{ $cert ? $cert->jenjang.' '.str_replace(['Ahli ', 'Teknisi/Analis'], ['', 'Tek.'], $cert->jenjangLabel()) : '-' }}</span></div>
-            <div><span class="lbl">Pengalaman</span><span class="v">{{ $talent->experienceYears() }} thn</span></div>
+            <div><span class="lbl">Pengalaman</span><span class="v">{{ $talent->experienceLabel(true) }}</span></div>
         @else
             <div><span class="lbl">Status</span><span class="v">Mhs</span></div>
             <div><span class="lbl">Semester</span><span class="v">{{ $talent->semester }}</span></div>

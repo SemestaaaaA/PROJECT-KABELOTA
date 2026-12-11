@@ -213,7 +213,7 @@
                                     @unless ($talent->isAlumni())<span class="badge b-intern" style="margin-top:4px"><i class="ph ph-student" aria-hidden="true"></i> Intern for Hire</span>@endunless</td>
                                 <td>{{ $talent->primaryCertification?->jabatan_kerja ?? ($talent->isAlumni() ? '-' : 'Mahasiswa smt '.$talent->semester) }}</td>
                                 <td>@if ($talent->primaryCertification)<x-jenjang :level="$talent->primaryCertification->jenjang" /><x-skk-badge :talent="$talent" style="margin-top:4px" />@else <span style="color:var(--muted)">-</span>@endif</td>
-                                <td class="mono">{{ $talent->isAlumni() ? $talent->experienceYears().' thn' : '-' }}</td>
+                                <td class="mono">{{ $talent->isAlumni() ? $talent->experienceLabel(true) : '-' }}</td>
                                 <td class="mono">{{ $talent->graduation_year ?? '-' }}</td>
                                 <td>{{ $talent->city }}</td>
                                 <td><x-avail-badge :status="$talent->availability" /></td>
