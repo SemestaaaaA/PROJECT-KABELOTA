@@ -1,6 +1,7 @@
 {{-- Pencarian tersimpan (saved_searches): saves the current /talenta query under a name. --}}
 <div x-data="{ open: @js($errors->search->any()) }" style="display:contents">
     <button type="button" class="btn btn-line btn-sm" aria-haspopup="dialog" @click="open = true"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Simpan pencarian</button>
+    <template x-teleport="body">
     <div class="modal-bg" x-show="open" x-cloak x-transition.opacity @click.self="open = false" @keydown.escape.window="open = false">
         <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="ss-h" method="post" action="{{ route('company.searches.store') }}" x-trap.noscroll="open">@csrf
             <input type="hidden" name="query" value="{{ request()->getQueryString() }}">
@@ -20,4 +21,5 @@
             </footer>
         </form>
     </div>
+    </template>
 </div>

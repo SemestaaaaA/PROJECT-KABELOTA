@@ -194,6 +194,7 @@
                 @if ($tender->status === 'aktif')
                     <div x-data="{ confirmClose: false }">
                         <button class="btn btn-line" type="button" style="width:100%;min-height:44px" aria-haspopup="dialog" @click="confirmClose = true"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup tender</button>
+                        <template x-teleport="body">
                         <div class="modal-bg" x-show="confirmClose" x-cloak x-transition.opacity @click.self="confirmClose = false" @keydown.escape.window="confirmClose = false">
                             <form class="sheet close-sheet" role="alertdialog" aria-modal="true" aria-labelledby="tcl-h" aria-describedby="tcl-d" method="post" action="{{ route('company.tenders.close', $tender) }}" x-trap.noscroll="confirmClose">@csrf
                                 <header><span class="lbl take-kicker"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup tender</span><h2 id="tcl-h">Tutup tender ini?</h2></header>
@@ -219,11 +220,13 @@
                                 </footer>
                             </form>
                         </div>
+                        </template>
                     </div>
                 @endif
                 @if ($tender->isCancellable())
                     <div x-data="{ confirmCancel: false }">
                         <button class="btn btn-line" type="button" style="width:100%;min-height:44px" aria-haspopup="dialog" @click="confirmCancel = true"><i class="ph ph-prohibit" aria-hidden="true"></i> Batalkan tender</button>
+                        <template x-teleport="body">
                         <div class="modal-bg" x-show="confirmCancel" x-cloak x-transition.opacity @click.self="confirmCancel = false" @keydown.escape.window="confirmCancel = false">
                             <form class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="tc-h" aria-describedby="tc-d" method="post" action="{{ route('company.tenders.cancel', $tender) }}" x-trap.noscroll="confirmCancel">@csrf
                                 <header><span class="lbl take-kicker"><i class="ph ph-prohibit" aria-hidden="true"></i> Batalkan tender</span><h2 id="tc-h">Batalkan tender ini?</h2></header>
@@ -234,6 +237,7 @@
                                 </footer>
                             </form>
                         </div>
+                        </template>
                     </div>
                 @endif
             </div>

@@ -93,6 +93,7 @@
                         @php($daysLeft = (int) today()->diffInDays($job->closes_at))
                         <div x-data="{ confirmClose: false }" style="margin-left:auto">
                             <button class="btn btn-line btn-sm" type="button" aria-haspopup="dialog" @click="confirmClose = true"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tutup lowongan</button>
+                            <template x-teleport="body">
                             <div class="modal-bg" x-show="confirmClose" x-cloak x-transition.opacity @click.self="confirmClose = false" @keydown.escape.window="confirmClose = false">
                                 <form class="sheet close-sheet" role="alertdialog" aria-modal="true" aria-labelledby="cj-{{ $job->id }}" aria-describedby="cjd-{{ $job->id }}"
                                     method="post" action="{{ route('company.jobs.close', $job) }}" x-trap.noscroll="confirmClose">@csrf
@@ -123,6 +124,7 @@
                                     </footer>
                                 </form>
                             </div>
+                            </template>
                         </div>
                     @endif
                 @endif
