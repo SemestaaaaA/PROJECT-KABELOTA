@@ -225,3 +225,12 @@
 .kb-list-item:hover { background: var(--kb-soft); }
 .kb-list-item.is-unread { border-color: rgb(245 184 0 / .55); background: rgb(245 184 0 / .07); box-shadow: inset 3px 0 0 var(--kb-yellow); }
 .kb-dot { background: var(--kb-yellow); box-shadow: 0 0 0 3px rgb(245 184 0 / .2); }
+
+/* Scrollbar matches the site: yellow thumb, track follows light/dark. */
+html { --kb-track: #fff; }
+html.dark { --kb-track: rgb(9 9 11); }
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track { background: var(--kb-track); }
+html::-webkit-scrollbar-thumb { background: var(--kb-yellow); border: 3px solid var(--kb-track); border-radius: 999px; min-height: 48px; }
+html::-webkit-scrollbar-thumb:hover { background: var(--kb-orange); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color: var(--kb-yellow) var(--kb-track); } }

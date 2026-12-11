@@ -2321,3 +2321,21 @@ button.card-link { background: none; border: 0; padding: 0; margin: 0; font: inh
     .notif-toast.is-out { transform: none; }
     .notif-toast.is-in .notif-ic .ph, .notif-bar { animation: none; }
 }
+
+/* Page scrollbar in the brand: yellow thumb on a track that follows the theme (paper / dark paper).
+   Chrome/Safari/Edge use ::-webkit-scrollbar (keeps the inset border look); Firefox gets scrollbar-color. */
+html::-webkit-scrollbar { width: 12px; height: 12px; }
+html::-webkit-scrollbar-track { background: var(--paper); border-left: 1px solid var(--line); }
+html::-webkit-scrollbar-thumb { background: #F5B800; border: 3px solid var(--paper); border-radius: 999px; min-height: 48px; }
+html::-webkit-scrollbar-thumb:hover { background: #FF7A1A; }
+html::-webkit-scrollbar-thumb:active { background: #E0A800; }
+html::-webkit-scrollbar-corner { background: var(--paper); }
+/* Inner scroll areas (dialogs, filters, notification panel): slimmer, same colours. */
+.sheet::-webkit-scrollbar, .bell-panel::-webkit-scrollbar, .filters::-webkit-scrollbar { width: 8px; }
+.sheet::-webkit-scrollbar-thumb, .bell-panel::-webkit-scrollbar-thumb, .filters::-webkit-scrollbar-thumb { background: var(--line-strong); border: 2px solid var(--surface); border-radius: 999px; }
+.sheet::-webkit-scrollbar-thumb:hover, .bell-panel::-webkit-scrollbar-thumb:hover, .filters::-webkit-scrollbar-thumb:hover { background: #F5B800; }
+.sheet::-webkit-scrollbar-track, .bell-panel::-webkit-scrollbar-track, .filters::-webkit-scrollbar-track { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+    html { scrollbar-color: #F5B800 var(--paper); }
+    .sheet, .bell-panel, .filters { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
