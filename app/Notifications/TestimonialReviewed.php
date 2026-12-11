@@ -20,6 +20,6 @@ class TestimonialReviewed extends KabelotaMail
                 ->line('Admin Kabelota belum bisa menayangkan testimoni Anda.')
                 ->line('Alasan: '.self::plain($this->testimonial->reject_reason ?? '-'))
                 ->line('Anda bisa menyunting dan mengirim ulang kapan saja.')
-                ->action('Sunting Testimoni', route('testimonials.write'));
+                ->action('Edit Testimoni', route('testimonials.write'));
     }
 }

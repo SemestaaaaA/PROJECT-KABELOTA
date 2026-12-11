@@ -22,7 +22,7 @@ class OfferReceived extends KabelotaMail
             'Mulai' => $o->start_date?->translatedFormat('j F Y'),
             'Durasi' => $o->duration,
         ])
-            ->line('Nomor HP dan email Anda tetap tersembunyi sampai Anda menekan Tertarik.')
+            ->line('Nomor HP dan email Anda tetap tersembunyi sampai Anda mengambil tawaran kerja dari perusahaan ini.')
             ->action('Lihat dan Jawab Tawaran', route('talent.offers'));
     }
 }

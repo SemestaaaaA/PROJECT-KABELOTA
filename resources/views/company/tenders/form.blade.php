@@ -34,7 +34,7 @@
             'rate' => JobPrices::extraDay(), 'custom' => $customDays, 'fixedDays' => $revision ? $tender->days : JobPrices::tenderDays(),
         ],
     ];
-    $title = $editing ? 'Ubah Tender Proyek' : 'Pasang Tender Proyek';
+    $title = $editing ? 'Edit Tender Proyek' : 'Pasang Tender Proyek';
 @endphp
 <x-layouts.app :title="$title.' · Kabelota'">
 <div class="wrap" x-data="tenderForm(@js($config))">

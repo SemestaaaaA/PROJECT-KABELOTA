@@ -150,7 +150,7 @@
         async pickPhoto(e) { const f = await window.kbStabilizeFile(e.target); if (f) this.photo = URL.createObjectURL(f) },
     }">
     <div class="page-h">
-        <h1>{{ $t ? 'Ubah profil' : 'Buat profil' }}</h1>
+        <h1>{{ $t ? 'Edit profil' : 'Buat profil' }}</h1>
         <p>Profil ini yang dilihat perusahaan saat mencari talenta. Nomor HP, email, dan dokumen tetap tersembunyi sampai Anda menerima tawaran.</p>
     </div>
 
@@ -476,11 +476,13 @@
                     @endforeach
                 </div>
             </fieldset>
-            <fieldset style="border:0;padding:0;margin:0">
+            {{-- "Di mana saja" ticks every listed location in one go, so the talent shows up in every location filter. --}}
+            <fieldset style="border:0;padding:0;margin:0" x-data="{ all: false, sync() { const b = [...$el.querySelectorAll('.pref-loc')]; this.all = b.length > 0 && b.every(c => c.checked); } }" x-init="sync()">
                 <legend class="fld-legend">Bersedia ditempatkan di</legend>
+                <label class="pref-anywhere"><input type="checkbox" x-model="all" @change="$el.closest('fieldset').querySelectorAll('.pref-loc').forEach(c => c.checked = all)"> <span><b>Di mana saja</b> <span class="demo-note">Pilih semua lokasi sekaligus</span></span></label>
                 <div class="checks cols">
                     @foreach (config('kabelota.locations') as $l)
-                        <label><input type="checkbox" name="preferred_locations[]" value="{{ $l }}" @checked(in_array($l, $prefs, true))> {{ $l }}</label>
+                        <label><input class="pref-loc" type="checkbox" name="preferred_locations[]" value="{{ $l }}" @checked(in_array($l, $prefs, true)) @change="sync()"> {{ $l }}</label>
                     @endforeach
                     <label><input type="checkbox" name="preferred_locations[]" value="{{ $OTHER }}" x-model="prefOtherOn" aria-controls="p-pref-o" @checked(in_array($OTHER, $prefs, true)) @change="prefOtherOn && $nextTick(() => $refs.prefOther.focus())"> Lainnya (isi sendiri)</label>
                 </div>

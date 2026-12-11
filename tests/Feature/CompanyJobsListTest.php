@@ -82,7 +82,7 @@ class CompanyJobsListTest extends TestCase
         $closed = JobPosting::where('title', 'Ditutup Lama')->firstOrFail();
         $riwayat->assertSee('4 pelamar')->assertSee(route('company.applicants', $closed), false)
             ->assertSee(route('jobs.posting.invoice', $closed), false)
-            ->assertSee('Masa tayang habis')->assertSee('Pembayaran ditolak')
+            ->assertSee('Masa tayang habis')->assertSee('Ditolak admin')
             ->assertDontSee('Tutup lowongan ini?');
     }
 

@@ -22,6 +22,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -56,7 +57,7 @@ class JobPostingResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    public const STATUSES = ['menunggu_verifikasi' => 'Menunggu pembayaran dicek', 'aktif' => 'Aktif (disetujui)', 'ditolak' => 'Ditolak', 'ditutup' => 'Ditutup'];
+    public const STATUSES = ['menunggu_verifikasi' => 'Menunggu pembayaran dicek', 'perlu_revisi' => 'Perlu revisi', 'aktif' => 'Aktif (disetujui)', 'ditolak' => 'Ditolak', 'ditutup' => 'Ditutup'];
 
     public static function getNavigationBadge(): ?string
     {
@@ -106,7 +107,7 @@ class JobPostingResource extends Resource
                 'image' => $j->company?->logoUrl(), 'initials' => RecordView::initials($j->company?->name), 'title' => $j->title,
                 'subtitle' => $j->company?->name, 'subtitleHref' => $j->company ? CompanyResource::getUrl('view', ['record' => $j->company]) : null,
                 'badges' => array_values(array_filter([
-                    [self::STATUSES[$j->status] ?? $j->status, ['menunggu_verifikasi' => 'warning', 'aktif' => 'success', 'ditolak' => 'danger'][$j->status] ?? 'gray'],
+                    [self::STATUSES[$j->status] ?? $j->status, ['menunggu_verifikasi' => 'warning', 'perlu_revisi' => 'info', 'aktif' => 'success', 'ditolak' => 'danger'][$j->status] ?? 'gray'],
                     [$j->packageLabel(), 'gray'],
                     [JobPosting::AUDIENCES[$j->audience] ?? $j->audience, 'info'],
                     $j->isFeatured() ? ['Disorot', 'warning'] : null,
@@ -122,6 +123,11 @@ class JobPostingResource extends Resource
                     ['Dibuat', RecordView::date($j->created_at)],
                 ],
             ]),
+            Section::make('Catatan admin')->columnSpanFull()
+                ->visible(fn (JobPosting $j) => filled($j->revision_note) || filled($j->reject_reason))->schema([
+                    TextEntry::make('revision_note')->label('Catatan revisi')->color('info')->visible(fn (JobPosting $j) => filled($j->revision_note)),
+                    TextEntry::make('reject_reason')->label('Alasan penolakan')->color('danger')->visible(fn (JobPosting $j) => filled($j->reject_reason)),
+                ]),
             Section::make('Ringkasan')->description('Syarat dan isi lowongan.')->columnSpan(1)->columns(2)->schema([
                 $filled(TextEntry::make('concentration')->label('Konsentrasi')),
                 $filled(TextEntry::make('min_jenjang')->label('Jenjang SKK minimal')),
@@ -193,7 +199,7 @@ class JobPostingResource extends Resource
                     ->visible(fn () => Package::has('featured_listing')),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => self::STATUSES[$state] ?? $state)
-                    ->color(fn ($state) => ['menunggu_verifikasi' => 'warning', 'aktif' => 'success', 'ditolak' => 'danger'][$state] ?? 'gray'),
+                    ->color(fn ($state) => ['menunggu_verifikasi' => 'warning', 'perlu_revisi' => 'info', 'aktif' => 'success', 'ditolak' => 'danger'][$state] ?? 'gray'),
                 TextColumn::make('closes_at')->label('Tutup')->date('j M Y')->sortable(),
             ])
             ->filters([
@@ -222,6 +228,27 @@ class JobPostingResource extends Resource
     }
 
     /** Row actions, also the header actions of the View page. */
+    /**
+     * Quick reasons (tick any) plus free text; at least one of them is required.
+     *
+     * @param  list<string>  $presets
+     */
+    public static function reasonFields(array $presets, string $label, string $noteLabel): array
+    {
+        return [
+            CheckboxList::make('points')->label($label)->options(array_combine($presets, $presets))
+                ->requiredWithout('note')->validationMessages(['required_without' => 'Pilih alasan atau tulis catatan.']),
+            Textarea::make('note')->label($noteLabel)->rows(3)->maxLength(300)
+                ->placeholder('Tulis sejelas mungkin apa yang harus dilakukan perusahaan.'),
+        ];
+    }
+
+    /** The ticked reasons and the note as one text for the email and the company page. */
+    public static function reasonText(array $data): string
+    {
+        return collect($data['points'] ?? [])->push(trim((string) ($data['note'] ?? '')))->filter()->implode(' ');
+    }
+
     public static function reviewActions(): array
     {
         return [
@@ -234,14 +261,24 @@ class JobPostingResource extends Resource
                 ->action(fn (JobPosting $r) => JobReview::approve($r)
                     ? Notification::make()->title('Lowongan tayang')->success()->send()
                     : Notification::make()->title('Lowongan ini sudah diproses admin lain')->warning()->send()),
+            Action::make('revisi')->label('Minta revisi')->icon(Heroicon::OutlinedArrowUturnLeft)->color('info')
+                ->modalHeading('Minta revisi lowongan')
+                ->modalDescription('Perusahaan menerima catatan ini lewat email, memperbaiki lowongan, lalu mengirim ulang tanpa membayar lagi.')
+                ->schema(self::reasonFields(JobReview::REVISION_PRESETS, 'Apa yang perlu diperbaiki?', 'Catatan untuk perusahaan'))
+                ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
+                ->action(fn (JobPosting $r, array $data) => JobReview::requestRevision($r, self::reasonText($data))
+                    ? Notification::make()->title('Revisi diminta, perusahaan diberi tahu')->info()->send()
+                    : Notification::make()->title('Lowongan ini sudah diproses admin lain')->warning()->send()),
             Action::make('tolak')->label('Tolak')->icon(Heroicon::OutlinedXCircle)->color('danger')
-                ->requiresConfirmation()->modalDescription(fn (JobPosting $r) => $r->paid_with_credit
-                    ? 'Lowongan ini dibayar dengan kredit. Kreditnya dikembalikan ke perusahaan.'
-                    : ($r->free_trial ? 'Gunakan kalau isi lowongan tidak layak tayang.' : 'Gunakan kalau dana tidak masuk atau bukti tidak valid.'))
+                ->modalHeading('Tolak lowongan')
+                ->modalDescription(fn (JobPosting $r) => 'Keputusan final, perusahaan menerima alasannya lewat email. '.($r->paid_with_credit
+                    ? 'Kreditnya dikembalikan ke perusahaan.'
+                    : 'Kalau isinya masih bisa diperbaiki, pakai Minta revisi.'))
+                ->schema(self::reasonFields(JobReview::REJECT_PRESETS, 'Alasan penolakan', 'Keterangan tambahan'))
                 ->visible(fn (JobPosting $r) => $r->status === 'menunggu_verifikasi')
                 // The credit of a credit-paid posting comes back through JobPosting's model events.
-                ->action(fn (JobPosting $r) => JobReview::reject($r)
-                    ? Notification::make()->title('Lowongan ditolak')->send()
+                ->action(fn (JobPosting $r, array $data) => JobReview::reject($r, self::reasonText($data))
+                    ? Notification::make()->title('Lowongan ditolak, perusahaan diberi tahu')->send()
                     : Notification::make()->title('Lowongan ini sudah diproses admin lain')->warning()->send()),
             Action::make('invoice')->label('Invoice')->icon(Heroicon::OutlinedDocumentArrowDown)->color('gray')
                 ->action(fn (JobPosting $r) => Invoice::forJob($r)->streamDownload()),

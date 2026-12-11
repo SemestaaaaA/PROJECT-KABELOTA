@@ -310,7 +310,10 @@ class KabelotaFlowTest extends TestCase
         $this->assertSame('diterima', $offer->fresh()->status);
         $this->post(route('talent.offers.respond', $offer), ['decision' => 'ditolak'])->assertStatus(422);
 
-        $this->actingAs($hrd)->get('/perusahaan/tawaran')->assertSee('081299990000')->assertSee('rahasia@contoh.id');
+        // Interested is not hired: the contact stays hidden until the talent takes the job offer.
+        $this->actingAs($hrd)->get('/perusahaan/tawaran')->assertDontSee('081299990000')->assertDontSee('rahasia@contoh.id');
+        $offer->update(['status' => 'diambil']);
+        $this->get('/perusahaan/tawaran')->assertSee('081299990000')->assertSee('rahasia@contoh.id');
     }
 
     public function test_rejected_offer_keeps_contact_hidden(): void
@@ -420,7 +423,7 @@ class KabelotaFlowTest extends TestCase
         $this->assertStringContainsString('Tawaran', $html);
         $this->assertStringContainsString('Site Engineer Jalan', $html);
         $this->assertStringContainsString(route('talent.offers'), $html);
-        $this->assertStringContainsString('menekan Tertarik', $html);
+        $this->assertStringContainsString('mengambil tawaran kerja', $html);
         $this->assertStringStartsWith('Tawaran rekrut dari', (new OfferReceived($offer))->toMail($user)->subject);
     }
 

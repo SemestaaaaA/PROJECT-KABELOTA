@@ -56,6 +56,8 @@ class SecurityTest extends TestCase
         $this->assertStringContainsString("default-src 'self'", $csp);
         $this->assertStringContainsString("frame-ancestors 'self'", $csp);
         $this->assertStringContainsString("object-src 'none'", $csp);
+        // The admin photo upload (FilePond) resizes images in a Web Worker started from a blob: URL.
+        $this->assertStringContainsString("worker-src 'self' blob:", $csp);
     }
 
     public function test_back_link_never_points_to_another_site(): void

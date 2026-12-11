@@ -12,6 +12,10 @@
             <select class="box" id="lokasi" name="lokasi"><option value="">Seluruh Sulawesi Tengah</option>
                 @foreach (config('kabelota.locations') as $l)<option @selected(($filters['lokasi'] ?? '') === $l)>{{ $l }}</option>@endforeach
             </select></div>
+        <div class="fld"><label for="konsentrasi">Konsentrasi</label>
+            <select class="box" id="konsentrasi" name="konsentrasi"><option value="">Semua</option>
+                @foreach (config('kabelota.concentrations') as $k)<option @selected(($filters['konsentrasi'] ?? '') === $k)>{{ $k }}</option>@endforeach
+            </select></div>
         <div class="fld"><label for="paket">Jenis</label>
             <select class="box" id="paket" name="paket"><option value="">Semua</option>
                 @foreach (\App\Support\JobPrices::packages() as $key => $pkg)<option value="{{ $key }}" @selected(($filters['paket'] ?? '') === $key)>{{ $pkg['label'] }}</option>@endforeach

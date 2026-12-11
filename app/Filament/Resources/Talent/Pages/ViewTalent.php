@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Talent\Pages;
 
 use App\Filament\Resources\Talent\TalentResource;
+use App\Filament\Support\DeleteAccountAction;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
@@ -37,8 +37,7 @@ class ViewTalent extends ViewRecord
 
         return [
             ...$primary->all(),
-            EditAction::make()->label('Ubah data')->icon(Heroicon::OutlinedPencilSquare),
-            ActionGroup::make($more->all())->label('Lainnya')->icon(Heroicon::EllipsisVertical)->color('gray')->button(),
+            ActionGroup::make([...$more->all(), DeleteAccountAction::make(static::getResource()::getUrl('index'))])->label('Lainnya')->icon(Heroicon::EllipsisVertical)->color('gray')->button(),
         ];
     }
 }

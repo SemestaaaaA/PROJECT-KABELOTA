@@ -33,7 +33,7 @@ class TopCompaniesTable extends TableWidget
             ->modifyQueryUsing(fn (Builder $query) => $query->orderByDesc('offers_count')->orderByDesc('job_postings_count'))
             ->paginated([5])
             ->emptyStateHeading('Belum ada perusahaan terverifikasi')
-            ->recordUrl(fn (Company $r) => CompanyResource::getUrl('edit', ['record' => $r]))
+            ->recordUrl(fn (Company $r) => CompanyResource::getUrl('view', ['record' => $r]))
             ->columns([
                 TextColumn::make('name')->label('Perusahaan')->wrap()->description(fn (Company $r) => $r->city),
                 TextColumn::make('offers_count')->label('Tawaran')->numeric()->alignEnd()

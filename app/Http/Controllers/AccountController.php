@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\JobPosting;
 use App\Models\Talent;
+use App\Support\AccountDeletion;
 use App\Support\SessionRevoker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -113,41 +111,10 @@ class AccountController extends Controller
             'confirm' => ['required', 'in:HAPUS'],
         ], ['confirm.in' => 'Ketik HAPUS dengan huruf kapital.'], ['current_password' => 'kata sandi', 'confirm' => 'konfirmasi']);
 
-        $files = ['public' => [], 'local' => []];
-
         // Log out first: logout() cycles the remember token, which would save (re-insert) a deleted user.
         Auth::logout();
 
-        DB::transaction(function () use ($user, &$files) {
-            // Talents and companies only null their user_id on delete, so remove them explicitly.
-            // Certifications, projects, educations, offers, applications and job postings cascade from there.
-            if ($talent = Talent::where('user_id', $user->id)->first()) {
-                $files['public'][] = $talent->photo_path;
-                array_push($files['local'], $talent->cv_path, $talent->transcript_path);
-                // Encrypted SKK barcode images (Talent::deleting removes them too, e.g. for admin deletes).
-                array_push($files['local'], ...$talent->certifications()->pluck('barcode_path')->all());
-                $talent->delete();
-            }
-
-            if ($company = $user->company) {
-                $files['public'][] = $company->logo_path;
-                $files['local'][] = $company->legal_doc_path;
-                array_push($files['local'], ...JobPosting::where('company_id', $company->id)->pluck('payment_proof_path')->all());
-                array_push($files['local'], ...$company->creditPurchases()->pluck('proof_path')->all());
-                // War Tender: payment proofs and tender documents (tenders and their positions cascade).
-                foreach ($company->tenders()->get(['payment_proof_path', 'document_path']) as $tender) {
-                    array_push($files['local'], $tender->payment_proof_path, $tender->document_path);
-                }
-                $company->delete();
-            }
-
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-            $user->delete();
-        });
-
-        foreach ($files as $disk => $paths) {
-            Storage::disk($disk)->delete(array_values(array_filter($paths)));
-        }
+        AccountDeletion::user($user);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

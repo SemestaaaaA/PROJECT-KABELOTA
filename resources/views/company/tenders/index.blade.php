@@ -93,7 +93,7 @@
                         <a class="btn btn-line btn-sm tender-btn" href="{{ route('company.tenders.report', $tender) }}" download><i class="ph ph-file-pdf" aria-hidden="true"></i> Unduh laporan</a>
                     @endif
                     @if ($tender->isEditable())
-                        <a class="btn btn-ink btn-sm tender-btn" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {{ $tender->isRevision() ? 'Perbaiki' : 'Ubah' }}</a>
+                        <a class="btn btn-ink btn-sm tender-btn" href="{{ route('company.tenders.edit', $tender) }}"><i class="ph ph-pencil-simple" aria-hidden="true"></i> {{ $tender->isRevision() ? 'Perbaiki' : 'Edit' }}</a>
                         <a class="btn btn-accent btn-sm tender-btn" href="{{ route('company.tenders.show', $tender) }}#kirim"><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i> {{ $tender->isPaid() ? 'Kirim ulang' : 'Kirim untuk verifikasi' }}</a>
                     @endif
                 </div>

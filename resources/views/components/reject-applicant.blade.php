@@ -2,6 +2,7 @@
 @php($key = 'rj-'.$application->id)
 <div x-data="{ open: @js(old('reject_key') === $key && $errors->any()), reason: @js(old('reject_key') === $key ? (string) old('reason') : '') }" style="display:contents">
     <button type="button" class="btn btn-danger btn-sm" aria-haspopup="dialog" aria-label="Tolak lamaran {{ \Illuminate\Support\Str::before($application->talent->name, ',') }}" @click="open = true"><i class="ph ph-x-circle" aria-hidden="true"></i> Tolak</button>
+    <template x-teleport="body">
     <div class="modal-bg" x-show="open" x-cloak x-transition.opacity @click.self="open = false" @keydown.escape.window="open = false">
         <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="{{ $key }}-h" method="post" action="{{ route('company.applications.update', $application) }}" x-trap.noscroll="open">@csrf
             <input type="hidden" name="status" value="ditolak">
@@ -30,4 +31,5 @@
             </footer>
         </form>
     </div>
+    </template>
 </div>

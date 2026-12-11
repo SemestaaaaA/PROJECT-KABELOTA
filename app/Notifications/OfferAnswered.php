@@ -19,8 +19,8 @@ class OfferAnswered extends KabelotaMail
 
         return $this->offer->status === 'diterima'
             ? $mail->line("{$name} tertarik dengan tawaran untuk posisi **{$this->offer->position}**.")
-                ->line('Nomor HP dan email talenta sekarang terlihat. Setelah wawancara, kirim tawaran kerja final dari halaman Tawaran Terkirim.')
-                ->action('Lihat Kontak Talenta', route('company.offers'))
+                ->line('Langkah berikutnya: kirim tawaran kerja final dari halaman Tawaran Terkirim, lengkap dengan kontak HRD Anda. Nomor HP dan email talenta terbuka setelah ia mengambil tawaran itu.')
+                ->action('Kirim Tawaran Kerja', route('company.offers'))
             : $mail->line("{$name} menolak tawaran untuk posisi **{$this->offer->position}**.")
                 ->lineIf((bool) $this->offer->response_note, 'Catatan: "'.$this->offer->response_note.'"')
                 ->action('Cari Talenta Lain', route('talents.index'));

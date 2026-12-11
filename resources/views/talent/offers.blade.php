@@ -2,7 +2,7 @@
 <div class="wrap" style="max-width:1000px" x-data="{ reject: null }">
     <div class="page-h">
         <h1>Tawaran masuk</h1>
-        <p>Perusahaan yang ingin merekrut Anda. Tekan Tertarik untuk membuka nomor HP dan email ke perusahaan itu saja. Tawaran kerja final muncul di bagian atas.</p>
+        <p>Perusahaan yang ingin merekrut Anda. Tekan Tertarik kalau Anda berminat, lalu perusahaan mengirim tawaran kerja final. Nomor HP dan email Anda baru terbuka setelah Anda mengambil tawaran itu.</p>
     </div>
     <x-talent-tabs />
 
@@ -32,7 +32,7 @@
                         <button class="btn btn-accent" type="submit"><i class="ph ph-check" aria-hidden="true"></i> Tertarik</button>
                     </form>
                     <button type="button" class="btn btn-danger" @click="reject = {{ $offer->id }}">Tolak</button>
-                    <span class="demo-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> Tertarik membuka nomor HP dan email Anda untuk {{ $offer->company_name }} saja.</span>
+                    <span class="demo-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> Kontak Anda tetap tersembunyi sampai Anda mengambil tawaran kerja dari {{ $offer->company_name }}.</span>
                 </div>
                 <form x-show="reject === {{ $offer->id }}" x-cloak class="reject-box" method="post" action="{{ route('talent.offers.respond', $offer) }}">@csrf
                     <input type="hidden" name="decision" value="ditolak">

@@ -147,7 +147,11 @@ class CompanyOffersListTest extends TestCase
         $this->actingAs($this->hrd())->get(route('company.offers', ['q' => 'Uji']))->assertOk()
             ->assertDontSee('Dodi Uji')
             ->assertDontSee($pending->talent->phone)
-            ->assertSee($interested->talent->phone);
+            // "Tertarik" alone keeps the contact hidden; it opens once the talent takes the job offer.
+            ->assertDontSee($interested->talent->phone);
+
+        $interested->update(['status' => 'diambil']);
+        $this->get(route('company.offers', ['q' => 'Uji']))->assertSee($interested->talent->phone);
     }
 
     public function test_pagination_keeps_the_query(): void

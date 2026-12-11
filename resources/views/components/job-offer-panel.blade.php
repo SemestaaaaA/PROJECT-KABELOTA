@@ -27,6 +27,7 @@
     </form>
 
     @php($farewell = 'Terima kasih atas kesempatannya. Saya sudah menerima tawaran kerja di tempat lain. Semoga kita bisa bekerja sama di proyek berikutnya.')
+    <template x-teleport="body">
     <div class="modal-bg" x-show="take" x-cloak x-transition.opacity @click.self="take = false" @keydown.escape.window="take = false">
         <form class="sheet take-sheet" role="dialog" aria-modal="true" aria-labelledby="jt-{{ $key }}" method="post"
             action="{{ route('talent.job-offer.accept', [$record->typeKey(), $record->id]) }}" x-trap.noscroll="take" x-data="{ farewell: @js($farewell) }">@csrf
@@ -83,5 +84,6 @@
             </footer>
         </form>
     </div>
+    </template>
     @endif
 </div>

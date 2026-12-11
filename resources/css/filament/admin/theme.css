@@ -197,3 +197,31 @@
 /* Daftar: the name/title column keeps a readable width instead of wrapping to a sliver; the table scrolls inside its card when it must. */
 .fi-ta-header-cell.kb-col-wide { min-width: 14rem; }
 .fi-ta-content { overflow-x: auto; }
+
+/* ===== Notifications: bell slide-over (Filament database notifications) and toasts =====
+   Each entry is a card: icon chip, title, time, body; unread ones carry a yellow edge and a soft tint. */
+.fi-no-database .fi-modal-window .fi-modal-heading { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; letter-spacing: .01em; }
+.fi-no-database .fi-modal-content { padding-inline: .75rem; }
+.fi-no-notifications { display: grid; gap: .5rem; }
+.fi-no-database .fi-no-notification { position: relative; border-radius: .625rem; border: 1px solid var(--kb-line); background: transparent; transition: background-color .15s, border-color .15s; }
+.fi-no-database .fi-no-notification:hover { background: var(--kb-soft); }
+.fi-no-database .fi-no-notification-unread-ctn .fi-no-notification { border-color: rgb(245 184 0 / .55); background: rgb(245 184 0 / .07); box-shadow: inset 3px 0 0 var(--kb-yellow); }
+.fi-no-database .fi-no-notification-unread-ctn { background: transparent !important; }
+.fi-no-database .fi-no-notification-unread-ctn::before { display: none; }
+.fi-no-notification-icon { box-sizing: content-box; padding: .4rem; border-radius: .5rem; background: rgb(245 184 0 / .16); }
+.fi-no-notification-title { font-weight: 650; line-height: 1.35; }
+.fi-no-notification-date { font-variant-numeric: tabular-nums; font-size: .75rem; color: var(--kb-muted); }
+.fi-no-notification-body { line-height: 1.45; color: var(--kb-muted); }
+.fi-no-notification-actions .fi-link { font-weight: 600; }
+/* Toasts (top right): darker card with the brand stripe, so they stand out from the page. */
+.fi-no > .fi-no-notification { border-radius: .75rem; border-inline-start: 3px solid var(--kb-yellow); box-shadow: 0 14px 36px rgb(0 0 0 / .22); }
+@media (prefers-reduced-motion: no-preference) {
+    .fi-no > .fi-no-notification .fi-no-notification-icon { animation: kb-ring .9s ease 1; transform-origin: 50% 15%; }
+}
+@keyframes kb-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(12deg); } 40% { transform: rotate(-10deg); } 60% { transform: rotate(6deg); } 80% { transform: rotate(-3deg); } }
+
+/* Dashboard notifications dialog (AdminNotificationsWidget). */
+.kb-list-item { transition: background-color .15s, border-color .15s; }
+.kb-list-item:hover { background: var(--kb-soft); }
+.kb-list-item.is-unread { border-color: rgb(245 184 0 / .55); background: rgb(245 184 0 / .07); box-shadow: inset 3px 0 0 var(--kb-yellow); }
+.kb-dot { background: var(--kb-yellow); box-shadow: 0 0 0 3px rgb(245 184 0 / .2); }

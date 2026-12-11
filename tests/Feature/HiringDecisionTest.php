@@ -66,7 +66,10 @@ class HiringDecisionTest extends TestCase
         $interested = new RecruitmentOffer(['status' => 'diterima']);
         $this->assertSame('Tertarik', $interested->statusLabel());
         $this->assertTrue($interested->canOfferJob());
-        $this->assertTrue($interested->contactVisible());
+        $this->assertFalse($interested->contactVisible());
+        $this->assertFalse((new RecruitmentOffer(['status' => 'tawaran_kerja']))->contactVisible());
+        $this->assertFalse((new RecruitmentOffer(['status' => 'kedaluwarsa']))->contactVisible());
+        $this->assertTrue((new RecruitmentOffer(['status' => 'diambil']))->contactVisible());
 
         $reviewed = new JobApplication(['status' => 'ditinjau']);
         $this->assertTrue($reviewed->canOfferJob());
@@ -76,9 +79,7 @@ class HiringDecisionTest extends TestCase
         $this->assertSame('b-offer', $offered->badgeClass());
         $this->assertSame('Ditutup', (new JobApplication(['status' => 'ditutup']))->statusLabel());
 
-        // Recruitment offers open contact at Tertarik; applications only once the talent takes the job offer.
-        $this->assertTrue((new RecruitmentOffer(['status' => 'tawaran_kerja']))->contactVisible());
-        $this->assertTrue((new RecruitmentOffer(['status' => 'kedaluwarsa']))->contactVisible());
+        // Recruitment offers and applications share one rule: contact opens once the talent takes the job offer.
         foreach (['baru', 'ditinjau', 'tawaran_kerja', 'kedaluwarsa', 'ditolak', 'ditutup'] as $status) {
             $this->assertFalse((new JobApplication(['status' => $status]))->contactVisible(), $status);
         }
@@ -478,7 +479,7 @@ class HiringDecisionTest extends TestCase
         $offer = $this->interestedOffer($talent);
 
         $this->actingAs($hrd)->get(route('company.applicants', $job))->assertOk()->assertSee('Tawarkan kerja')->assertDontSee('081299990000');
-        $this->get(route('company.offers'))->assertOk()->assertSee('Tawarkan kerja')->assertSee('081299990000');
+        $this->get(route('company.offers'))->assertOk()->assertSee('Tawarkan kerja')->assertDontSee('081299990000');
 
         $this->offerJob($offer);
         app(HiringDecision::class)->accept($offer->fresh(), 'Sampai jumpa di proyek lain.');

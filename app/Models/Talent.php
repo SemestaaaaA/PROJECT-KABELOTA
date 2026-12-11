@@ -75,10 +75,10 @@ class Talent extends Model
         return ! Package::has('skk_verification') || $this->isSkkVerified() || ! $this->hasSkk();
     }
 
-    /** The optional ring around the photo: switched on, available for work, and SKK verified (or none). */
+    /** The optional ring around the photo: switched on, available for work, and (alumni only) SKK verified or none. */
     public function showsRing(): bool
     {
-        return $this->show_ring && $this->availability === Availability::Tersedia && $this->hasVerifiedOrNoSkk();
+        return $this->show_ring && $this->availability === Availability::Tersedia && (! $this->isAlumni() || $this->hasVerifiedOrNoSkk());
     }
 
     /** intern (mahasiswa), hmts (alumni with an active HMTS membership) or open (other alumni). */

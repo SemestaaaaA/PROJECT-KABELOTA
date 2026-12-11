@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Support\InitialsAvatarProvider;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
@@ -51,6 +52,9 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => auth()->user()?->isAdmin() && ! request()->routeIs('filament.admin.pages.dashboard')
                 ? Blade::render('<div class="kb-topbar-quick">@livewire(\\App\\Filament\\Widgets\\InboxWidget::class)</div>')
                 : '')
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            // New bell entries also pop up as a toast (Filament's own), polled like the bell; no websocket on shared hosting.
+            ->renderHook(PanelsRenderHook::BODY_END, fn (): string => auth()->check() ? self::notificationToastScript() : '')
             ->profile(EditProfile::class, isSimple: false)
             // The bell: AdminAlerts writes Filament database notifications; poll so new ones show up.
             ->databaseNotifications()
@@ -116,5 +120,40 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    private static function notificationToastScript(): string
+    {
+        $feed = json_encode(route('notifications.feed'));
+        $since = json_encode(now()->toIso8601String());
+
+        return <<<HTML
+            <script>
+            (() => {
+                let since = {$since}, busy = false;
+                // Filament renders title/body as HTML: escape the plain text from the feed.
+                const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+                const poll = async () => {
+                    if (busy || document.hidden || !window.FilamentNotification) return;
+                    busy = true;
+                    try {
+                        const res = await fetch({$feed} + '?setelah=' + encodeURIComponent(since), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        since = data.now;
+                        data.items.slice().reverse().forEach((n) => {
+                            const note = new FilamentNotification().title(esc(n.title)).icon('heroicon-o-bell-alert').iconColor('warning').duration(8000)
+                                .actions([new FilamentNotificationAction('buka').label('Buka').url(n.open).button()]);
+                            if (n.body) note.body(esc(n.body));
+                            note.send();
+                        });
+                        if (data.items.length) window.Livewire?.dispatch('databaseNotificationsSent');
+                    } catch (e) { /* try again next round */ } finally { busy = false; }
+                };
+                setInterval(poll, 30000);
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+            })();
+            </script>
+            HTML;
     }
 }

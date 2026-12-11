@@ -57,6 +57,14 @@ final class FreeMode
         return 'Gratis selama masa coba'.($until ? ' sampai '.$until->translatedFormat('j F Y') : '').': pasang lowongan dan tayang profil tanpa biaya.';
     }
 
+    /** Whole days left until the end date (0 on the last day), or null without an end date or when off. */
+    public static function daysLeft(): ?int
+    {
+        $until = self::active() ? self::until() : null;
+
+        return $until ? max(0, (int) today()->diffInDays($until->copy()->startOfDay(), false)) : null;
+    }
+
     public static function save(bool $on, ?string $until, User $admin): bool
     {
         $new = ['on' => $on, 'until' => $on && filled($until) ? Carbon::parse($until)->toDateString() : null];

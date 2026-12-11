@@ -9,6 +9,7 @@
 @else
 <div x-data="{ open: @js(old('offer_key') === $key && $errors->any()) }" style="display:contents">
     <button type="button" class="btn btn-accent btn-sm" aria-haspopup="dialog" aria-label="Tawarkan kerja ke {{ \Illuminate\Support\Str::before($record->talent->name, ',') }}" @click="open = true"><i class="ph ph-handshake" aria-hidden="true"></i> Tawarkan kerja</button>
+    <template x-teleport="body">
     <div class="modal-bg" x-show="open" x-cloak x-transition.opacity @click.self="open = false" @keydown.escape.window="open = false">
         <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="jo-{{ $key }}" method="post"
             action="{{ route('company.job-offer.store', [$record->typeKey(), $record->id]) }}" x-trap.noscroll="open">@csrf
@@ -35,5 +36,6 @@
             </footer>
         </form>
     </div>
+    </template>
 </div>
 @endif

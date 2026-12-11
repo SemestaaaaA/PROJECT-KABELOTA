@@ -69,7 +69,7 @@
                                     <a href="mailto:{{ $offer->talent->email }}" class="mono"><i class="ph ph-envelope-simple" aria-hidden="true"></i> {{ $offer->talent->email }}</a>
                                 </div>
                             @else
-                                <span class="demo-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> {{ $offer->status === 'menunggu' ? 'Terbuka setelah talenta tertarik' : 'Tetap tersembunyi' }}</span>
+                                <span class="demo-note"><i class="ph ph-lock-simple" aria-hidden="true"></i> {{ in_array($offer->status, \App\Models\RecruitmentOffer::OPEN_STATUSES, true) ? 'Terbuka setelah talenta mengambil tawaran kerja' : 'Tetap tersembunyi' }}</span>
                             @endif
                         </td>
                         <td class="mono" style="white-space:nowrap">{{ $offer->created_at->translatedFormat('j M Y') }}</td>

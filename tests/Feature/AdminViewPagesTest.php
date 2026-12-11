@@ -3,14 +3,12 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Companies\CompanyResource;
-use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\JobPostings\JobPostingResource;
 use App\Filament\Resources\JobPostings\Pages\EditJobPosting;
 use App\Filament\Resources\JobPostings\Pages\ListJobPostings;
 use App\Filament\Resources\JobPostings\Pages\ViewJobPosting;
-use App\Filament\Resources\Talent\Pages\EditTalent;
 use App\Filament\Resources\Talent\Pages\ListTalent;
 use App\Filament\Resources\Talent\Pages\ViewTalent;
 use App\Filament\Resources\Talent\TalentResource;
@@ -148,23 +146,48 @@ class AdminViewPagesTest extends TestCase
         $this->assertSame(3, AdminActivity::count());
     }
 
-    public function test_edit_pages_render_with_sections_savebar_and_a_confirmed_delete_in_the_menu(): void
+    public function test_job_edit_page_renders_with_sections_and_savebar(): void
+    {
+        $this->actingAs($this->admin());
+        $job = $this->job($this->company());
+
+        Livewire::test(EditJobPosting::class, ['record' => $job->getRouteKey()])->assertSee('Paket dan tayang')->assertSee('Belum disimpan')->assertSee('Lainnya');
+    }
+
+    public function test_talent_and_company_are_view_only_for_the_admin(): void
     {
         $this->actingAs($this->admin());
         $talent = $this->talent();
         $company = $this->company();
-        $job = $this->job($company);
 
-        Livewire::test(EditTalent::class, ['record' => $talent->getRouteKey()])->assertSee('Identitas')->assertSee('Keanggotaan HMTS')->assertSee('Belum disimpan')->assertSee('Lainnya');
-        Livewire::test(EditJobPosting::class, ['record' => $job->getRouteKey()])->assertSee('Paket dan tayang')->assertSee('Belum disimpan')->assertSee('Lainnya');
-        Livewire::test(EditCompany::class, ['record' => $company->getRouteKey()])->assertSee('Kontak')->assertSee('Verifikasi')->assertSee('Belum disimpan')->assertSee('Lainnya');
+        $this->get('/admin/talent/'.$talent->getRouteKey().'/edit')->assertNotFound();
+        $this->get('/admin/companies/'.$company->getRouteKey().'/edit')->assertNotFound();
+        $this->get(TalentResource::getUrl('view', ['record' => $talent]))->assertOk()->assertDontSee('Edit data');
+        $this->get(CompanyResource::getUrl('view', ['record' => $company]))->assertOk()->assertDontSee('Edit data');
+    }
 
-        Livewire::test(EditCompany::class, ['record' => $company->getRouteKey()])
-            ->fillForm(['name' => 'PT Nama Baru', 'contact_name' => 'Sari'])->call('save')->assertHasNoFormErrors();
-        $this->assertSame('PT Nama Baru', $company->fresh()->name);
+    public function test_delete_account_needs_the_exact_name_and_removes_the_login_too(): void
+    {
+        $this->actingAs($this->admin());
+        $owner = User::factory()->create(['role' => 'perusahaan']);
+        $company = $this->company();
+        $company->forceFill(['user_id' => $owner->id])->save();
 
-        // Delete asks first: nothing is removed until the modal is confirmed.
-        Livewire::test(EditCompany::class, ['record' => $company->getRouteKey()])->mountAction('delete');
+        Livewire::test(ViewCompany::class, ['record' => $company->getRouteKey()])
+            ->callAction('hapus_akun', ['confirm' => 'nama salah'])->assertHasActionErrors(['confirm']);
         $this->assertNotNull(Company::find($company->id));
+
+        Livewire::test(ViewCompany::class, ['record' => $company->getRouteKey()])
+            ->callAction('hapus_akun', ['confirm' => $company->name])->assertHasNoActionErrors()->assertRedirect(CompanyResource::getUrl('index'));
+        $this->assertNull(Company::find($company->id));
+        $this->assertNull(User::find($owner->id));
+        $this->assertSame(1, AdminActivity::where('action', 'account_deleted')->count());
+
+        $talent = $this->talent();
+        $login = $talent->user;
+        Livewire::test(ViewTalent::class, ['record' => $talent->getRouteKey()])
+            ->callAction('hapus_akun', ['confirm' => $talent->name])->assertHasNoActionErrors();
+        $this->assertNull(Talent::find($talent->id));
+        $login && $this->assertNull(User::find($login->id));
     }
 }

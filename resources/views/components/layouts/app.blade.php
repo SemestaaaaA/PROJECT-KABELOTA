@@ -84,7 +84,23 @@
     @endif
 
     @if ($freeBanner = \App\Support\FreeMode::banner())
-        <div class="free-banner" role="status"><i class="ph ph-gift" aria-hidden="true"></i> <span>{{ $freeBanner }}</span></div>
+        {{-- Mode gratis: an announcement strip with a hazard edge, a countdown and the action that matters to this visitor.
+             Closing it hides it for this browser until the setting changes (key = end date). --}}
+        @php($freeDays = \App\Support\FreeMode::daysLeft())
+        @php($freeKey = 'kb-free-'.(\App\Support\FreeMode::until()?->toDateString() ?? 'open'))
+        @php($freeCta = match (true) { (bool) $me?->isCompany() => [route('jobs.posting.create'), 'Pasang lowongan'], (bool) $me?->isTalent() && \App\Support\Package::has('paid_listing') => [route('talent.listing'), 'Tayangkan profil'], $me === null => [null, 'Daftar gratis'], default => [null, null] })
+        <div class="free-banner" role="region" aria-label="Pengumuman" x-data="{ hidden: localStorage.getItem(@js($freeKey)) === '1' }" x-show="!hidden" x-transition.opacity.duration.200ms>
+            <div class="free-banner-in">
+                <span class="free-tag"><i class="ph ph-gift" aria-hidden="true"></i> Masa coba</span>
+                <span class="free-text">{{ $freeBanner }}</span>
+                @if ($freeDays !== null)<span class="free-count mono">{{ $freeDays === 0 ? 'Hari terakhir' : 'Sisa '.$freeDays.' hari' }}</span>@endif
+                @if ($freeCta[1])
+                    @if ($freeCta[0])<a class="free-cta" href="{{ $freeCta[0] }}">{{ $freeCta[1] }} <i class="ph ph-arrow-right" aria-hidden="true"></i></a>
+                    @else<button type="button" class="free-cta" @click="$store.auth.show({ tab: 'daftar' })">{{ $freeCta[1] }} <i class="ph ph-arrow-right" aria-hidden="true"></i></button>@endif
+                @endif
+            </div>
+            <button type="button" class="free-x" aria-label="Tutup pengumuman" @click="hidden = true; localStorage.setItem(@js($freeKey), '1')"><i class="ph ph-x" aria-hidden="true"></i></button>
+        </div>
     @endif
 
     <div class="topbar" x-data="{ scrolled: false, menu: false }" @scroll.window.throttle.100ms="scrolled = window.scrollY > 8"
@@ -113,6 +129,39 @@
                 <i class="ph" :class="$store.theme.dark ? 'ph-sun' : 'ph-moon'" aria-hidden="true"></i>
             </button>
             @auth
+                @unless ($me->isAdmin())
+                    {{-- Bell: in-web copies of Kabelota emails. notif-feed.js polls for new ones and shows them as toasts. --}}
+                    @php($notifs = $me->notifications()->where('data->format', 'kabelota')->latest()->limit(8)->get())
+                    @php($unreadNotifs = $me->unreadNotifications()->count())
+                    <div class="bell" x-data="{ open: false, unread: {{ $unreadNotifs }}, fresh: [] }" @click.outside="open = false" @keydown.escape="open = false" @kb-notif-count.window="unread = $event.detail" @kb-notif-items.window="fresh = [...$event.detail, ...fresh]">
+                        <button type="button" class="bell-btn" @click="open = !open" :aria-expanded="open" aria-haspopup="true" aria-controls="bell-panel"
+                            :aria-label="unread ? 'Notifikasi, ' + unread + ' belum dibaca' : 'Notifikasi'" aria-label="Notifikasi">
+                            <i class="ph ph-bell" aria-hidden="true"></i>
+                            <span class="bell-count" x-show="unread" x-text="unread > 9 ? '9+' : unread" aria-hidden="true" @if (! $unreadNotifs) x-cloak @endif>{{ $unreadNotifs > 9 ? '9+' : $unreadNotifs }}</span>
+                        </button>
+                        <div class="bell-panel" id="bell-panel" x-show="open" x-cloak x-transition.opacity.duration.150ms>
+                            <div class="bell-head"><b>Notifikasi</b>
+                                @if ($unreadNotifs)<form method="post" action="{{ route('notifications.read') }}">@csrf<button type="submit" class="textlink">Tandai semua dibaca</button></form>@endif
+                            </div>
+                            <template x-for="n in fresh" :key="n.id">
+                                <a class="bell-item is-unread" :href="n.open">
+                                    <span class="bell-dot" aria-hidden="true"></span>
+                                    <span><b x-text="n.title"></b><span class="bell-body" x-show="n.body" x-text="n.body"></span><span class="bell-at" x-text="n.at"></span></span>
+                                </a>
+                            </template>
+                            @forelse ($notifs as $n)
+                                <a class="bell-item @if (! $n->read_at) is-unread @endif" href="{{ route('notifications.open', $n->id) }}">
+                                    <span class="bell-dot" aria-hidden="true"></span>
+                                    <span><b>{{ $n->data['title'] ?? 'Pemberitahuan' }}</b>
+                                        @if (filled($n->data['body'] ?? null))<span class="bell-body">{{ $n->data['body'] }}</span>@endif
+                                        <span class="bell-at">{{ $n->created_at->diffForHumans() }}</span></span>
+                                </a>
+                            @empty
+                                <p class="bell-empty" x-show="!fresh.length"><i class="ph ph-bell-simple-slash" aria-hidden="true"></i> Belum ada notifikasi. Kabar soal lamaran, tawaran, dan verifikasi muncul di sini.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                @endunless
                 @php($pending = $me->pendingOfferCount() + $me->pendingApplicationOfferCount())
                 <div class="acct desk-only" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
                     <button type="button" class="acct-btn" @click="open = !open" :aria-expanded="open" aria-haspopup="menu">
@@ -224,6 +273,7 @@
     @endif
     {{-- Toasts: flash('toast', 'Pesan') or flash('toast', ['message' => ..., 'type' => 'success|info|warning|error']); window.kbToast() in JS. --}}
     @php($toast = session('toast') ? (is_array(session('toast')) ? session('toast') + ['type' => 'success'] : ['message' => session('toast'), 'type' => 'success']) : null)
+    @auth<div hidden data-notif-feed="{{ route('notifications.feed') }}" data-notif-since="{{ now()->toIso8601String() }}"></div>@endauth
     <div class="toast-stack" data-toast-stack{!! $toast ? ' data-flash="'.e(json_encode(['message' => $toast['message'], 'type' => $toast['type']])).'"' : '' !!}></div>
     <div class="sr-only" role="status" aria-live="polite" data-toast-live></div>
     @if ($toast)<noscript><div class="wrap"><div class="ok-banner" role="status">{{ $toast['message'] }}</div></div></noscript>@endif

@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -9,7 +10,8 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
- * Base for all Kabelota emails: queued, mail only, Indonesian footer.
+ * Base for all Kabelota emails: queued, Indonesian footer. Talents and companies also get the same notice in the
+ * web (database channel): the bell and the toast read it. Admins already have Filament's own bell.
  * Subclasses implement message().
  */
 abstract class KabelotaMail extends Notification implements ShouldQueue
@@ -27,7 +29,25 @@ abstract class KabelotaMail extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return $notifiable instanceof User && ! $notifiable->isAdmin() ? ['mail', 'database'] : ['mail'];
+    }
+
+    /**
+     * The in-web copy: subject, first line and the button link of the email.
+     *
+     * @return array{format: string, title: string, body: string, url: ?string}
+     */
+    public function toArray(object $notifiable): array
+    {
+        $mail = $this->message($notifiable);
+
+        return [
+            'format' => 'kabelota',
+            'title' => (string) $mail->subject,
+            // Mail lines are markdown (escaped user text, **bold**): show them as plain text.
+            'body' => Str::limit(trim(str_replace(['**', '\\'], '', (string) ($mail->introLines[0] ?? ''))), 220),
+            'url' => $mail->actionUrl,
+        ];
     }
 
     /** User-written text inside a mail line: escape markdown so it cannot create links or formatting. */

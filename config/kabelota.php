@@ -84,7 +84,10 @@ return [
     'admin_email' => env('KABELOTA_ADMIN_EMAIL') ?: 'kabelotaprojects@gmail.com',
     'admin_password' => env('KABELOTA_ADMIN_PASSWORD'),
 
-    'concentrations' => ['Struktur', 'Transportasi', 'Keairan', 'Geoteknik', 'Manajemen Konstruksi'],
+    'concentrations' => [
+        'Struktur', 'Transportasi', 'Keairan', 'Geoteknik', 'Manajemen Konstruksi',
+        'Lingkungan dan Sanitasi', 'Survei dan Pemetaan', 'Estimasi Biaya (QS)', 'K3 Konstruksi', 'Drafter/BIM',
+    ],
 
     // Jabatan kerja SKK yang paling relevan untuk tender di Sulawesi Tengah (dikonfirmasi ulang ke klien).
     'jabatan_kerja' => [

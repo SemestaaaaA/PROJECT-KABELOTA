@@ -31,6 +31,8 @@ class SecurityHeaders
                 "script-src 'self' 'unsafe-inline' 'unsafe-eval'".($analytics ? ' '.$analytics : ''),
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data: blob:",
+                // FilePond (admin photo upload) resizes images in a Web Worker started from a blob: URL.
+                "worker-src 'self' blob:",
                 "font-src 'self' data:",
                 "connect-src 'self'".($analytics ? ' '.$analytics : ''),
                 "frame-src 'self'".($analytics ? ' '.$analytics : ''),
